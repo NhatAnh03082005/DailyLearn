@@ -1,0 +1,96 @@
+package com.example.dailylearn.debug
+
+import android.content.res.AssetManager
+import com.example.dailylearn.core.data.Solution
+import com.example.dailylearn.core.model.Citation
+import com.example.dailylearn.core.model.DocumentMetadata
+import com.example.dailylearn.core.model.IndexStatus
+import com.example.dailylearn.core.model.ReviewCard
+import com.example.dailylearn.core.model.StudySession
+import com.example.dailylearn.core.model.UploadStatus
+import org.json.JSONArray
+import org.json.JSONObject
+
+internal class SeminarFixture(
+    val session: StudySession,
+    val document: DocumentMetadata,
+    val searchQuery: String,
+    val searchAliases: List<String>,
+    val searchResult: Citation,
+    val flashcards: List<ReviewCard>,
+    val solveQuestion: String,
+    val solution: Solution,
+    val chatMessage: String,
+    val conversationId: String,
+    val chatDeltas: List<String>,
+    val chatCitations: List<Citation>,
+) {
+    val pdfAsset: String get() = "seminar/${document.fileName}"
+
+    companion object {
+        fun load(assets: AssetManager): SeminarFixture {
+            val root = JSONObject(
+                assets.open("seminar/day-one.json").bufferedReader().use { it.readText() }
+            )
+            val session = root.getJSONObject("session")
+            val document = root.getJSONObject("document")
+            val search = root.getJSONObject("search")
+            val solve = root.getJSONObject("solve")
+            val chat = root.getJSONObject("chat")
+            return SeminarFixture(
+                session = StudySession(
+                    userId = session.getString("userId"),
+                    displayName = session.getString("displayName"),
+                    workspaceId = session.getString("workspaceId"),
+                    workspaceName = session.getString("workspaceName"),
+                ),
+                document = DocumentMetadata(
+                    documentId = document.getString("documentId"),
+                    workspaceId = document.getString("workspaceId"),
+                    documentVersion = document.getInt("documentVersion"),
+                    fileName = document.getString("fileName"),
+                    mimeType = document.getString("mimeType"),
+                    storagePath = document.getString("storagePath"),
+                    pageCount = document.getInt("pageCount"),
+                    uploadStatus = UploadStatus.valueOf(document.getString("uploadStatus")),
+                    indexStatus = IndexStatus.valueOf(document.getString("indexStatus")),
+                ),
+                searchQuery = search.getString("query"),
+                searchAliases = search.getJSONArray("aliases").strings(),
+                searchResult = search.getJSONObject("result").citation(),
+                flashcards = root.getJSONArray("flashcards").objects { card ->
+                    ReviewCard(
+                        cardId = card.getString("cardId"),
+                        question = card.getString("question"),
+                        answer = card.getString("answer"),
+                        citation = card.getJSONObject("citation").citation(),
+                    )
+                },
+                solveQuestion = solve.getString("question"),
+                solution = Solution(
+                    steps = solve.getJSONArray("steps").strings(),
+                    answer = solve.getString("answer"),
+                    citations = solve.getJSONArray("citations").objects { it.citation() },
+                ),
+                chatMessage = chat.getString("message"),
+                conversationId = chat.getString("conversationId"),
+                chatDeltas = chat.getJSONArray("deltas").strings(),
+                chatCitations = chat.getJSONArray("citations").objects { it.citation() },
+            )
+        }
+    }
+}
+
+private fun JSONObject.citation() = Citation(
+    documentId = getString("documentId"),
+    documentVersion = getInt("documentVersion"),
+    pageNumber = getInt("pageNumber"),
+    chunkId = getString("chunkId"),
+    excerpt = getString("excerpt"),
+)
+
+private fun JSONArray.strings() = List(length()) { getString(it) }
+
+private fun <T> JSONArray.objects(parse: (JSONObject) -> T) = List(length()) {
+    parse(getJSONObject(it))
+}

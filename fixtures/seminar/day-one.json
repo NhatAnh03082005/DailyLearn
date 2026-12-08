@@ -1,0 +1,119 @@
+{
+  "session": {
+    "userId": "demo-student",
+    "displayName": "Học viên demo",
+    "workspaceId": "demo-math",
+    "workspaceName": "Ôn Toán"
+  },
+  "document": {
+    "documentId": "calculus-derivatives",
+    "workspaceId": "demo-math",
+    "documentVersion": 1,
+    "fileName": "derivatives.pdf",
+    "mimeType": "application/pdf",
+    "storagePath": "users/demo-student/workspaces/demo-math/documents/calculus-derivatives/1/derivatives.pdf",
+    "pageCount": 2,
+    "uploadStatus": "UPLOADED",
+    "indexStatus": "READY"
+  },
+  "search": {
+    "query": "quy tắc lũy thừa",
+    "aliases": ["lũy thừa", "power rule"],
+    "result": {
+      "documentId": "calculus-derivatives",
+      "documentVersion": 1,
+      "pageNumber": 2,
+      "chunkId": "derivatives-v1-p2-rule",
+      "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+    }
+  },
+  "flashcards": [
+    {
+      "cardId": "derivative-definition",
+      "question": "Đạo hàm đo đại lượng gì?",
+      "answer": "Đạo hàm đo tốc độ thay đổi tức thời của hàm số.",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 1,
+        "chunkId": "derivatives-v1-p1-definition",
+        "excerpt": "Đạo hàm đo tốc độ thay đổi tức thời của hàm số."
+      }
+    },
+    {
+      "cardId": "power-rule",
+      "question": "Phát biểu quy tắc lũy thừa.",
+      "answer": "d/dx(x^n) = n*x^(n-1).",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-rule",
+        "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+      }
+    },
+    {
+      "cardId": "square-derivative",
+      "question": "Đạo hàm của x^2 là bao nhiêu?",
+      "answer": "2x",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-example",
+        "excerpt": "Ví dụ: d/dx(x^2) = 2x."
+      }
+    }
+  ],
+  "solve": {
+    "question": "Tính đạo hàm của x^2.",
+    "steps": ["Áp dụng quy tắc lũy thừa cho n = 2.", "Thay n vào công thức: 2*x^(2-1) = 2x."],
+    "answer": "2x",
+    "citations": [
+      {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-rule",
+        "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+      }
+    ]
+  },
+  "chat": {
+    "message": "Đạo hàm cho biết điều gì?",
+    "conversationId": "demo-chat-1",
+    "deltas": ["Đạo hàm cho biết ", "tốc độ thay đổi tức thời của hàm số tại một điểm."],
+    "citations": [
+      {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 1,
+        "chunkId": "derivatives-v1-p1-definition",
+        "excerpt": "Đạo hàm đo tốc độ thay đổi tức thời của hàm số."
+      }
+    ]
+  },
+  "ocr": {
+    "documentId": "calculus-derivatives",
+    "pageNumber": 2,
+    "assetFile": "ocr-power-rule.png",
+    "text": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+  },
+  "quota": {
+    "workspaceId": "demo-math",
+    "aiRequestsRemaining": 8,
+    "storageBytesUsed": 16384
+  },
+  "learningEvent": {
+    "eventId": "demo-review-001",
+    "workspaceId": "demo-math",
+    "featureId": "F13",
+    "occurredAt": "2026-12-01T09:00:00Z",
+    "topic": "Đạo hàm"
+  },
+  "deviceSession": {
+    "deviceId": "demo-android",
+    "deviceName": "Android demo",
+    "status": "ACTIVE"
+  }
+}

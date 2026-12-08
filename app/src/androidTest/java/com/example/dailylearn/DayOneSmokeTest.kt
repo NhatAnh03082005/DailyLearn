@@ -1,0 +1,78 @@
+package com.example.dailylearn
+
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextReplacement
+import org.junit.Rule
+import org.junit.Test
+
+class DayOneSmokeTest {
+    @get:Rule
+    val app = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun opensFiveFeaturesAndResolvesCitationToPdf() {
+        click(R.string.feature_account)
+        app.onNodeWithText("derivatives.pdf").assertIsDisplayed()
+        click(R.string.open_pdf)
+        assertPdfPage(1)
+        click(R.string.back)
+        click(R.string.back)
+
+        click(R.string.feature_knowledge)
+        click(R.string.search)
+        click(R.string.open_source_page, 2)
+        assertPdfPage(2)
+        click(R.string.back)
+        click(R.string.back)
+
+        click(R.string.feature_flashcard)
+        click(R.string.show_answer)
+        app.onNodeWithText("Đạo hàm đo tốc độ thay đổi tức thời của hàm số.").assertIsDisplayed()
+        click(R.string.next_card)
+        app.onNodeWithText(label(R.string.flashcard_position, 2, 3)).assertIsDisplayed()
+        click(R.string.back)
+
+        click(R.string.feature_assessment)
+        click(R.string.solve_exercise)
+        awaitText(label(R.string.exercise_answer, "2x")).assertIsDisplayed()
+        click(R.string.back)
+
+        click(R.string.feature_assistant)
+        click(R.string.chat_send)
+        awaitText(label(R.string.open_source_page, 1)).assertIsDisplayed()
+    }
+
+    @Test
+    fun assistantCanRetryAfterFixtureError() {
+        click(R.string.feature_assistant)
+        app.onNodeWithText(label(R.string.chat_message)).performTextReplacement("quota")
+        click(R.string.chat_send)
+        app.onNodeWithText(label(R.string.error_quota)).assertIsDisplayed()
+        app.onNodeWithText(label(R.string.chat_message))
+            .performTextReplacement("Đạo hàm cho biết điều gì?")
+        click(R.string.chat_send)
+        awaitText(label(R.string.open_source_page, 1)).assertIsDisplayed()
+    }
+
+    private fun assertPdfPage(page: Int) {
+        val description = label(R.string.source_page, page)
+        app.waitUntil(timeoutMillis = 5_000) {
+            app.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun click(resource: Int, vararg args: Any) = awaitText(label(resource, *args)).performClick()
+
+    private fun awaitText(text: String) = app.onNodeWithText(text).also {
+        app.waitUntil(timeoutMillis = 5_000) {
+            app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+        }
+    }
+
+    private fun label(resource: Int, vararg args: Any) = app.activity.getString(resource, *args)
+}

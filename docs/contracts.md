@@ -1,0 +1,54 @@
+# Hợp đồng tích hợp Ngày 1
+
+Các kiểu Kotlin nằm trong `core/model/StudyModels.kt` và `core/data/StudyPorts.kt`. Giá trị ví dụ và PDF nằm trong [fixtures/seminar](../fixtures/seminar). Endpoint bên dưới là hợp đồng để các nhánh triển khai và ghép ở mốc tích hợp.
+
+## Phiên, tài liệu và nguồn
+
+| Kiểu | Trường hoặc đường dẫn | Quy ước |
+| --- | --- | --- |
+| Phiên | `userId`, `displayName`, `workspaceId`, `workspaceName` | Với dữ liệu thật, backend lấy UID từ Firebase ID token đã xác thực và kiểm tra quyền workspace. Phiên mẫu ở app debug chỉ dùng để tự kiểm thử. |
+| Tài liệu | `documentId`, `workspaceId`, `documentVersion`, `fileName`, `mimeType`, `storagePath`, `pageCount`, `uploadStatus`, `indexStatus` | ID tài liệu ổn định. Phiên bản bắt đầu từ 1 và tăng khi đổi nội dung. Upload và lập chỉ mục có trạng thái riêng. Metadata có thể nằm tại `users/{uid}/workspaces/{workspaceId}/documents/{documentId}`. |
+| Tệp | `users/{uid}/workspaces/{workspaceId}/documents/{documentId}/{documentVersion}/{fileName}` | Dùng định danh chủ sở hữu đã xác thực. Mỗi phiên bản dùng đường dẫn riêng. Rules emulator giới hạn quyền theo UID. |
+| Trích dẫn | `documentId`, `documentVersion`, `pageNumber`, `chunkId`, `excerpt` | Số trang bắt đầu từ 1. Kiểm tra đủ ID, phiên bản và số trang trước khi mở. Trang mẫu ứng với văn bản thật trong PDF. |
+| OCR | `documentId`, `pageNumber`, `text` | Văn bản từ ảnh hoặc kết quả được người dùng sửa trước khi gửi giải bài. Xem mục `ocr` trong JSON để thử riêng camera và backend AI. |
+
+`UploadStatus` gồm `QUEUED`, `UPLOADING`, `UPLOADED`, `FAILED`. `IndexStatus` gồm `PENDING`, `INDEXING`, `READY`, `FAILED`. Dịch vụ truy xuất chỉ trả các đoạn từ phiên bản tài liệu hợp lệ đã lập chỉ mục.
+
+## Truy xuất, giải bài và chat
+
+Backend dùng `Authorization: Bearer <Firebase ID token>`. Các request gửi `workspaceId` và `documentIds` của nguồn đã chọn. Backend kiểm tra quyền trên từng tài liệu. Yêu cầu ngoài phạm vi bị từ chối.
+
+| Phương thức | Đầu vào bổ sung | Kết quả |
+| --- | --- | --- |
+| `POST /v1/search` | `query` | Mảng trích dẫn. Mảng rỗng biểu thị truy vấn hợp lệ chưa tìm thấy đoạn. |
+| `POST /v1/solve` | `question` | `steps` là mảng chuỗi có thứ tự, `answer` và `citations`. Dùng mảng rỗng khi lời giải không sử dụng tài liệu. |
+| `POST /v1/chat` | `message`, `conversationId` tùy chọn | SSE. Sự kiện `text_delta` gửi `{"text":"…"}`. Sự kiện `completed` gửi `{"conversationId":"…","citations":[…]}`. Client hủy bằng cách đóng stream. |
+
+Ví dụ truy xuất từ [dữ liệu seminar](../fixtures/seminar/day-one.json).
+
+```json
+{
+  "workspaceId": "demo-math",
+  "documentIds": ["calculus-derivatives"],
+  "query": "quy tắc lũy thừa"
+}
+```
+
+Lỗi trả `{"error":{"code":"QUOTA_EXCEEDED","message":"…"}}` với mã HTTP phù hợp. Sau khi stream đã bắt đầu, gửi SSE `error` theo cùng cấu trúc rồi đóng stream. Client ánh xạ lỗi để hiển thị thông báo theo ngôn ngữ.
+
+| Mã | Ý nghĩa |
+| --- | --- |
+| `INVALID_INPUT` | Thiếu hoặc sai dữ liệu đầu vào |
+| `UNAUTHENTICATED` | Thiếu phiên hoặc token mất hiệu lực |
+| `FORBIDDEN` | Tài liệu hoặc workspace không thuộc phạm vi được phép |
+| `NOT_FOUND` | Tài nguyên được yêu cầu không tồn tại |
+| `OFFLINE` | Client xác định mất kết nối |
+| `QUOTA_EXCEEDED` | Backend từ chối vì vượt hạn mức |
+| `UNAVAILABLE` | Dịch vụ tạm lỗi |
+
+## Các luồng dùng chung khác
+
+- Hạn mức mẫu chứa `workspaceId`, `aiRequestsRemaining` và `storageBytesUsed`. Khi nối thật, backend kiểm tra và ghi nhận tiêu thụ. Trạng thái hạn mức do app hiển thị theo kết quả backend.
+- Sự kiện học dùng `eventId`, `workspaceId`, `featureId`, `occurredAt` theo ISO 8601 và `topic`. Giữ nguyên `eventId` khi gửi lại để thống kê loại trùng.
+- Phiên thiết bị dùng `deviceId`, `deviceName` và `status`. Phần hạn mức/phiên mẫu dành cho Việt phát triển và kiểm thử độc lập.
+- Các adapter debug mô phỏng phản hồi để cả nhóm bắt đầu từ cùng hợp đồng. Chủ từng tính năng triển khai luồng của mình. Leader đối chiếu hợp đồng khi ghép dịch vụ thật.

@@ -1,0 +1,39 @@
+package com.example.dailylearn.core.model
+
+data class StudySession(
+    val userId: String,
+    val displayName: String,
+    val workspaceId: String,
+    val workspaceName: String,
+)
+
+enum class UploadStatus { QUEUED, UPLOADING, UPLOADED, FAILED }
+
+enum class IndexStatus { PENDING, INDEXING, READY, FAILED }
+
+data class DocumentMetadata(
+    val documentId: String,
+    val workspaceId: String,
+    val documentVersion: Int,
+    val fileName: String,
+    val mimeType: String,
+    val storagePath: String,
+    val pageCount: Int,
+    val uploadStatus: UploadStatus,
+    val indexStatus: IndexStatus,
+)
+
+data class Citation(
+    val documentId: String,
+    val documentVersion: Int,
+    val pageNumber: Int,
+    val chunkId: String,
+    val excerpt: String,
+)
+
+data class ReviewCard(
+    val cardId: String,
+    val question: String,
+    val answer: String,
+    val citation: Citation,
+)
