@@ -2,6 +2,8 @@
 
 Bản nền Android cho Ngày 1 của seminar. Bản debug mở được năm phần bằng cùng bộ mẫu Toán về đạo hàm. Tìm kiếm và AI trong bản này dùng dữ liệu giả lập. Trích dẫn mở đúng trang của PDF đi kèm.
 
+Cả nhóm theo dõi phân công, hạn chốt demo và hạn nộp trong [Kế hoạch Seminar 10 ngày và nộp đồ án](docs/Ke-hoach-DailyLearn-Seminar-10-ngay.md).
+
 ## Build và chạy
 
 1. Mở thư mục `DailyLearn` bằng Android Studio. Cài Android SDK Platform 37.0, Platform Tools và Build Tools theo đề nghị của Android Studio. Cấu hình `local.properties` trên máy cá nhân bằng Android Studio hoặc đặt `ANDROID_HOME` tới SDK.
