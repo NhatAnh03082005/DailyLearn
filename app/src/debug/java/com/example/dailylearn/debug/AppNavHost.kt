@@ -38,7 +38,6 @@ import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.feature.account.AccountScreen
-import com.example.dailylearn.feature.assessment.AssessmentScreen
 import com.example.dailylearn.feature.assistant.AssistantScreen
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
@@ -226,11 +225,12 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         composable(Feature.FLASHCARD.route) {
             FlashcardScreen(fixture.flashcards, openCitation, back)
         }
-        composable(Feature.ASSESSMENT.route) {
-            val documents = listOf(fixture.document.documentId)
-            AssessmentScreen(
-                gateway, SolveRequest(workspaceId, documents, fixture.solveQuestion), openCitation, back, collection::startSave
-            )
+        val assessmentRequest = SolveRequest(workspaceId, listOf(fixture.document.documentId), fixture.solveQuestion)
+        assessmentRoutes(
+            Feature.ASSESSMENT.route, fixture, gateway, assessmentRequest,
+            openCitation, collection::startSave, back,
+        ) {
+            nav.navigate(it)
         }
         composable(Feature.ASSISTANT.route) {
             val documents = listOf(fixture.document.documentId)
