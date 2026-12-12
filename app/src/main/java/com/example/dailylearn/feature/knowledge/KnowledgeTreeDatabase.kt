@@ -11,6 +11,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.example.dailylearn.core.model.Citation
 import kotlinx.coroutines.flow.Flow
 
@@ -26,6 +28,8 @@ internal data class KnowledgeTopic(
     val documentId: String? = null,
     val documentVersion: Int? = null,
     val pageNumber: Int? = null,
+    val mapX: Float? = null,
+    val mapY: Float? = null,
 ) {
     fun citation(): Citation? {
         val document = documentId ?: return null
@@ -67,6 +71,18 @@ internal abstract class KnowledgeTreeDao {
 
     @Query("UPDATE knowledge_topics SET position = :position WHERE id = :id AND userId = :userId AND workspaceId = :workspaceId")
     protected abstract suspend fun setPosition(id: String, userId: String, workspaceId: String, position: Int): Int
+
+    @Query("""
+        UPDATE knowledge_topics SET mapX = :x, mapY = :y
+        WHERE id = :id AND userId = :userId AND workspaceId = :workspaceId
+    """)
+    protected abstract suspend fun setMapPosition(id: String, userId: String, workspaceId: String, x: Float, y: Float): Int
+
+    @Transaction
+    open suspend fun moveOnMap(id: String, userId: String, workspaceId: String, x: Float, y: Float) {
+        require(x.isFinite() && y.isFinite() && x in 0f..1320f && y in 0f..100_000f)
+        check(setMapPosition(id, userId, workspaceId, x, y) == 1)
+    }
 
     @Query("UPDATE knowledge_topics SET completed = :completed WHERE id = :id AND userId = :userId AND workspaceId = :workspaceId")
     abstract suspend fun setCompleted(id: String, userId: String, workspaceId: String, completed: Boolean): Int
@@ -125,16 +141,22 @@ internal abstract class KnowledgeTreeDao {
     }
 }
 
-@Database(entities = [KnowledgeTopic::class], version = 1)
+@Database(entities = [KnowledgeTopic::class], version = 2)
 internal abstract class KnowledgeTreeDatabase : RoomDatabase() {
     abstract fun topics(): KnowledgeTreeDao
 
     companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE knowledge_topics ADD COLUMN mapX REAL")
+                db.execSQL("ALTER TABLE knowledge_topics ADD COLUMN mapY REAL")
+            }
+        }
         @Volatile private var instance: KnowledgeTreeDatabase? = null
         fun get(context: Context): KnowledgeTreeDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, KnowledgeTreeDatabase::class.java, "knowledge-tree.db"
-            ).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
         }
     }
 }
