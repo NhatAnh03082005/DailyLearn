@@ -6,6 +6,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ internal fun AssessmentScreen(
     initialRequest: SolveRequest,
     onOpenCitation: (Citation) -> Unit,
     onBack: () -> Unit,
+    onSaveCitation: (Citation) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var question by rememberSaveable { mutableStateOf(initialRequest.question) }
@@ -71,7 +73,12 @@ internal fun AssessmentScreen(
         solution?.let { result ->
             Text(stringResource(R.string.exercise_answer, result.answer), style = MaterialTheme.typography.titleLarge)
             result.steps.forEach { Text(it) }
-            result.citations.forEach { CitationLink(it, onOpenCitation) }
+            result.citations.forEach {
+                CitationLink(it, onOpenCitation)
+                TextButton(onClick = { onSaveCitation(it) }) {
+                    Text(stringResource(R.string.collection_add))
+                }
+            }
         }
     }
 }

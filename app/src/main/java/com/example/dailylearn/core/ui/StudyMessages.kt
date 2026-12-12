@@ -26,6 +26,7 @@ internal fun StudyError(code: ErrorCode) {
         ErrorCode.OFFLINE -> R.string.error_offline
         ErrorCode.QUOTA_EXCEEDED -> R.string.error_quota
         ErrorCode.UNAVAILABLE -> R.string.error_unavailable
+        ErrorCode.CONFLICT -> R.string.error_version_conflict
     }
     Text(stringResource(message), color = MaterialTheme.colorScheme.error)
 }

@@ -1,6 +1,6 @@
 # DailyLearn
 
-Bản nền Android cho Ngày 1 của seminar. Bản debug mở được năm phần bằng cùng bộ mẫu Toán về đạo hàm. Tìm kiếm và AI trong bản này dùng dữ liệu giả lập. Trích dẫn mở đúng trang của PDF đi kèm.
+Bản nền Android cho seminar mở được năm phần bằng cùng bộ mẫu Toán về đạo hàm. Bản debug mặc định dùng dữ liệu giả lập cho tìm kiếm và AI. Trích dẫn mở đúng trang của PDF đi kèm.
 
 Mục tiêu seminar là 15/25 chức năng có luồng cơ bản thao tác được trên APK và 10 màn hình xem trước. Cả nhóm theo dõi ca nghiệm thu, hạn chốt demo và hạn nộp trong [Kế hoạch Seminar 10 ngày và nộp đồ án](docs/Ke-hoach-DailyLearn-Seminar-10-ngay.md).
 
@@ -33,6 +33,63 @@ Mỗi người tạo nhánh từ cùng bản nền. Trong bảng này, đường
 
 Cả nhóm dùng [Kiến trúc và quy ước phát triển DailyLearn](docs/Kien-truc-va-quy-uoc-DailyLearn.md) cho cấu trúc mã nguồn, cách đặt tên, tích hợp dữ liệu, kiểm thử và review PR.
 
+## F09 · Kế hoạch học tập
+
+Trong bản debug, mở **Tìm kiếm tri thức → Kế hoạch học tập**. Nhập tên việc học, chọn ngày và nhấn **Thêm việc học**. Nhấn **Đánh dấu hoàn thành**, đóng ứng dụng rồi mở lại màn hình để kiểm tra ngày và trạng thái. Room lưu việc học trên thiết bị theo người dùng và không gian học tập của phiên hiện tại.
+
+Với việc học chưa hoàn thành, chọn **Nhắc tôi lúc 9 giờ** để nhận thông báo vào ngày học theo múi giờ của thiết bị. Trên Android 13 trở lên, cho phép thông báo khi ứng dụng yêu cầu. Dời lịch sẽ cập nhật lời nhắc, hoàn thành hoặc tắt nhắc sẽ hủy lời nhắc. WorkManager chạy tác vụ nền theo điều kiện hệ thống, vì vậy thông báo có thể đến sau 9 giờ. Lời nhắc chứa nội dung chung và mở DailyLearn.
+
+Chạy ca kiểm thử F09 trên thiết bị hoặc máy ảo.
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.example.dailylearn.StudyPlannerFlowTest,com.example.dailylearn.StudyPlannerDatabaseTest"
+```
+
+## F07 và F10 · Giao diện xem trước
+
+Trong bản debug, mở **Tìm kiếm tri thức → Tóm tắt AI** để xem cấu hình và bản tóm tắt mẫu, hoặc **Tìm kiếm tri thức → Cây kiến thức** để xem các chủ đề và trang nguồn trong `derivatives.pdf`. Cả hai màn hình hiển thị nhãn **Xem trước · Đang phát triển** và nội dung minh họa.
+
+### F07 · Tóm tắt theo tài liệu
+
+Trong bản debug tích hợp (`-PseminarSearch=true`), mở **Tìm kiếm tri thức → Tạo tóm tắt AI**. Chọn tài liệu đã lập chỉ mục và độ dài, sau đó tạo bản tóm tắt. Có thể sửa từng phần, mở trang nguồn, lưu nhiều phiên bản và chuyển một phần vào bộ sưu tập dưới dạng ghi chú.
+
+Chọn **Tạo học liệu** ở một đoạn đã có trích dẫn. Chọn **Thẻ ghi nhớ** hoặc **Câu hỏi trả lời ngắn**, viết câu hỏi và rà lại câu trả lời điền sẵn từ đoạn tóm tắt. **Lưu bản nháp JSON** tạo tệp ở vị trí người dùng chọn, kèm mã tài liệu, phiên bản, trang, đoạn và nội dung trích dẫn. F11/F16 có thể dùng bản nháp này làm đầu vào theo [hợp đồng tích hợp](docs/contracts.md).
+
+Backend cần một dịch vụ tương thích Chat Completions trả JSON. Đặt `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` trong môi trường của tiến trình backend trước khi chạy `python -B backend/seminar_search.py`. Ví dụ, `AI_BASE_URL` là URL gốc kết thúc bằng `/v1`. Phần văn bản tài liệu đã chọn được gửi tới dịch vụ đã cấu hình. Khi chưa cấu hình mô hình, ứng dụng hiển thị lỗi dịch vụ và các phiên bản đã lưu vẫn mở được.
+
+Để chạy kiểm thử F07 từ đầu đến cuối bằng mô hình giả lập cục bộ, mở ba terminal trong thư mục gốc.
+
+```powershell
+# Terminal 1
+python -B backend/fake_summary_model.py
+```
+
+```powershell
+# Terminal 2
+$env:AI_BASE_URL = "http://127.0.0.1:18082/v1"
+$env:AI_MODEL = "test-model"
+$env:AI_API_KEY = "test-key"
+python -B backend/seminar_search.py
+```
+
+```powershell
+# Terminal 3
+adb reverse tcp:8081 tcp:8081
+.\gradlew.bat -PseminarSearch=true :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.example.dailylearn.SummaryLiveFlowTest" "-Pandroid.testInstrumentationRunnerArguments.f07ModelTest=true"
+```
+
+Mô hình kiểm thử chỉ phục vụ ví dụ đạo hàm và trả dữ liệu cố định. Việc kiểm tra tóm tắt tạo bởi mô hình thật cần cấu hình dịch vụ của nhóm.
+
+Mở **Tìm kiếm tri thức → Cây kiến thức của tôi** để tạo các chủ đề và chủ đề con, chọn chủ đề tiên quyết, gắn trang PDF, đánh dấu đã học và sắp xếp thứ tự các chủ đề cùng cấp. Ứng dụng lưu cây cục bộ theo tài khoản và không gian học tập. Hãy xóa các chủ đề con trước khi xóa chủ đề tiên quyết. Nguồn chỉ mở được khi phiên bản PDF tương ứng còn trong thư viện.
+
+Khi sửa chủ đề, mục **Trang nguồn đã lưu** cho phép gắn trang từ bộ sưu tập vào chủ đề, dùng đúng phiên bản và số trang đã lưu. Có thể tiếp tục sửa thông tin chủ đề khi trang nguồn tạm thời không khả dụng.
+
+Chọn **Mở sơ đồ chủ đề** để xem các quan hệ và kéo một chủ đề đến vị trí mong muốn. Cũng có thể chọn chủ đề rồi dùng các nút hướng. Vị trí được lưu trên thiết bị khi di chuyển.
+
+## F08 · Bộ sưu tập tri thức
+
+Chọn **Lưu vào bộ sưu tập** ở kết quả tìm kiếm, trang PDF, lời giải hoặc chat. Nhập ghi chú hoặc để trống để lưu đoạn trích hay đánh dấu trang PDF. Mở **Tìm kiếm tri thức → Bộ sưu tập tri thức** để lọc theo loại, tìm theo văn bản hoặc tên tài liệu, sửa ghi chú và mở lại trang nguồn. Room lưu bản ghi theo tài khoản và không gian học tập, gồm mã tài liệu, phiên bản, số trang, đoạn trích và ghi chú. Khi phiên bản nguồn không còn trong thư viện, ứng dụng giữ nội dung đã lưu và báo nguồn không khả dụng.
+
 ## Dữ liệu seminar
 
 Tất cả nằm trong [fixtures/seminar](fixtures/seminar). Bản debug lấy trực tiếp từ thư mục này để Android, backend và các bài kiểm thử dùng cùng một nguồn.
@@ -42,6 +99,37 @@ Tất cả nằm trong [fixtures/seminar](fixtures/seminar). Bản debug lấy t
 - `ocr-power-rule.png` là ảnh của trang 2 dùng cho F05/F20.
 
 Từ trang đầu **DailyLearn**, vào từng phần. Trong **Tìm kiếm tri thức**, dùng truy vấn điền sẵn rồi nhấn **Mở nguồn · trang 2**. Thử chuỗi tìm kiếm bất kỳ để thấy kết quả trống. Nhập `offline` ở tìm kiếm, giải bài hoặc chat để thử trạng thái ngoại tuyến. Trong hai phần AI, kết quả và luồng phản hồi được tạo từ dữ liệu mẫu, với nhãn giả lập trên màn hình.
+
+## Chạy F06/F08 với PDF mẫu
+
+Ở thư mục gốc repo, dùng Python 3.10 trở lên và khởi động API trong một terminal.
+
+```powershell
+python -m pip install -r backend/requirements.txt
+python -B backend/seminar_search.py
+```
+
+API đọc metadata từ `day-one.json` và tạo embedding cho các đoạn trích xuất trực tiếp từ `derivatives.pdf`. F08 xếp cụm từ trùng khớp lên trước, sau đó xếp các kết quả liên quan theo độ tương đồng cosine. Kết quả giữ nguyên mã tài liệu, phiên bản và số trang nguồn.
+
+Lần đầu chạy, API tải mô hình [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) bản ONNX lượng tử hóa (khoảng 120 MB, gồm bộ tách từ) vào bộ nhớ đệm Hugging Face. Các truy vấn chạy trên CPU máy phát triển, không cần khóa API. Dịch vụ chỉ lắng nghe tại `127.0.0.1:8081` và dùng workspace seminar cục bộ.
+
+Khởi động máy ảo hoặc kết nối thiết bị qua ADB. Trong terminal thứ hai, chuyển tiếp cổng và cài bản debug dùng API.
+
+```powershell
+adb reverse tcp:8081 tcp:8081
+.\gradlew.bat -PseminarSearch=true :app:installDebug
+.\gradlew.bat -PseminarSearch=true :app:connectedDebugAndroidTest
+```
+
+Trong **Tìm kiếm tri thức**, truy vấn **quy tắc lũy thừa** hoặc **Cách lấy đạo hàm của biểu thức có số mũ?** trả công thức từ PDF. Nhấn **Mở nguồn · trang 2** để xem trang. Truy vấn **Tìm độ dốc đường cong tại một điểm** mở trang 1. Truy vấn **sinh học phân tử** trả danh sách trống. Giữ API chạy khi thử app. Bản debug mặc định vẫn dùng bộ giả lập để các nhánh khác có thể kiểm thử độc lập.
+
+Để thử PDF mới, vào **Tài khoản và thư viện**, nhấn **Tải PDF lên** và chọn tệp có lớp văn bản, tối đa 10 MiB và 100 trang. Khi tệp xuất hiện trong thư viện, tìm nội dung từ tệp trong **Tìm kiếm tri thức** rồi mở trang trích dẫn. Backend lưu PDF cục bộ và dựng lại chỉ mục khi khởi động lại. Chế độ seminar dùng chung workspace mẫu, còn tích hợp Firebase sử dụng hợp đồng xác thực riêng.
+
+Để cập nhật nội dung, chọn **Thay PDF** ở tài liệu đã tải và chọn tệp mới. Mã tài liệu giữ nguyên, phiên bản tăng và bản mới được lập chỉ mục trước khi xuất hiện trong thư viện. Kết quả tìm kiếm sử dụng phiên bản hiện tại. Các ghi chú và bản tóm tắt cũ vẫn mở đúng trang của phiên bản nguồn đã lưu. Nếu có thay đổi đồng thời, hãy làm mới thư viện trước khi thử thay lại.
+
+Mở **Tìm kiếm tri thức → Điều phối chỉ mục** để lọc tài liệu theo trạng thái, làm mới, gỡ khỏi tìm kiếm hoặc lập lại chỉ mục. Lọc **Chỉ mục lỗi thời** để tìm các PDF cần lập chỉ mục lại sau khi cập nhật xử lý văn bản hoặc mô hình embedding. PDF vẫn mở được từ thư viện trong khi chờ lập lại chỉ mục.
+
+Chạy `python -B -m unittest discover -s backend` để kiểm thử thứ hạng, chi tiết trích dẫn và dữ liệu sau khi khởi động lại. Khi chạy kiểm thử Android, đặt `SEMINAR_DATABASE` tới một tệp SQLite mới để bộ kiểm thử dùng dữ liệu riêng. Kiểm thử tạo PDF hai trang, trả tệp qua kết quả của bộ chọn tệp, gửi tệp tới backend và kiểm tra màu nền riêng của trang trích dẫn.
 
 ## Firebase và backend ở giai đoạn tích hợp
 

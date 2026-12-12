@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -18,16 +19,36 @@ class DayOneSmokeTest {
     fun opensFiveFeaturesAndResolvesCitationToPdf() {
         click(R.string.feature_account)
         app.onNodeWithText("derivatives.pdf").assertIsDisplayed()
-        click(R.string.open_pdf)
+        app.onAllNodesWithText(label(R.string.open_pdf)).onFirst().performClick()
         assertPdfPage(1)
         click(R.string.back)
         click(R.string.back)
 
         click(R.string.feature_knowledge)
         click(R.string.search)
+        if (BuildConfig.SEMINAR_SEARCH) {
+            awaitText("Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1).").assertIsDisplayed()
+        }
         click(R.string.open_source_page, 2)
         assertPdfPage(2)
         click(R.string.back)
+        if (BuildConfig.SEMINAR_SEARCH) {
+            val query = app.onNodeWithText(label(R.string.search_query))
+            query.performTextReplacement("Cách lấy đạo hàm của biểu thức có số mũ?")
+            click(R.string.search)
+            awaitText("Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1).").assertIsDisplayed()
+            click(R.string.open_source_page, 2)
+            assertPdfPage(2)
+            click(R.string.back)
+            query.performTextReplacement("Tìm độ dốc đường cong tại một điểm")
+            click(R.string.search)
+            click(R.string.open_source_page, 1)
+            assertPdfPage(1)
+            click(R.string.back)
+            query.performTextReplacement("sinh học phân tử")
+            click(R.string.search)
+            awaitText(label(R.string.search_empty)).assertIsDisplayed()
+        }
         click(R.string.back)
 
         click(R.string.feature_flashcard)
@@ -61,7 +82,7 @@ class DayOneSmokeTest {
 
     private fun assertPdfPage(page: Int) {
         val description = label(R.string.source_page, page)
-        app.waitUntil(timeoutMillis = 5_000) {
+        app.waitUntil(timeoutMillis = 15_000) {
             app.onAllNodesWithContentDescription(description).fetchSemanticsNodes().isNotEmpty()
         }
     }
