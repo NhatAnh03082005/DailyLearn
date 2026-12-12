@@ -15,6 +15,16 @@ from summary_service import SummaryModel, SummaryService, SummaryUnavailable
 class FakeModelHandler(BaseHTTPRequestHandler):
     def do_POST(self):
         request = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        if self.path == "/redirect/chat/completions":
+            self.send_response(307)
+            self.send_header("Location", f"http://127.0.0.1:{self.server.server_port}/captured")
+            self.end_headers()
+            return
+        if self.path == "/captured":
+            self.server.redirect_received = True
+            self.send_response(500)
+            self.end_headers()
+            return
         passages = json.loads(request["messages"][1]["content"])
         self.server.request_body = request
         self.server.authorization = self.headers.get("Authorization")
@@ -110,3 +120,10 @@ class SummaryTest(unittest.TestCase):
         finally:
             with index.lock:
                 index.documents["calculus-derivatives"] = original
+
+    def test_model_credentials_are_not_forwarded_through_redirect(self):
+        self.provider.redirect_received = False
+        model = SummaryModel(f"http://127.0.0.1:{self.provider.server_port}/redirect", "test-model", "test-key")
+        with self.assertRaises(SummaryUnavailable):
+            model.generate([{"sourceId": "source", "text": "text"}], "short", "en")
+        self.assertFalse(self.provider.redirect_received)

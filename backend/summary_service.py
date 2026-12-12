@@ -4,7 +4,7 @@ import json
 import os
 from urllib.error import HTTPError, URLError
 from urllib.parse import urlsplit
-from urllib.request import Request, urlopen
+from urllib.request import HTTPRedirectHandler, Request, build_opener
 
 
 class SummaryUnavailable(Exception):
@@ -13,6 +13,11 @@ class SummaryUnavailable(Exception):
 
 class SummaryInputError(Exception):
     pass
+
+
+class NoRedirect(HTTPRedirectHandler):
+    def redirect_request(self, request, fp, code, message, headers, new_url):
+        return None
 
 
 class SummaryModel:
@@ -57,7 +62,7 @@ class SummaryModel:
             headers={"Content-Type": "application/json", "Authorization": f"Bearer {self.api_key}"},
         )
         try:
-            with urlopen(request, timeout=60) as response:
+            with build_opener(NoRedirect()).open(request, timeout=60) as response:
                 raw = response.read(1_000_001)
             if len(raw) > 1_000_000:
                 raise ValueError("Model response is too large.")
