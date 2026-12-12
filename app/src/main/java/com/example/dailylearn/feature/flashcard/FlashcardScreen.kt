@@ -19,6 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -46,6 +47,7 @@ internal fun FlashcardScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val editor by model.editor.collectAsStateWithLifecycle()
+    val addedCardId by model.addedCardId.collectAsStateWithLifecycle()
     val reviewSubmission by model.reviewSubmission.collectAsStateWithLifecycle()
     val exportStatus by model.exportStatus.collectAsStateWithLifecycle()
     val answerLabel = stringResource(R.string.flashcard_answer)
@@ -65,9 +67,11 @@ internal fun FlashcardScreen(
                 Text(model.deck.title, style = MaterialTheme.typography.headlineSmall)
                 FlashcardContent(
                     state = current,
+                    addedCardId = addedCardId,
                     reviewSubmission = reviewSubmission,
                     exportStatus = exportStatus,
                     onAdd = model::addCard,
+                    onAddedCardShown = model::onAddedCardShown,
                     onEdit = model::editCard,
                     onRate = model::rateCard,
                     onOpenCitation = onOpenCitation,
@@ -99,9 +103,11 @@ internal fun FlashcardScreen(
 @Composable
 private fun FlashcardContent(
     state: FlashcardUiState.Ready,
+    addedCardId: String?,
     reviewSubmission: ReviewSubmission?,
     exportStatus: FlashcardExportStatus,
     onAdd: () -> Unit,
+    onAddedCardShown: (String) -> Unit,
     onEdit: (Flashcard) -> Unit,
     onRate: (String, String, ReviewRating) -> Unit,
     onOpenCitation: (Citation) -> Unit,
@@ -110,6 +116,18 @@ private fun FlashcardContent(
     var cardIndex by rememberSaveable { mutableIntStateOf(0) }
     var reviewEventId by rememberSaveable { mutableStateOf<String?>(null) }
     val cards = state.cards
+
+    LaunchedEffect(addedCardId, cards) {
+        if (addedCardId != null) {
+            val addedCardIndex = cards.indexOfFirst { it.cardId == addedCardId }
+            if (addedCardIndex >= 0) {
+                cardIndex = addedCardIndex
+                reviewEventId = null
+                onAddedCardShown(addedCardId)
+            }
+        }
+    }
+
     val currentIndex = cardIndex.coerceAtMost(cards.lastIndex)
     val card = cards.getOrNull(currentIndex)
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

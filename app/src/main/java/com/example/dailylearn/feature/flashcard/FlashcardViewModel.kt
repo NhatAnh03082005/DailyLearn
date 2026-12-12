@@ -47,6 +47,8 @@ internal class FlashcardViewModel(
     val state = mutableState.asStateFlow()
     private val mutableEditor = MutableStateFlow<FlashcardEditorState?>(null)
     val editor = mutableEditor.asStateFlow()
+    private val mutableAddedCardId = MutableStateFlow<String?>(null)
+    val addedCardId = mutableAddedCardId.asStateFlow()
     private val mutableReviewSubmission = MutableStateFlow<ReviewSubmission?>(null)
     val reviewSubmission = mutableReviewSubmission.asStateFlow()
     private val mutableExportStatus = MutableStateFlow(FlashcardExportStatus.IDLE)
@@ -107,7 +109,8 @@ internal class FlashcardViewModel(
         mutableEditor.value = draft.copy(isSaving = true, error = null)
         viewModelScope.launch {
             try {
-                repository.saveCard(deck, draft.cardId, draft.question, draft.answer)
+                val savedCardId = repository.saveCard(deck, draft.cardId, draft.question, draft.answer)
+                if (draft.cardId == null) mutableAddedCardId.value = savedCardId
                 mutableEditor.value = null
             } catch (cancellation: CancellationException) {
                 throw cancellation
@@ -115,6 +118,10 @@ internal class FlashcardViewModel(
                 mutableEditor.value = draft.copy(error = FlashcardEditorError.SAVE_FAILED)
             }
         }
+    }
+
+    fun onAddedCardShown(cardId: String) {
+        mutableAddedCardId.compareAndSet(cardId, null)
     }
 
     fun rateCard(cardId: String, eventId: String, rating: ReviewRating) {

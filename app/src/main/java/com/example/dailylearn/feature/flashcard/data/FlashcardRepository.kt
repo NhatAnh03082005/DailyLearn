@@ -64,7 +64,7 @@ internal class FlashcardRepository(private val database: DailyLearnDatabase) {
         )
     }
 
-    suspend fun saveCard(deck: FlashcardDeck, cardId: String?, question: String, answer: String) {
+    suspend fun saveCard(deck: FlashcardDeck, cardId: String?, question: String, answer: String): String {
         val trimmedQuestion = question.trim()
         val trimmedAnswer = answer.trim()
         require(trimmedQuestion.isNotEmpty() && trimmedAnswer.isNotEmpty())
@@ -72,13 +72,15 @@ internal class FlashcardRepository(private val database: DailyLearnDatabase) {
         if (cardId == null) {
             val card = Flashcard(UUID.randomUUID().toString(), trimmedQuestion, trimmedAnswer)
             dao.appendCard(card.toEntity(deck, position = 0))
-        } else {
-            check(
-                dao.updateContent(
-                    deck.userId, deck.workspaceId, deck.deckId, cardId, trimmedQuestion, trimmedAnswer
-                ) == 1
-            )
+            return card.cardId
         }
+
+        check(
+            dao.updateContent(
+                deck.userId, deck.workspaceId, deck.deckId, cardId, trimmedQuestion, trimmedAnswer
+            ) == 1
+        )
+        return cardId
     }
 }
 
