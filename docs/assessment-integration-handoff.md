@@ -65,7 +65,7 @@ Review chung các thay đổi này trước khi lấy bằng chứng trên APK t
 
 | Phía | Cấu hình cần có |
 | --- | --- |
-| Provider backend | `AI_BASE_URL` là prefix API trước `/chat/completions`, `AI_MODEL` là ID model, `AI_API_KEY` là khóa dành cho endpoint đã duyệt. Nhà cung cấp phải hỗ trợ JSON object response. Ba biến lấy theo cấu hình F07 hiện có. |
+| Provider backend | `GEMINI_API_KEYS` nhận danh sách khóa của dự án chưa bật billing. `AI_MODELS` có sẵn thứ tự Gemini đã kiểm tra. Khởi động qua wrapper sau khi xác nhận Free Tier. [Hướng dẫn gateway](../backend/gemini-gateway.md). |
 | Firebase emulator | `FIREBASE_PROJECT_ID=demo-dailylearn`, `FIREBASE_AUTH_EMULATOR_HOST=127.0.0.1:9099`, `FIRESTORE_EMULATOR_HOST=127.0.0.1:8080`. Dùng `FIREBASE_STORAGE_EMULATOR_HOST=127.0.0.1:9199` nếu runbook PDF dùng Storage emulator. Đồng nhất project ID giữa app, CLI và server. |
 | Firebase host tích hợp | Admin app và Firestore client cùng project, ADC hoặc thông tin xác thực do chủ host cấp. Nếu cài ADC bằng file, `GOOGLE_APPLICATION_CREDENTIALS` là **đường dẫn file riêng trên server**. App dùng cấu hình Firebase do Huy cung cấp và gửi ID token của phiên đăng nhập. |
 | Android | `http://10.0.2.2:8081` chỉ cho Android Emulator trong cấu hình debug. Host tích hợp dùng HTTPS và truyền session/token, tài liệu đã chọn và callback PDF vào `AuthenticatedAssessmentScreen`. |
@@ -138,8 +138,8 @@ config và env. Lượt rà này dùng Auth 19099 và Firestore 18080.
 
 1. Bật emulator theo cấu hình được duyệt, đăng nhập bằng tài khoản demo
    thực và kiểm tra workspace cùng `derivatives.pdf` đã upload và index
-   đúng phiên bản. Khởi động host dùng chung với ba biến provider được
-   Công phê duyệt và quota của tài khoản thử.
+   đúng phiên bản. Khởi động host dùng chung với khóa Gemini được phép
+   và quota của tài khoản thử.
 2. Chọn PDF, nhập “Tính đạo hàm của x^2.”. Kiểm tra đáp án tương đương
    `2x`, các bước và trích dẫn đúng phiên bản ở trang 2. Bỏ lựa chọn
    tài liệu, hỏi “Tính đạo hàm của 3x^3.”. Kiểm tra `9x²`, bước giải

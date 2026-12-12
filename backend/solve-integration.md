@@ -24,15 +24,20 @@ The adapter expects a persisted workspace and student-owned documents with
   `QUOTA_EXCEEDED` and unexpected failures to `UNAVAILABLE`. The quota owner
   decides retry and accounting semantics on the shared service.
 
-`JsonModelProvider.from_environment()` uses the existing F07 convention
-`AI_BASE_URL` (API base before /chat/completions), `AI_MODEL` and `AI_API_KEY`.
-Keep values on the server. With the three variables empty, authenticated
-requests return `UNAVAILABLE`. Partial configuration fails at startup with the
-missing variable names. Use an approved Chat Completions-compatible endpoint
-and model that support `response_format: {"type":"json_object"}`. Integration
-with F07 and other consumers requires owner review.
-The synchronous provider has a socket timeout and does not offer cancellation after
-dispatch. The host should provision bounded worker concurrency.
+F20 now uses the [shared Gemini gateway](gemini-gateway.md), with server-side
+`GEMINI_API_KEYS` and an ordered `AI_MODELS` list. Start the combined host through
+the Gemini CLI wrapper; the wrapper loads the local environment before Firebase
+initialization. Embedded callers can pass `gemini_live_authorized=True` to
+`build_firebase_solve_service` after confirming the selected project is unbilled.
+An unconfigured gateway returns `UNAVAILABLE` before retrieval or quota use.
+Google quota exhaustion maps to `QUOTA_EXCEEDED` with a `Retry-After` header
+when available. The per-user quota reservation remains a separate host concern.
+
+The shared async API supports cancellation with a request deadline. F20
+currently bridges it into the synchronous HTTP host, which should bound socket
+reads and worker concurrency. A client disconnect may happen after the host
+dispatches a model call. F07 and other feature consumers can adopt the shared
+interface with their owners; their feature implementations are independent.
 
 Run `python -m unittest backend.test_solve -v` from the repository root.
 For the separate Firebase smoke, use `python -m backend.smoke_firebase_solve`
