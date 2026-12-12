@@ -49,6 +49,10 @@ Chạy ca kiểm thử F09 trên thiết bị hoặc máy ảo.
 
 Trong bản debug, mở **Tìm kiếm tri thức → Tóm tắt AI** để xem cấu hình và bản tóm tắt mẫu, hoặc **Tìm kiếm tri thức → Cây kiến thức** để xem các chủ đề và trang nguồn trong `derivatives.pdf`. Cả hai màn hình hiển thị nhãn **Xem trước · Đang phát triển** và nội dung minh họa.
 
+## F08 · Bộ sưu tập tri thức
+
+Chọn **Lưu vào bộ sưu tập** ở kết quả tìm kiếm, trang PDF, lời giải hoặc chat để lưu đoạn nguồn và ghi chú. Mở **Tìm kiếm tri thức → Bộ sưu tập tri thức** để xem, sửa hoặc xóa ghi chú và mở lại trang nguồn. Room lưu bản ghi theo tài khoản và không gian học tập, gồm mã tài liệu, phiên bản, số trang, đoạn trích và ghi chú. Khi phiên bản nguồn không còn trong thư viện, ứng dụng giữ ghi chú và báo nguồn không khả dụng.
+
 ## Dữ liệu seminar
 
 Tất cả nằm trong [fixtures/seminar](fixtures/seminar). Bản debug lấy trực tiếp từ thư mục này để Android, backend và các bài kiểm thử dùng cùng một nguồn.

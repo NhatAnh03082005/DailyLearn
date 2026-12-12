@@ -41,6 +41,8 @@ internal fun KnowledgeScreen(
     onOpenPlanner: () -> Unit,
     onOpenSummaryPreview: () -> Unit,
     onOpenTreePreview: () -> Unit,
+    onOpenCollection: () -> Unit,
+    onSaveCitation: (Citation) -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val history by model.history.collectAsStateWithLifecycle()
@@ -59,6 +61,9 @@ internal fun KnowledgeScreen(
             }
             OutlinedButton(onClick = onOpenTreePreview) {
                 Text(stringResource(R.string.tree_preview_title))
+            }
+            OutlinedButton(onClick = onOpenCollection) {
+                Text(stringResource(R.string.collection_title))
             }
         }
         OutlinedTextField(
@@ -102,6 +107,9 @@ internal fun KnowledgeScreen(
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(citation.excerpt)
                             CitationLink(citation, onOpenCitation)
+                            TextButton(onClick = { onSaveCitation(citation) }) {
+                                Text(stringResource(R.string.collection_add))
+                            }
                         }
                     }
                 }

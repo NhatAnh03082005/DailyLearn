@@ -41,6 +41,10 @@ import com.example.dailylearn.feature.knowledge.KnowledgeTreePreviewScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
 import com.example.dailylearn.feature.knowledge.SummaryPreviewScreen
 import com.example.dailylearn.feature.knowledge.SearchHistoryDatabase
+import com.example.dailylearn.feature.knowledge.KnowledgeCollectionDatabase
+import com.example.dailylearn.feature.knowledge.KnowledgeCollectionScreen
+import com.example.dailylearn.feature.knowledge.KnowledgeCollectionViewModel
+import com.example.dailylearn.feature.knowledge.KnowledgeNoteDialog
 import com.example.dailylearn.feature.planner.StudyPlannerDatabase
 import com.example.dailylearn.feature.planner.StudyPlannerScreen
 import com.example.dailylearn.feature.planner.StudyPlannerViewModel
@@ -63,6 +67,9 @@ internal fun AppNavHost(fixture: SeminarFixture) {
     val library = viewModel { SeminarLibraryViewModel(workspaceId, repository) }
     val libraryState by library.state.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val collection = viewModel {
+        KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
+    }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) library.upload(context, uri)
     }
@@ -125,10 +132,15 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 onOpenPlanner = { nav.navigate("study-planner") },
                 onOpenSummaryPreview = { nav.navigate("summary-preview") },
                 onOpenTreePreview = { nav.navigate("knowledge-tree-preview") },
+                onOpenCollection = { nav.navigate("knowledge-collection") },
+                onSaveCitation = collection::startSave,
             )
         }
         composable("summary-preview") {
             SummaryPreviewScreen(fixture.document.fileName, back)
+        }
+        composable("knowledge-collection") {
+            KnowledgeCollectionScreen(collection, listOf(fixture.document) + libraryState.documents, openCitation, back)
         }
         composable("knowledge-tree-preview") {
             KnowledgeTreePreviewScreen(fixture.document.fileName, back)
@@ -146,13 +158,13 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         composable(Feature.ASSESSMENT.route) {
             val documents = listOf(fixture.document.documentId)
             AssessmentScreen(
-                gateway, SolveRequest(workspaceId, documents, fixture.solveQuestion), openCitation, back
+                gateway, SolveRequest(workspaceId, documents, fixture.solveQuestion), openCitation, back, collection::startSave
             )
         }
         composable(Feature.ASSISTANT.route) {
             val documents = listOf(fixture.document.documentId)
             AssistantScreen(
-                gateway, ChatRequest(workspaceId, documents, fixture.chatMessage), openCitation, back
+                gateway, ChatRequest(workspaceId, documents, fixture.chatMessage), openCitation, back, collection::startSave
             )
         }
         composable(
@@ -174,6 +186,9 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 loading = libraryState.refreshing,
                 pageNumber = page,
                 onBack = back,
+                onSavePage = { item, sourcePage ->
+                    collection.startSave(Citation(item.documentId, item.documentVersion, sourcePage, "", ""))
+                },
             ) { source, file ->
                 if (source == fixture.document) {
                     context.assets.open(fixture.pdfAsset).use { input ->
@@ -185,4 +200,5 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             }
         }
     }
+    KnowledgeNoteDialog(collection)
 }

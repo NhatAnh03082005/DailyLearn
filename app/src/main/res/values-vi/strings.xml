@@ -83,6 +83,17 @@
     <string name="search_history">Tìm kiếm gần đây</string>
     <string name="search_filter">Tìm trong</string>
     <string name="search_all_documents">Tất cả tài liệu</string>
+    <string name="collection_title">Bộ sưu tập tri thức</string>
+    <string name="collection_add">Lưu vào bộ sưu tập</string>
+    <string name="collection_edit">Sửa ghi chú</string>
+    <string name="collection_note">Ghi chú</string>
+    <string name="collection_save">Lưu</string>
+    <string name="collection_delete">Xóa</string>
+    <string name="collection_empty">Bộ sưu tập chưa có nội dung.</string>
+    <string name="collection_source">%1$s · phiên bản %2$d · trang %3$d</string>
+    <string name="collection_source_unavailable">Phiên bản nguồn này không khả dụng.</string>
+    <string name="collection_load_failed">Không tải được bộ sưu tập.</string>
+    <string name="collection_save_failed">Không lưu được thay đổi. Hãy thử lại.</string>
     <string name="search_history_error">Không thể lưu hoặc tải lịch sử tìm kiếm trên thiết bị này.</string>
     <string name="flashcard_empty">Bộ thẻ này chưa có thẻ.</string>
     <string name="flashcard_position">Thẻ %1$d/%2$d</string>

@@ -8,6 +8,7 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
@@ -30,6 +31,7 @@ internal fun SourcePreview(
     loading: Boolean,
     pageNumber: Int,
     onBack: () -> Unit,
+    onSavePage: (DocumentMetadata, Int) -> Unit,
     loadPdf: (DocumentMetadata, File) -> Unit,
 ) {
     val context = LocalContext.current.applicationContext
@@ -56,6 +58,11 @@ internal fun SourcePreview(
             page.isFailure -> StudyError(ErrorCode.UNAVAILABLE)
             else -> {
                 if (document != null) Text(document.fileName)
+                if (document != null) {
+                    TextButton(onClick = { onSavePage(document, pageNumber) }) {
+                        Text(stringResource(R.string.collection_add))
+                    }
+                }
                 Image(
                     bitmap = page.getOrThrow().asImageBitmap(),
                     contentDescription = title,
