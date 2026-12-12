@@ -8,40 +8,44 @@ Ngày 1 là ngày bắt đầu theo lịch nhóm. Các số ngày trong tài li�
 
 | Deadline | Hạn | Phần cần hoàn thành |
 | --- | --- | --- |
-| **Chốt phần làm cho seminar** | **Cuối Ngày 8** là hạn nội bộ. **Ngày 9** tổng duyệt và sửa lỗi cản trở demo. **Ngày 10** trình bày với giảng viên. | APK demo đã tích hợp, kịch bản chạy từ một PDF mẫu, slide tiến độ, minh chứng cho từng phần và phương án dự phòng. Xem mục 1–4. |
+| **Chốt phần làm cho seminar** | **Cuối Ngày 8** là hạn nội bộ. **Ngày 9** tổng duyệt và sửa lỗi cản trở demo. **Ngày 10** trình bày với giảng viên. | APK demo có **15/25 chức năng chạy được luồng cơ bản (60%)** và giao diện xem được cho **10 chức năng nâng cao**. Kèm slide tiến độ, minh chứng và phương án dự phòng. Xem mục 1–4. |
 | **Nộp đồ án cuối kỳ** | **Khoảng Ngày 30** theo khung kế hoạch. Ngày và giờ nộp chính thức theo thông báo của giảng viên. | F01–F25, 10 màn hình bổ sung đã chốt, APK, backend demo, dữ liệu mẫu, báo cáo và kết quả kiểm thử. Xem mục 5–8. |
 
 **Ngày seminar và ngày/giờ nộp chính thức** được leader điền vào bảng này khi xác nhận lịch lớp. Mốc Ngày 8 và Ngày 25 là hạn nội bộ của nhóm.
 
 ## 1. Mục tiêu seminar
 
-Giảng viên có thể hình dung cách một tài liệu cá nhân trở thành học liệu. Luồng demo chính dự kiến là **đăng nhập → mở thư viện → tải hoặc chọn PDF mẫu → tìm một đoạn đã lập chỉ mục → mở đúng trang nguồn → ôn flashcard từ tài liệu → xem AI giải một câu hỏi**. Phần chat theo tài liệu có thể minh họa bằng một lượt hỏi đáp nếu bản tích hợp đã ổn định.
+**Bản demo Android đạt mục tiêu 60% khi ít nhất 15 trong 25 mã F01–F25 vượt qua ca nghiệm thu cơ bản trên APK tích hợp.** Mỗi mã tính một lần. Một ca đạt khi người dùng hoàn thành thao tác, thấy kết quả đúng và dữ liệu được lưu hoặc tải lại nếu nghiệp vụ yêu cầu. Các tính năng cần dịch vụ dùng Firebase/backend môi trường demo. Bộ PDF, thẻ và đề mẫu có thể cấp sẵn. Phản hồi giả lập hoặc màn hình xem trước không được tính là ca đã đạt. Tỷ lệ này đo độ phủ luồng cơ bản ở seminar. Mốc nghiệm thu đủ 35 màn hình thuộc bản nộp.
+
+**10 chức năng nâng cao** có giao diện điều hướng được từ 5 nhóm của app. Màn hình thể hiện bố cục và dữ liệu minh họa, gắn nhãn **“Xem trước · Đang phát triển”**. Nút thực thi có thể tắt hoặc thông báo trạng thái. Logic lưu dữ liệu, xử lý nghiệp vụ và gọi dịch vụ của các mục này triển khai sau seminar.
+
+Luồng demo chính là **đăng nhập → mở thư viện → tải hoặc chọn PDF mẫu → tìm đoạn đã lập chỉ mục → mở đúng trang nguồn → ôn flashcard → làm bài kiểm tra ngắn → xem AI giải bài hoặc hỏi đáp theo tài liệu**. Dùng các màn hình xem trước để giới thiệu những phần sẽ hoàn thiện tiếp.
 
 Dùng một tài khoản demo đã tạo trên Firebase Auth, một không gian học thử của tài khoản đó và một PDF 2–3 trang có văn bản chọn được, chẳng hạn tài liệu Toán về đạo hàm. Chuẩn bị một truy vấn tìm nguồn, một bộ thẻ ngắn và một bài giải có kết quả đối chiếu. Mỗi người có một đầu ra nhỏ có thể kiểm thử riêng với dữ liệu mẫu. Khi trình bày, đăng nhập bằng tài khoản demo để vào luồng chính. Có thể dùng PDF đã lập chỉ mục nếu cần và ghi rõ bước nào đã chuẩn bị trước.
 
 ## 2. Phân công song song cho seminar · Hạn cuối Ngày 8
 
-| Thành viên | Phần làm cho seminar | Bằng chứng cần có | Để sau seminar |
+| Thành viên | 3 chức năng thao tác được | 2 màn hình xem trước | Ca kiểm tra để tính đạt |
 | --- | --- | --- | --- |
-| **Phạm Bảo Huy · F01–F05** | Làm **F01 tối thiểu** bằng Firebase Auth email/mật khẩu. Hỗ trợ đăng ký, đăng nhập, đăng xuất và mở thư viện sau khi xác thực. Dùng một không gian học mặc định cho mỗi tài khoản. Làm **F04 tối thiểu** để chọn PDF, tải tệp, lưu metadata và hiển thị trạng thái tải. | Tạo tài khoản mới, đăng xuất rồi đăng nhập lại. Tải PDF và thấy tệp trong thư viện của đúng tài khoản. Thử mật khẩu sai và kiểm tra thư viện của hai tài khoản tách biệt. Thịnh nhận được mã tài liệu, phiên bản và đường dẫn để lập chỉ mục. | Bổ sung xác minh email, khôi phục mật khẩu và các tình huống phiên nâng cao của F01. Hoàn thiện thư viện F04, nhiều không gian F03, trình đọc ngoại tuyến F02 và OCR nhiều trang F05. |
-| **Nguyễn Hưng Thịnh · F06–F10** | Làm một luồng **F06/F08** cho PDF có lớp văn bản. Lập chỉ mục, tìm được đoạn liên quan và trả mã tài liệu cùng số trang để app mở nguồn. | Truy vấn mẫu trả đúng đoạn và số trang. Thử API với PDF và metadata do leader cấp trước khi nối upload của Huy. | Hoàn thiện cập nhật và gỡ chỉ mục, lịch sử và kho ghi chú, tóm tắt F07, lịch học F09 và cây kiến thức F10. |
-| **Lê Hoàng Nhật Anh · F11–F15** | Làm phiên ôn ngắn thuộc **F12/F13**. Mở bộ 3–5 thẻ mẫu, lật thẻ, chọn mức nhớ và lưu lần ôn tiếp theo. Hiển thị liên kết với tài liệu mẫu. | Sau khi đóng và mở lại app, kết quả ôn còn lưu. Bộ thẻ mẫu được ghi rõ nguồn chuẩn bị. | Nối sinh thẻ AI F11, mở rộng biên tập bộ thẻ, luyện nói F14, xuất học liệu F15 và hoàn thiện các trạng thái. |
-| **Lê Thành Công · F16–F20** | Ưu tiên **F20**, giải một đề nhập bằng chữ và hiển thị lời giải từng bước. Gọi mô hình qua backend. Dùng ngữ cảnh giả lập để phát triển, sau đó thử nguồn thật của F06/F08. | Một lời giải từ yêu cầu backend thật, có kết quả đã đối chiếu và trích dẫn nếu dùng tài liệu. Giữ một lần chạy thành công làm bằng chứng nếu kết nối tại seminar gặp lỗi. | Mở rộng F20 sang ảnh/OCR, sinh đề F16, ngân hàng F17, làm bài/chấm điểm F18 và luyện câu sai F19. |
-| **Trần Lê Đức Việt · F21–F25** | Làm giao diện **F21** cho một lượt hỏi đáp theo tài liệu, có trạng thái tải và vị trí hiển thị nguồn. Dùng phản hồi mẫu để tự kiểm thử. Ghép backend thật nếu luồng chính đã ổn định. | Trình diễn bằng một câu hỏi khác với bài giải F20. Gắn nhãn rõ nếu phần chat vẫn đang dùng phản hồi giả lập. | Hoàn thiện ngữ cảnh nhiều lượt, streaming/hủy, cấu hình trợ lý F22, thống kê F23, hạn mức F24 và thiết bị F25. |
+| **Phạm Bảo Huy · F01–F05** | **F01** đăng ký, đăng nhập, đăng xuất bằng email/mật khẩu qua Firebase Auth. **F02** mở một PDF trong trình đọc và chuyển trang. **F04** tải một PDF, lưu thông tin và hiện trong thư viện của tài khoản. | **F03** giao diện hồ sơ và nhiều không gian học. **F05** giao diện quét và rà soát OCR. | Tạo tài khoản, đăng xuất/đăng nhập lại. Tải PDF, kiểm tra tệp thuộc thư viện của đúng tài khoản, rồi mở và chuyển giữa hai trang. Dùng một không gian mặc định để chạy luồng cơ bản. |
+| **Nguyễn Hưng Thịnh · F06–F10** | **F06** lập chỉ mục PDF có lớp văn bản. **F08** tìm đoạn và mở nguồn theo số trang. **F09** tạo một việc học có ngày, đánh dấu hoàn thành và lưu trạng thái. | **F07** giao diện cấu hình và xem tóm tắt AI. **F10** giao diện cây kiến thức. | PDF đã lập chỉ mục trả đúng đoạn và số trang với truy vấn mẫu. Việc học còn trạng thái sau khi mở lại app. |
+| **Lê Hoàng Nhật Anh · F11–F15** | **F12** mở bộ thẻ, thêm hoặc sửa một thẻ và lưu. **F13** lật thẻ, chọn mức nhớ, lưu lần ôn tiếp theo. **F15** xuất một bộ thẻ thành tệp PDF có thể mở. | **F11** giao diện sinh flashcard bằng AI. **F14** giao diện luyện giọng nói và xem bản chép lời. | Mở lại app thấy thẻ đã chỉnh và lịch ôn của thẻ. Mở được tệp xuất và thấy nội dung bộ thẻ. |
+| **Lê Thành Công · F16–F20** | **F17** thêm hoặc sửa một câu hỏi trong ngân hàng và lưu. **F18** làm đề trắc nghiệm ngắn, nộp và chấm điểm. **F20** ưu tiên giải một đề nhập bằng chữ qua backend, hiển thị từng bước và nguồn khi có tài liệu. | **F16** giao diện sinh đề AI. **F19** giao diện phân tích câu sai và luyện lại. Phần giải bằng ảnh trong F20 cũng để xem trước. | Tải lại câu hỏi đã lưu, nộp đề mẫu và đối chiếu điểm. Chạy một yêu cầu giải bài thật, kiểm tra lời giải và nguồn nếu có. |
+| **Trần Lê Đức Việt · F21–F25** | **F21** hỏi đáp một lượt qua backend và mở nguồn. **F22** lưu và tải lại tên hoặc kiểu trả lời của một trợ lý. **F23** hiện số thẻ đã ôn và bài đã nộp từ sự kiện học. | **F24** giao diện gói và hạn mức. **F25** giao diện thiết bị và phiên. | Chat trả lời và mở đúng trang nguồn. Mở lại thấy cấu hình trợ lý. Thực hiện một lượt ôn hoặc nộp bài và xác nhận bộ đếm thay đổi. |
 
 Công phụ trách kết nối mô hình dùng chung trong phần AI giải bài. Mỗi chủ chức năng chịu trách nhiệm về prompt, xử lý kết quả và kiểm thử luồng của mình khi tích hợp các tính năng AI khác. Leader điều phối ghép bản chung và rà khối lượng ngày 4 để có thể chuyển các phần việc như giao diện, dữ liệu thử hoặc kiểm thử khi một người bị quá tải.
 
-Huy có thể kiểm thử F01/F04 với Firebase Emulator Suite và PDF mẫu khi Thịnh đang làm chỉ mục. Khi ghép thật, tệp và metadata thuộc UID của người dùng Firebase. Phiên giả lập trong bản debug vẫn dùng được để các thành viên khác phát triển độc lập.
+Huy có thể kiểm thử F01/F04 với Firebase Emulator Suite và PDF mẫu khi Thịnh làm chỉ mục. Công và Việt dùng đoạn truy xuất mẫu để làm UI và thử tích hợp riêng trước khi kết nối RAG. Việt dùng sự kiện mẫu để triển khai F23, rồi đối chiếu với sự kiện thật từ Nhật Anh và Công khi ghép APK.
 
 ## 3. Lịch 10 ngày
 
 | Ngày | Việc cần làm | Mốc kiểm tra |
 | --- | --- | --- |
 | **1** | Leader bàn giao repo build được, Navigation với 5 điểm vào, hợp đồng phiên/metadata/trích dẫn/API AI, PDF/JSON mẫu và cấu hình debug. Chốt câu hỏi, thiết bị và kịch bản seminar. | Một thành viên clone sạch, build APK và mở đủ 5 điểm vào bằng dữ liệu mẫu. Sau đó cả nhóm tách nhánh cùng lúc. |
-| **2–4** | Mỗi người triển khai và tự thử đầu ra trong bảng phân công. Huy thử đăng ký, đăng nhập và tải PDF với Firebase. Ngày 4, rà những phần đã chạy được và những phần đang chờ tích hợp. | Có bằng chứng từ từng nhánh. Huy kiểm tra tài khoản vào đúng thư viện, Thịnh thử truy xuất với PDF mẫu, Công thử giải với ngữ cảnh mẫu và Việt kiểm tra chat bằng phản hồi mẫu. |
-| **5–6** | Ghép phiên đăng nhập với thư viện, lập chỉ mục và mở nguồn. Đưa bản ôn thẻ vào app. Nối một lần giải bài từ backend thật với tài liệu mẫu. | Có APK tích hợp đầu tiên. Chạy trọn đường đi đăng nhập → tải PDF → mở đoạn nguồn. Lưu được một kết quả ôn và kiểm tra một lời giải. |
-| **7** | Thử đi hết kịch bản trên thiết bị trình bày. Quyết định phần chat có vào demo trực tiếp. Chuyển phần chưa ổn định sang mục tiến độ. | Mỗi phần có trạng thái đã chạy tích hợp, đã chạy riêng hoặc dự kiến. Mỗi trạng thái có ảnh, clip hoặc kết quả kiểm thử nếu phù hợp. |
-| **8** | Chốt APK demo và dữ liệu CSDL mẫu. Chuẩn bị slide tiến độ, ảnh sơ đồ app và video ngắn ghi lại lần chạy thật. | Cài lại APK trên thiết bị demo. Kiểm tra tài khoản, tài liệu, mạng và đường dẫn trích dẫn. |
+| **2–4** | Mỗi người ưu tiên luồng chính và tự thử bằng bộ mẫu. Huy nối Auth với thư viện, Thịnh thử PDF, Nhật Anh thử lưu lịch ôn, Công thử giải bài, Việt thử chat và sự kiện học. Dựng sẵn điểm vào cho các màn hình xem trước. | Cuối Ngày 4, mỗi người có ít nhất một ca cơ bản chạy riêng và biết còn vướng gì để ghép. |
+| **5–6** | Ghép cả 5 phần lên APK chung. Nối đăng nhập, thư viện, lập chỉ mục, mở nguồn và AI. Ghép sự kiện từ ôn thẻ/làm bài sang tiến độ. Mỗi người hoàn tất các ca còn lại và hai giao diện xem trước của mình. | Cuối Ngày 6 có APK tích hợp đầu tiên. Đánh dấu kết quả ban đầu cho từng mã trong nhóm 15 ca. |
+| **7** | Mỗi người kiểm tra 3 ca trên cùng APK. Thử mở 10 màn hình xem trước từ dấu điều hướng của app. Sửa lỗi cản trở ca nghiệm thu trước. | Bảng tiến độ ghi theo mã F với trạng thái **Đạt cơ bản**, **Chưa đạt**, hoặc **Xem trước**. Có bằng chứng cho các ca đạt. |
+| **8** | Chốt APK và dữ liệu demo. Chuẩn bị slide tiến độ, sơ đồ app và video dự phòng. | Mục tiêu **ít nhất 15/25 ca cơ bản đạt** và **10 màn hình xem trước mở được**. Báo số ca thực tế nếu còn thiếu. |
 | **9** | Tổng duyệt, bấm giờ và sửa lỗi chặn trình bày. Kiểm tra phương án dùng PDF đã lập chỉ mục và video dự phòng khi mạng lỗi. | Người trình bày chạy hết một lượt từ màn hình mở app đến báo cáo tiến độ. |
 | **10 · Seminar** | Giới thiệu mục tiêu, trình diễn luồng học từ tài liệu, báo cáo phần đã chạy và trình bày mốc tiếp theo. | Có APK, slide, dữ liệu demo và đường dẫn tới minh chứng. Ghi lại phản hồi của giảng viên để cập nhật kế hoạch. |
 
@@ -49,7 +53,7 @@ Huy có thể kiểm thử F01/F04 với Firebase Emulator Suite và PDF mẫu k
 
 - **Mở đầu:** Giới thiệu nhu cầu học từ tài liệu cá nhân và chỉ ra 5 nhóm chức năng trên sơ đồ app.
 - **Demo:** Bắt đầu ở màn hình đăng nhập. Dùng tài khoản đã tạo sẵn để vào thư viện, rồi dùng cùng một PDF để tìm đoạn, mở nguồn, ôn thẻ và xem AI giải bài. Có thể trình diễn đăng ký nếu đủ thời lượng. Nếu chat đã ghép ổn định, trình diễn một lượt ngắn để minh họa điểm khác giữa hỏi đáp tài liệu và giải bài.
-- **Báo cáo:** Đánh dấu mỗi mục **Đã chạy trên APK**, **Đã chạy riêng hoặc dùng dữ liệu mẫu**, hoặc **Đang làm / dự kiến**. Các phần còn lại có thể trình bày bằng sơ đồ hoặc mockup ghi nhãn. Một luồng đã demo một phần vẫn được báo cáo theo phần đã kiểm chứng.
+- **Báo cáo:** Ghi số ca đạt trên APK, chẳng hạn **15/25 luồng cơ bản**, và liệt kê các màn hình xem trước. Với mỗi ca chưa đạt, ghi phần chạy được và điểm còn vướng. Màn hình chỉ chạy dữ liệu giả lập ghi rõ là xem trước.
 - **Dự phòng:** Giữ APK với PDF đã lập chỉ mục và video của một lần chạy thành công. Dùng video nếu dịch vụ lỗi tại chỗ. Nếu một chức năng chỉ dùng dữ liệu giả lập, ghi rõ trên slide và khi trình bày.
 
 ## 5. Từ sau seminar đến hạn nộp

@@ -2,7 +2,7 @@
 
 Bản nền Android cho Ngày 1 của seminar. Bản debug mở được năm phần bằng cùng bộ mẫu Toán về đạo hàm. Tìm kiếm và AI trong bản này dùng dữ liệu giả lập. Trích dẫn mở đúng trang của PDF đi kèm.
 
-Cả nhóm theo dõi phân công, hạn chốt demo và hạn nộp trong [Kế hoạch Seminar 10 ngày và nộp đồ án](docs/Ke-hoach-DailyLearn-Seminar-10-ngay.md).
+Mục tiêu seminar là 15/25 chức năng có luồng cơ bản thao tác được trên APK và 10 màn hình xem trước. Cả nhóm theo dõi ca nghiệm thu, hạn chốt demo và hạn nộp trong [Kế hoạch Seminar 10 ngày và nộp đồ án](docs/Ke-hoach-DailyLearn-Seminar-10-ngay.md).
 
 ## Build và chạy
 
@@ -19,7 +19,7 @@ Trên macOS/Linux, thay `.\gradlew.bat` bằng `./gradlew`. APK nằm tại `app
 
 ## Làm song song sau khi nhận bản nền
 
-Mỗi người tạo nhánh từ cùng bản nền. Trong bảng này, đường dẫn `feature/…` nằm dưới `app/src/main/java/com/example/dailylearn/`. Đầu ra seminar là từng phần nhỏ của chức năng, với phạm vi cuối kỳ theo đúng F01–F25.
+Mỗi người tạo nhánh từ cùng bản nền. Trong bảng này, đường dẫn `feature/…` nằm dưới `app/src/main/java/com/example/dailylearn/`. Mỗi người phụ trách 3 luồng cơ bản và 2 màn hình xem trước theo kế hoạch seminar. Cột cuối ghi việc nên bắt đầu trước của từng người.
 
 | Người phụ trách | Phạm vi và thư mục | Việc đầu tiên và ca kiểm thử |
 | --- | --- | --- |
