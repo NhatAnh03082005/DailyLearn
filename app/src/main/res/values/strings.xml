@@ -36,6 +36,7 @@
     <string name="error_quota">The sample usage limit has been reached.</string>
     <string name="error_unavailable">Could not open the data. Try again.</string>
     <string name="assessment_cancel">Cancel</string>
+    <string name="assessment_save_source">Save source to collection</string>
     <string name="assessment_retry_event">Retry sharing learning progress</string>
     <string name="assessment_source_unavailable">The source is missing or has changed.</string>
     <string name="assessment_bank">Question bank · F17</string>

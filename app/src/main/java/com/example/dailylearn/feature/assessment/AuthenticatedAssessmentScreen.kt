@@ -26,6 +26,7 @@ internal fun AuthenticatedAssessmentScreen(
     onOpenCitation: (Citation) -> Unit,
     onBack: () -> Unit,
     allowEmulatorHttp: Boolean = false,
+    onSaveCitation: ((Citation) -> Unit)? = null,
 ) {
     require(selectedDocuments.all { it.workspaceId == owner.workspaceId })
     val latestSession by rememberUpdatedState(session)
@@ -49,6 +50,11 @@ internal fun AuthenticatedAssessmentScreen(
     val sourceRevision = selectedDocuments.joinToString(",") {
         "${it.documentVersion}/${it.pageCount}/${it.uploadStatus}/${it.indexStatus}"
     }
+    fun canUseCitation(citation: Citation): Boolean {
+        val active = latestSession.current()
+        return active?.userId == owner.userId && active.workspaceId == owner.workspaceId &&
+            matchesSource(citation, latestDocuments)
+    }
     AssessmentScreen(
         initialRequest = SolveRequest(owner.workspaceId, selectedDocuments.map { it.documentId }, ""),
         solve = { request ->
@@ -59,10 +65,7 @@ internal fun AuthenticatedAssessmentScreen(
             }
         },
         onOpenCitation = { citation ->
-            val active = latestSession.current()
-            if (active?.userId == owner.userId && active.workspaceId == owner.workspaceId &&
-                matchesSource(citation, latestDocuments)
-            ) onOpenCitation(citation)
+            if (canUseCitation(citation)) onOpenCitation(citation)
         },
         onBack = onBack,
         fixtureMode = false,
@@ -70,6 +73,9 @@ internal fun AuthenticatedAssessmentScreen(
         eventSink = scopedSink,
         eventOutbox = outbox,
         solverScope = "$baseUrl:$allowEmulatorHttp:${eventSink != null}:$sourceRevision",
+        onSaveCitation = onSaveCitation?.let { save ->
+            { citation -> if (canUseCitation(citation)) save(citation) }
+        },
     )
 }
 

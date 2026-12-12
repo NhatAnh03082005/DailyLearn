@@ -16,6 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.dailylearn.R
+import com.example.dailylearn.core.data.AiGateway
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.Solution
 import com.example.dailylearn.core.data.SolveRequest
@@ -23,6 +24,21 @@ import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
+
+@Composable
+internal fun AssessmentScreen(
+    ai: AiGateway,
+    initialRequest: SolveRequest,
+    onOpenCitation: (Citation) -> Unit,
+    onBack: () -> Unit,
+    onSaveCitation: ((Citation) -> Unit)? = null,
+    assessmentLinks: @Composable ColumnScope.() -> Unit = {},
+) {
+    AssessmentScreen(
+        initialRequest, ai::solve, onOpenCitation, onBack, fixtureMode = true,
+        onSaveCitation = onSaveCitation, assessmentLinks = assessmentLinks,
+    )
+}
 
 @Composable
 internal fun AssessmentScreen(
@@ -35,6 +51,7 @@ internal fun AssessmentScreen(
     eventSink: LearningEventSink? = null,
     eventOutbox: SolveEventOutbox? = null,
     solverScope: String = "",
+    onSaveCitation: ((Citation) -> Unit)? = null,
     assessmentLinks: @Composable ColumnScope.() -> Unit = {},
 ) {
     val key = (listOf(userId.orEmpty(), initialRequest.workspaceId, fixtureMode.toString(), solverScope) +
@@ -71,7 +88,14 @@ internal fun AssessmentScreen(
         state.solution?.let { result ->
             Text(stringResource(R.string.exercise_answer, result.answer), style = MaterialTheme.typography.titleLarge)
             result.steps.forEach { Text(it) }
-            result.citations.forEach { CitationLink(it, onOpenCitation) }
+            result.citations.forEach { citation ->
+                CitationLink(citation, onOpenCitation)
+                onSaveCitation?.let { save ->
+                    TextButton(onClick = { save(citation) }) {
+                        Text(stringResource(R.string.assessment_save_source))
+                    }
+                }
+            }
         }
         if (state.eventPending) {
             TextButton(onClick = model::retryEvent) { Text(stringResource(R.string.assessment_retry_event)) }
