@@ -10,6 +10,8 @@ import android.net.Uri
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
@@ -46,11 +48,11 @@ class UploadedPdfTest {
             val upload = awaitText(label(R.string.upload_pdf))
             upload.performClick()
             awaitText(pdf.name).assertIsDisplayed()
-            awaitText(label(R.string.index_ready)).performScrollTo().assertIsDisplayed()
-            awaitText(label(R.string.index_remove)).performScrollTo().performClick()
-            awaitText(label(R.string.index_removed)).performScrollTo().assertIsDisplayed()
-            awaitText(label(R.string.index_rebuild)).performScrollTo().performClick()
-            awaitText(label(R.string.index_ready)).performScrollTo().assertIsDisplayed()
+            awaitDocumentText(label(R.string.index_ready), pdf.name).performScrollTo().assertIsDisplayed()
+            awaitDocumentText(label(R.string.index_remove), pdf.name).performScrollTo().performClick()
+            awaitDocumentText(label(R.string.index_removed), pdf.name).performScrollTo().assertIsDisplayed()
+            awaitDocumentText(label(R.string.index_rebuild), pdf.name).performScrollTo().performClick()
+            awaitDocumentText(label(R.string.index_ready), pdf.name).performScrollTo().assertIsDisplayed()
             awaitText(label(R.string.back)).performClick()
 
             awaitText(label(R.string.feature_knowledge)).performClick()
@@ -101,6 +103,15 @@ class UploadedPdfTest {
             app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
         }
     }
+
+    private fun awaitDocumentText(text: String, fileName: String) =
+        (hasText(text) and hasAnySibling(hasText(fileName))).let { matcher ->
+            app.onNode(matcher).also {
+                app.waitUntil(timeoutMillis = 20_000) {
+                    app.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty()
+                }
+            }
+        }
 
     private fun label(resource: Int, vararg args: Any) = app.activity.getString(resource, *args)
 }
