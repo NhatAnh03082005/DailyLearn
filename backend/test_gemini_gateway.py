@@ -7,6 +7,7 @@ from pathlib import Path
 import json
 import random
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -450,6 +451,49 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(collected[-1].result.model_version, TOP)
         self.assertEqual(collected[-1].result.usage.input_tokens, 7)
 
+    async def test_sse_quota_error_blocks_the_entire_gateway(self):
+        calls = []
+
+        def handler(request):
+            calls.append(request.url)
+            error = {"status": "RESOURCE_EXHAUSTED", "message": "private quota detail", "details": [
+                {"@type": "type.googleapis.com/google.rpc.RetryInfo", "retryDelay": "9s"},
+            ]}
+            return httpx.Response(200, content=f"data: {json.dumps({'error': error})}\n\n".encode())
+
+        gateway = GeminiGateway(parse_settings({"GEMINI_API_KEYS": KEYS}),
+                                GeminiTransport(httpx.MockTransport(handler)), live_authorized=True,
+                                clock=Clock())
+        async with aclosing(gateway.stream(REQUEST)) as events:
+            with self.assertRaises(GatewayError) as failure:
+                await anext(events)
+        self.assertEqual(failure.exception.category, Failure.QUOTA)
+        self.assertEqual(failure.exception.retry_after, 9)
+        self.assertNotIn("private", str(failure.exception))
+        with self.assertRaises(GatewayError) as blocked:
+            await gateway.generate(REQUEST, model=NEXT)
+        self.assertEqual(blocked.exception.category, Failure.QUOTA)
+        self.assertEqual(len(calls), 1)
+
+    async def test_sse_transient_error_before_output_allows_fallback(self):
+        calls = []
+
+        def handler(request):
+            model = request.url.path.split("/")[-1].split(":")[0]
+            calls.append(model)
+            if model == TOP:
+                data = {"error": {"code": 503, "status": "UNAVAILABLE"}}
+            else:
+                data = {"candidates": [{"content": {"parts": [{"text": "4"}]}, "finishReason": "STOP"}]}
+            return httpx.Response(200, content=f"data: {json.dumps(data)}\n\n".encode())
+
+        settings = parse_settings({"GEMINI_API_KEYS": KEYS, "AI_MAX_RETRIES_PER_MODEL": "0"})
+        gateway = GeminiGateway(settings, GeminiTransport(httpx.MockTransport(handler)), live_authorized=True)
+        async with aclosing(gateway.stream(REQUEST)) as events:
+            collected = [event async for event in events]
+        self.assertEqual(collected[-1].result.model, NEXT)
+        self.assertEqual(calls, [TOP, NEXT])
+
     async def test_provider_safety_block_is_terminal(self):
         calls = []
         def blocked(request):
@@ -464,6 +508,10 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
 
 
 class SolveIntegrationTest(unittest.TestCase):
+    def setUp(self):
+        self.firebase_app = SimpleNamespace(project_id="demo-dailylearn")
+        self.firestore_client = SimpleNamespace(project="demo-dailylearn")
+
     def test_firebase_host_can_share_gateway_and_its_quota_with_other_features(self):
         fake = Scripted([Chunk('{"answer":"4","steps":["Add"],"sourceIds":[]}', done=True)])
         gateway = GeminiGateway(parse_settings({"GEMINI_API_KEYS": KEYS}), fake, live_authorized=True)
@@ -471,7 +519,8 @@ class SolveIntegrationTest(unittest.TestCase):
             auth.return_value.verify_token.return_value = "student"
             auth.return_value.authorize.return_value = {}
             service = build_firebase_solve_service(
-                None, None, search_scoped=lambda *_: [], reserve_request=lambda *_: True, gemini_gateway=gateway,
+                self.firebase_app, self.firestore_client, search_scoped=lambda *_: [],
+                reserve_request=lambda *_: True, gemini_gateway=gateway,
             )
         body = {"workspaceId": "math", "documentIds": [], "question": "2+2?"}
         self.assertEqual(service.solve("Bearer test", body)["answer"], "4")
@@ -482,7 +531,8 @@ class SolveIntegrationTest(unittest.TestCase):
         with patch.dict("os.environ", {}, clear=True):
             with self.assertRaisesRegex(ConfigurationError, "AI_FREE_TIER_ONLY=true"):
                 build_firebase_solve_service(
-                    None, None, search_scoped=lambda *_: [], reserve_request=lambda *_: True, gemini_gateway=gateway,
+                    self.firebase_app, self.firestore_client, search_scoped=lambda *_: [],
+                    reserve_request=lambda *_: True, gemini_gateway=gateway,
                 )
 
     def test_gemini_adapter_preserves_authorized_citation_and_app_admission(self):

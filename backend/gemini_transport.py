@@ -60,11 +60,16 @@ def _retry_after(header, details):
 def http_failure(status, headers, raw):
     try:
         error = _json(raw).get("error", {})
-        error_status = error.get("status")
-        details = error.get("details", [])
-        details = [item for item in details if isinstance(item, dict)]
-    except (GatewayError, TypeError, AttributeError):
-        error_status, details = None, []
+    except GatewayError:
+        error = {}
+    return _provider_failure(status, headers, error)
+
+
+def _provider_failure(status, headers, error):
+    error = error if isinstance(error, dict) else {}
+    error_status = error.get("status")
+    details = error.get("details")
+    details = [item for item in details if isinstance(item, dict)] if isinstance(details, list) else []
     retry_after = _retry_after(headers.get("retry-after"), details)
     if status == 429 or error_status == "RESOURCE_EXHAUSTED" or any(
         item.get("@type") == "type.googleapis.com/google.rpc.QuotaFailure" for item in details
@@ -83,9 +88,9 @@ def http_failure(status, headers, raw):
         isinstance(item.get("reason"), str) and item["reason"].startswith("API_KEY_") for item in details
     ):
         return GatewayError(Failure.AUTH)
-    if status == 404:
+    if status == 404 or error_status == "NOT_FOUND":
         return GatewayError(Failure.UNAVAILABLE, retry_after)
-    if status in (408, 500, 502, 503, 504):
+    if status in (408, 500, 502, 503, 504) or error_status in ("DEADLINE_EXCEEDED", "INTERNAL", "UNAVAILABLE"):
         return GatewayError(Failure.TRANSIENT, retry_after)
     if 400 <= status < 500:
         return GatewayError(Failure.INVALID_REQUEST)
@@ -93,6 +98,10 @@ def http_failure(status, headers, raw):
 
 
 def _chunk(data, model_id):
+    if "error" in data:
+        error = data["error"]
+        code = error.get("code") if isinstance(error, dict) else None
+        raise _provider_failure(code if type(code) is int else 0, {}, error)
     feedback = data.get("promptFeedback")
     if isinstance(feedback, dict) and feedback.get("blockReason") not in (None, "BLOCK_REASON_UNSPECIFIED"):
         raise GatewayError(Failure.SAFETY)

@@ -41,6 +41,12 @@ Nhánh `integration/f06-f13-verification` còn ngoài main ở `6b14428`. Khi gh
 giữ route Assessment và route flashcard/F12–F13, giữ test F08 khoanh đúng
 tài liệu từ nhánh của chủ F08, rồi chạy lại các test luồng F08, F12–F13 và F23.
 
+[PR #2](https://github.com/NhatAnh03082005/DailyLearn/pull/2) ghi kết quả
+so sánh test với base `5ebb541` và thử trên ứng viên ghép. Ở lần tự rà cuối,
+F20 từ chối cấu hình khác project giữa Auth và Firestore. Gateway phân loại
+lỗi bên trong SSE để giữ quota chung và áp dụng fallback trước khi có delta.
+Kết quả sau merge được lưu trong `state/evidence/FINAL.md` của kit Công.
+
 ## Lưu trữ và quyết định cần duyệt
 
 - F17 dùng ID ổn định, tăng phiên bản khi sửa và báo lỗi xung đột nếu bản đang

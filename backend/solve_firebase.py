@@ -13,6 +13,8 @@ def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserv
     firestore_emulated = bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
     if auth_emulated != firestore_emulated or (auth_emulated and not app.project_id.startswith("demo-")):
         raise ValueError("Use Auth and Firestore emulators together with a demo Firebase project.")
+    if not app.project_id or firestore_client.project != app.project_id:
+        raise ValueError("Firebase Auth and Firestore must use the same project.")
     access = FirebaseSolveAccess(app, firestore_client)
 
     def retrieve(uid, request, scope):

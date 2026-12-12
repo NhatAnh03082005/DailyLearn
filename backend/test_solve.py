@@ -7,6 +7,7 @@ from io import BytesIO
 import json
 from threading import Thread
 from threading import Lock
+from types import SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
 
@@ -41,6 +42,8 @@ def serve(service):
 
 class SolveTest(unittest.TestCase):
     def setUp(self):
+        self.firebase_app = SimpleNamespace(project_id="demo-dailylearn")
+        self.firestore_client = SimpleNamespace(project="demo-dailylearn")
         def authorize(uid, workspace, docs):
             if uid != "student" or workspace != "math" or set(docs) - {"pdf"}:
                 raise SolveError("FORBIDDEN")
@@ -128,7 +131,9 @@ class SolveTest(unittest.TestCase):
                 patch("backend.solve_firebase.build_gemini_provider", return_value=self.provider):
             auth.return_value.verify_token.return_value = "student"
             auth.return_value.authorize.return_value = {}
-            service = build_firebase_solve_service(None, None, search_scoped=self.retrieve, reserve_request=reserve)
+            service = build_firebase_solve_service(
+                self.firebase_app, self.firestore_client, search_scoped=self.retrieve, reserve_request=reserve,
+            )
 
         def solve(_):
             try:
@@ -147,7 +152,7 @@ class SolveTest(unittest.TestCase):
             auth.return_value.verify_token.return_value = "student"
             auth.return_value.authorize.return_value = {"pdf": DocumentScope(1, 2)}
             service = build_firebase_solve_service(
-                None, None, search_scoped=self.retrieve, reserve_request=lambda *_: True,
+                self.firebase_app, self.firestore_client, search_scoped=self.retrieve, reserve_request=lambda *_: True,
             )
         service.solve("Bearer test", dict(self.body, documentIds=["pdf"]))
         self.retrieve.assert_called_once_with("student", "math", self.body["question"], {"pdf": 1})
@@ -155,7 +160,17 @@ class SolveTest(unittest.TestCase):
     def test_composition_blocks_mixed_emulator_configuration(self):
         with patch.dict("os.environ", {"FIREBASE_AUTH_EMULATOR_HOST": "127.0.0.1:9099"}, clear=True):
             with self.assertRaisesRegex(ValueError, "emulators together"):
-                build_firebase_solve_service(None, None, search_scoped=self.retrieve, reserve_request=self.admit)
+                build_firebase_solve_service(
+                    self.firebase_app, self.firestore_client, search_scoped=self.retrieve, reserve_request=self.admit,
+                )
+
+    def test_composition_rejects_mixed_firebase_projects(self):
+        other_firestore = SimpleNamespace(project="demo-other")
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaisesRegex(ValueError, "same project"):
+                build_firebase_solve_service(
+                    self.firebase_app, other_firestore, search_scoped=self.retrieve, reserve_request=self.admit,
+                )
 
     def test_quota_denial_precedes_model(self):
         self.admit.side_effect = SolveError("QUOTA_EXCEEDED")

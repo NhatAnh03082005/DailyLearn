@@ -177,6 +177,11 @@ Các test lỗi dùng transport giả lập. `backend.smoke_firebase_solve` mặ
 HTTP với Gemini thật và ngân sách riêng khi có xác nhận dự án. Log, SHA
 và kết quả nằm trong `state/evidence/GEMINI-*` của kit Công.
 
+Ở lần rà soát cuối cho PR #2, test transport gửi gói lỗi SSE trên kết nối
+HTTP 200 để kiểm tra hai nhánh xử lý. Lỗi tạm thời trước delta đầu tiên được
+fallback. Lỗi quota đặt chặn chung theo `RetryInfo` cho cả yêu cầu tiếp theo
+và không trả nội dung lỗi của provider. Các ca này chạy bằng transport giả lập.
+
 ### Lượt nghiệm thu thực ngày 12/12/2026
 
 Config chỉ dùng `GEMINI_API_KEYS` đã nạp được 7 Gemini Auth key. Sau khi chủ

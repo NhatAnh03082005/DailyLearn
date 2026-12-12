@@ -8,7 +8,8 @@ a socket read deadline and avoid logging request bodies or authorization headers
 Construct `build_firebase_solve_service(admin_app, firestore_client,
 search_scoped=search, reserve_request=reserve)` once at host startup. The host
 supplies an Admin app and Firestore client for the same project. In emulator
-mode configure both emulator hosts and a demo project. Workspace and document
+mode configure both emulator hosts and a demo project. Service construction
+rejects mismatched project IDs before serving requests. Workspace and document
 metadata are loaded together with a bounded Firestore RPC on each scope check.
 The adapter expects a persisted workspace and student-owned documents with
 `UPLOADED` and `READY` status. The public request still uses the contract in
