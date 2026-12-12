@@ -68,7 +68,7 @@ class SummaryScreenTest {
             assertEquals(citation to "Edited summary", note.get())
             click(R.string.summary_create_material)
             awaitText(R.string.summary_material_flashcard).assertIsDisplayed()
-            awaitNode(hasText("Edited summary")).assertIsDisplayed()
+            awaitNode(hasText(label(R.string.summary_material_answer)) and hasText("Edited summary")).assertIsDisplayed()
             awaitNode(hasText(label(R.string.cancel)) and hasClickAction()).performClick()
             click(R.string.summary_save_version)
             awaitText(R.string.summary_version_label, "sample.pdf", 1, 1).performScrollTo().assertIsDisplayed()
