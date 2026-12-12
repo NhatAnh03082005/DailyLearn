@@ -47,6 +47,15 @@
     <string name="summary_save_failed">Không lưu hoặc mở được phiên bản. Hãy tải lại và thử tiếp.</string>
     <string name="summary_load_failed">Không tải được các bản tóm tắt.</string>
     <string name="summary_to_collection">Dùng làm ghi chú học tập</string>
+    <string name="summary_create_material">Tạo học liệu</string>
+    <string name="summary_material_flashcard">Thẻ ghi nhớ</string>
+    <string name="summary_material_question">Câu hỏi trả lời ngắn</string>
+    <string name="summary_material_prompt">Câu hỏi</string>
+    <string name="summary_material_answer">Câu trả lời</string>
+    <string name="summary_material_citations">Số nguồn đính kèm %1$d</string>
+    <string name="summary_material_export">Lưu bản nháp JSON</string>
+    <string name="summary_material_saved">Đã lưu bản nháp học liệu.</string>
+    <string name="summary_material_failed">Không lưu được bản nháp. Hãy chọn vị trí và thử lại.</string>
     <string name="tree_preview_title">Cây kiến thức</string>
     <string name="tree_preview_root">Đạo hàm</string>
     <string name="tree_preview_definition">Định nghĩa đạo hàm</string>

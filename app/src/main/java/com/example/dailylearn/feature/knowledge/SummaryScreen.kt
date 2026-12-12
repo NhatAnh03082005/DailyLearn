@@ -16,6 +16,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
@@ -44,6 +47,8 @@ internal fun SummaryScreen(
     val language = if (locale.language == "vi") "vi" else "en"
     val available = documents.filter { it.indexStatus == IndexStatus.READY }
     val selected = available.firstOrNull { it.documentId == state.selectedDocumentId } ?: available.firstOrNull()
+    var draftIndex by rememberSaveable(state.summaryId) { mutableStateOf<Int?>(null) }
+    var draftSaved by rememberSaveable(state.summaryId) { mutableStateOf(false) }
     FeatureScreen(stringResource(R.string.summary_title), onBack) {
         Text(stringResource(R.string.summary_choose_source), style = MaterialTheme.typography.titleMedium)
         if (available.isEmpty()) Text(stringResource(R.string.summary_no_source))
@@ -74,6 +79,7 @@ internal fun SummaryScreen(
         }
         state.generationError?.let { StudyError(it) }
         if (state.saveFailed) Text(stringResource(R.string.summary_save_failed), color = MaterialTheme.colorScheme.error)
+        if (draftSaved) Text(stringResource(R.string.summary_material_saved))
         if (state.loadFailed) {
             Text(stringResource(R.string.summary_load_failed), color = MaterialTheme.colorScheme.error)
             TextButton(onClick = model::load) { Text(stringResource(R.string.planner_retry)) }
@@ -104,6 +110,14 @@ internal fun SummaryScreen(
                             enabled = segment.text.isNotBlank() && segment.citations.isNotEmpty(),
                             onClick = { onSaveToCollection(segment.citations.first(), segment.text) },
                         ) { Text(stringResource(R.string.summary_to_collection)) }
+                        TextButton(
+                            enabled = segment.text.isNotBlank() && segment.citations.isNotEmpty() &&
+                                !state.generating && !state.saving,
+                            onClick = {
+                                draftSaved = false
+                                draftIndex = index
+                            },
+                        ) { Text(stringResource(R.string.summary_create_material)) }
                     }
                 }
             }
@@ -129,6 +143,18 @@ internal fun SummaryScreen(
                         .format(Date(version.createdAtMillis)), style = MaterialTheme.typography.labelSmall)
                 }
             }
+        }
+    }
+    draftIndex?.let { index ->
+        state.generated?.segments?.getOrNull(index)?.let { segment ->
+            SummaryMaterialDraftDialog(
+                segment,
+                onDismiss = { draftIndex = null },
+                onSaved = {
+                    draftIndex = null
+                    draftSaved = true
+                },
+            )
         }
     }
 }

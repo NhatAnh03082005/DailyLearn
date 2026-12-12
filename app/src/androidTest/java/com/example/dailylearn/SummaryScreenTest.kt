@@ -18,15 +18,18 @@ import com.example.dailylearn.core.model.UploadStatus
 import com.example.dailylearn.feature.knowledge.GeneratedSummary
 import com.example.dailylearn.feature.knowledge.SummaryDatabase
 import com.example.dailylearn.feature.knowledge.SummaryGateway
+import com.example.dailylearn.feature.knowledge.SummaryMaterialKind
 import com.example.dailylearn.feature.knowledge.SummaryScreen
 import com.example.dailylearn.feature.knowledge.SummarySegment
 import com.example.dailylearn.feature.knowledge.SummaryViewModel
+import com.example.dailylearn.feature.knowledge.encodeSummaryMaterial
 import com.example.dailylearn.ui.theme.DailyLearnTheme
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
+import org.json.JSONObject
 
 class SummaryScreenTest {
     @get:Rule val app = createComposeRule()
@@ -63,6 +66,10 @@ class SummaryScreenTest {
             assertEquals(citation, selected.get())
             click(R.string.summary_to_collection)
             assertEquals(citation to "Edited summary", note.get())
+            click(R.string.summary_create_material)
+            awaitText(R.string.summary_material_flashcard).assertIsDisplayed()
+            awaitNode(hasText("Edited summary")).assertIsDisplayed()
+            awaitNode(hasText(label(R.string.cancel)) and hasClickAction()).performClick()
             click(R.string.summary_save_version)
             awaitText(R.string.summary_version_label, "sample.pdf", 1, 1).performScrollTo().assertIsDisplayed()
             awaitText(R.string.summary_segment, 1).performScrollTo().performTextReplacement("Second version")
@@ -75,6 +82,27 @@ class SummaryScreenTest {
             database.close()
             context.deleteDatabase(name)
         }
+    }
+
+    @Test
+    fun materialDraftKeepsTheSelectedKindAndExactSource() {
+        val citation = Citation("document", 3, 2, "chunk-2", "Nguồn ở trang hai")
+        val draft = JSONObject(encodeSummaryMaterial(
+            SummaryMaterialKind.SHORT_ANSWER,
+            " Explain the rule. ",
+            " Use the edited answer. ",
+            SummarySegment("Original summary", listOf(citation)),
+        ))
+        assertEquals(1, draft.getInt("schemaVersion"))
+        assertEquals("SHORT_ANSWER", draft.getString("kind"))
+        assertEquals("Explain the rule.", draft.getString("question"))
+        assertEquals("Use the edited answer.", draft.getString("answer"))
+        val source = draft.getJSONArray("citations").getJSONObject(0)
+        assertEquals(citation.documentId, source.getString("documentId"))
+        assertEquals(citation.documentVersion, source.getInt("documentVersion"))
+        assertEquals(citation.pageNumber, source.getInt("pageNumber"))
+        assertEquals(citation.chunkId, source.getString("chunkId"))
+        assertEquals(citation.excerpt, source.getString("excerpt"))
     }
 
     private fun click(resource: Int, vararg args: Any) {

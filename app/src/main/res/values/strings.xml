@@ -48,6 +48,15 @@
     <string name="summary_save_failed">Couldn’t save or open this version. Refresh and try again.</string>
     <string name="summary_load_failed">Couldn’t load saved summaries.</string>
     <string name="summary_to_collection">Use as study note</string>
+    <string name="summary_create_material">Create study material</string>
+    <string name="summary_material_flashcard">Flashcard</string>
+    <string name="summary_material_question">Short-answer question</string>
+    <string name="summary_material_prompt">Question</string>
+    <string name="summary_material_answer">Answer</string>
+    <string name="summary_material_citations">Source references included %1$d</string>
+    <string name="summary_material_export">Save draft as JSON</string>
+    <string name="summary_material_saved">Study material draft saved.</string>
+    <string name="summary_material_failed">Couldn’t save the draft. Choose a location and try again.</string>
     <string name="tree_preview_title">Knowledge tree</string>
     <string name="tree_preview_root">Derivatives</string>
     <string name="tree_preview_definition">Definition of the derivative</string>

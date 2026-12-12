@@ -53,6 +53,8 @@ Trong bản debug, mở **Tìm kiếm tri thức → Tóm tắt AI** để xem c
 
 Trong bản debug tích hợp (`-PseminarSearch=true`), mở **Tìm kiếm tri thức → Tạo tóm tắt AI**. Chọn tài liệu đã lập chỉ mục và độ dài, sau đó tạo bản tóm tắt. Có thể sửa từng phần, mở trang nguồn, lưu nhiều phiên bản và chuyển một phần vào bộ sưu tập dưới dạng ghi chú.
 
+Chọn **Tạo học liệu** ở một đoạn đã có trích dẫn. Chọn **Thẻ ghi nhớ** hoặc **Câu hỏi trả lời ngắn**, viết câu hỏi và rà lại câu trả lời điền sẵn từ đoạn tóm tắt. **Lưu bản nháp JSON** tạo tệp ở vị trí người dùng chọn, kèm mã tài liệu, phiên bản, trang, đoạn và nội dung trích dẫn. F11/F16 có thể dùng bản nháp này làm đầu vào theo [hợp đồng tích hợp](docs/contracts.md).
+
 Backend cần một dịch vụ tương thích Chat Completions trả JSON. Đặt `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` trong môi trường của tiến trình backend trước khi chạy `python -B backend/seminar_search.py`. Ví dụ, `AI_BASE_URL` là URL gốc kết thúc bằng `/v1`. Phần văn bản tài liệu đã chọn được gửi tới dịch vụ đã cấu hình. Khi chưa cấu hình mô hình, ứng dụng hiển thị lỗi dịch vụ và các phiên bản đã lưu vẫn mở được.
 
 Để chạy kiểm thử F07 từ đầu đến cuối bằng mô hình giả lập cục bộ, mở ba terminal trong thư mục gốc.

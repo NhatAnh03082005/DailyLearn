@@ -74,6 +74,8 @@ Chỉ mục đã tạo với phiên bản trích xuất hoặc mô hình embeddi
 
 Trong backend seminar, `POST /v1/summary` dùng một tài liệu đã lập chỉ mục, tối đa 500 đoạn và 48.000 ký tự. Backend gửi đoạn nguồn tới dịch vụ mô hình được cấu hình qua `AI_BASE_URL`, `AI_MODEL` và `AI_API_KEY`, sau đó kiểm tra mã nguồn do mô hình trả về trước khi tạo trích dẫn. Khi mô hình chưa cấu hình hoặc trả kết quả không hợp lệ, API trả `UNAVAILABLE`. Endpoint seminar dùng workspace mẫu cục bộ. Bản tích hợp cần kiểm tra Firebase ID token và quyền tài liệu theo hợp đồng chung.
 
+F07 xuất một bản nháp học liệu JSON với `schemaVersion: 1`, `kind` là `FLASHCARD` hoặc `SHORT_ANSWER`, `question`, `answer` và mảng `citations` theo hợp đồng trên. Mỗi tệp gồm một câu hỏi và các nguồn của đoạn tóm tắt đã chọn. F11/F16 có thể đọc bản nháp rồi kiểm tra quyền tài liệu và duyệt lại nội dung trước khi lưu vào bộ thẻ hoặc đề.
+
 ### Hạn mức, sự kiện học và phiên thiết bị
 
 - Hạn mức mẫu chứa `workspaceId`, `aiRequestsRemaining` và `storageBytesUsed`. Khi nối thật, backend kiểm tra và ghi nhận tiêu thụ. Trạng thái hạn mức do app hiển thị theo kết quả backend.

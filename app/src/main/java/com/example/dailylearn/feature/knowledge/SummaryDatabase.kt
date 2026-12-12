@@ -64,15 +64,17 @@ internal data class SummaryVersion(
 internal fun encodeSummarySegments(segments: List<SummarySegment>): String =
     JSONArray().apply {
         segments.forEach { segment ->
-            put(JSONObject().put("text", segment.text).put("citations", JSONArray().apply {
-                segment.citations.forEach { citation ->
-                    put(JSONObject().put("documentId", citation.documentId)
-                        .put("documentVersion", citation.documentVersion).put("pageNumber", citation.pageNumber)
-                        .put("chunkId", citation.chunkId).put("excerpt", citation.excerpt))
-                }
-            }))
+            put(JSONObject().put("text", segment.text).put("citations", encodeCitations(segment.citations)))
         }
     }.toString()
+
+internal fun encodeCitations(citations: List<Citation>): JSONArray = JSONArray().apply {
+    citations.forEach { citation ->
+        put(JSONObject().put("documentId", citation.documentId)
+            .put("documentVersion", citation.documentVersion).put("pageNumber", citation.pageNumber)
+            .put("chunkId", citation.chunkId).put("excerpt", citation.excerpt))
+    }
+}
 
 @Dao
 internal abstract class SummaryDao {
