@@ -6,9 +6,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -25,6 +27,9 @@ import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.AssessmentScreen
+import com.example.dailylearn.feature.assessment.AssessmentStorage
+import com.example.dailylearn.feature.assessment.LocalQuestionBankRepository
+import com.example.dailylearn.feature.assessment.QuestionBankScreen
 import com.example.dailylearn.feature.assistant.AssistantScreen
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
@@ -42,6 +47,11 @@ private enum class Feature(val route: String, @get:StringRes val label: Int) {
 internal fun AppNavHost(fixture: SeminarFixture) {
     val nav = rememberNavController()
     val gateway = remember(fixture) { FixtureGateway(fixture) }
+    val context = LocalContext.current
+    val assessmentStorage = remember(context, fixture.session) {
+        AssessmentStorage(context.noBackupFilesDir, fixture.session, seminarMode = true)
+    }
+    val questionBank = remember(assessmentStorage) { LocalQuestionBankRepository(assessmentStorage) }
     val workspaceId = fixture.session.workspaceId
     val documents = listOf(fixture.document.documentId)
     val back: () -> Unit = { nav.popBackStack() }
@@ -91,7 +101,14 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 onOpenCitation = openCitation,
                 onBack = back,
                 fixtureMode = true,
-            )
+            ) {
+                TextButton(onClick = { nav.navigate("assessment/bank") }) {
+                    Text(stringResource(R.string.assessment_bank))
+                }
+            }
+        }
+        composable("assessment/bank") {
+            QuestionBankScreen(questionBank, back, localStorage = true)
         }
         composable(Feature.ASSISTANT.route) {
             AssistantScreen(

@@ -38,4 +38,19 @@
     <string name="assessment_cancel">Cancel</string>
     <string name="assessment_retry_event">Retry sharing learning progress</string>
     <string name="assessment_source_unavailable">The source is missing or has changed.</string>
+    <string name="assessment_bank">Question bank · F17</string>
+    <string name="assessment_add_question">Add question</string>
+    <string name="assessment_edit_question">Edit question</string>
+    <string name="assessment_bank_empty">No questions yet.</string>
+    <string name="assessment_bank_load_error">Could not load the question bank.</string>
+    <string name="assessment_bank_save_error">Could not save. Try again or reopen the question to load its latest version.</string>
+    <string name="assessment_bank_invalid">Enter a question, a topic, four distinct options and a correct answer.</string>
+    <string name="assessment_local_storage">Saved on this device</string>
+    <string name="assessment_topic">Topic</string>
+    <string name="assessment_option">Option %1$d</string>
+    <string name="assessment_correct_option">Correct answer</string>
+    <string name="assessment_mark_correct">Mark option %1$d correct</string>
+    <string name="assessment_correct_selected">Option %1$d is correct</string>
+    <string name="assessment_save">Save</string>
+    <string name="assessment_retry">Retry</string>
 </resources>

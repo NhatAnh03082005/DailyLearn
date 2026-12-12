@@ -38,4 +38,19 @@
     <string name="assessment_cancel">Hủy</string>
     <string name="assessment_retry_event">Thử gửi lại tiến độ học</string>
     <string name="assessment_source_unavailable">Nguồn đã thay đổi hoặc không còn khả dụng.</string>
+    <string name="assessment_bank">Ngân hàng câu hỏi · F17</string>
+    <string name="assessment_add_question">Thêm câu hỏi</string>
+    <string name="assessment_edit_question">Sửa câu hỏi</string>
+    <string name="assessment_bank_empty">Chưa có câu hỏi.</string>
+    <string name="assessment_bank_load_error">Không tải được ngân hàng câu hỏi.</string>
+    <string name="assessment_bank_save_error">Không lưu được. Hãy thử lại hoặc mở lại câu hỏi để tải phiên bản mới nhất.</string>
+    <string name="assessment_bank_invalid">Nhập câu hỏi, chủ đề, bốn lựa chọn khác nhau và chọn đáp án đúng.</string>
+    <string name="assessment_local_storage">Lưu trên thiết bị này</string>
+    <string name="assessment_topic">Chủ đề</string>
+    <string name="assessment_option">Lựa chọn %1$d</string>
+    <string name="assessment_correct_option">Đáp án đúng</string>
+    <string name="assessment_mark_correct">Chọn đáp án %1$d là đúng</string>
+    <string name="assessment_correct_selected">Đáp án %1$d đúng</string>
+    <string name="assessment_save">Lưu</string>
+    <string name="assessment_retry">Thử lại</string>
 </resources>
