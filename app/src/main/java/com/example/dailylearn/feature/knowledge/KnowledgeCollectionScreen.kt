@@ -2,17 +2,22 @@ package com.example.dailylearn.feature.knowledge
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -31,6 +36,17 @@ internal fun KnowledgeCollectionScreen(
     onBack: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    var query by rememberSaveable { mutableStateOf("") }
+    var selectedKind by rememberSaveable { mutableStateOf<CollectionKind?>(null) }
+    val documentNames = documents.associate { it.documentId to it.fileName }
+    val searchTerm = query.trim()
+    val visibleNotes = state.notes.filter { note ->
+        (selectedKind == null || selectedKind == note.kind()) && (
+            note.note.contains(searchTerm, ignoreCase = true) ||
+                note.excerpt.contains(searchTerm, ignoreCase = true) ||
+                documentNames[note.documentId].orEmpty().contains(searchTerm, ignoreCase = true)
+            )
+    }
     FeatureScreen(stringResource(R.string.collection_title), onBack) {
         if (state.loading) CircularProgressIndicator()
         if (state.loadFailed) {
@@ -41,7 +57,31 @@ internal fun KnowledgeCollectionScreen(
             Text(stringResource(R.string.collection_save_failed), color = MaterialTheme.colorScheme.error)
         }
         if (!state.loading && !state.loadFailed && state.notes.isEmpty()) Text(stringResource(R.string.collection_empty))
-        state.notes.forEach { note ->
+        if (state.notes.isNotEmpty()) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                label = { Text(stringResource(R.string.collection_search)) },
+                modifier = Modifier.fillMaxWidth(),
+                singleLine = true,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = selectedKind == null,
+                    onClick = { selectedKind = null },
+                    label = { Text(stringResource(R.string.collection_all)) },
+                )
+                CollectionKind.entries.forEach { kind ->
+                    FilterChip(
+                        selected = selectedKind == kind,
+                        onClick = { selectedKind = kind },
+                        label = { Text(stringResource(kind.label)) },
+                    )
+                }
+            }
+            if (visibleNotes.isEmpty()) Text(stringResource(R.string.collection_no_matches))
+        }
+        visibleNotes.forEach { note ->
             val document = documents.firstOrNull { it.canResolve(note.citation()) }
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -81,6 +121,9 @@ internal fun KnowledgeNoteDialog(model: KnowledgeCollectionViewModel) {
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (citation.excerpt.isNotBlank()) Text(citation.excerpt)
+                if (state.editingNote == null && citation.excerpt.isBlank()) {
+                    Text(stringResource(R.string.collection_bookmark_hint))
+                }
                 OutlinedTextField(
                     value = state.draftText,
                     onValueChange = model::setDraft,
@@ -93,7 +136,7 @@ internal fun KnowledgeNoteDialog(model: KnowledgeCollectionViewModel) {
         },
         confirmButton = {
             TextButton(
-                enabled = !state.saving && (state.editingNote != null || state.draftText.isNotBlank() || citation.excerpt.isNotBlank()),
+                enabled = !state.saving,
                 onClick = model::save,
             ) { Text(stringResource(R.string.collection_save)) }
         },
@@ -101,4 +144,16 @@ internal fun KnowledgeNoteDialog(model: KnowledgeCollectionViewModel) {
             TextButton(enabled = !state.saving, onClick = model::dismiss) { Text(stringResource(R.string.cancel)) }
         },
     )
+}
+
+private enum class CollectionKind(val label: Int) {
+    NOTE(R.string.collection_notes),
+    HIGHLIGHT(R.string.collection_highlights),
+    BOOKMARK(R.string.collection_bookmarks),
+}
+
+private fun KnowledgeNote.kind(): CollectionKind = when {
+    note.isNotBlank() -> CollectionKind.NOTE
+    excerpt.isNotBlank() -> CollectionKind.HIGHLIGHT
+    else -> CollectionKind.BOOKMARK
 }

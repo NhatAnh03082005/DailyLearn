@@ -85,6 +85,28 @@ class KnowledgeCollectionFlowTest {
         }
     }
 
+    @Test
+    fun bookmarkReaderPageAndFindItBySource() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            click(R.string.feature_account)
+            clickWithin(R.string.open_pdf, "derivatives.pdf")
+            click(R.string.collection_add)
+            click(R.string.collection_save)
+            click(R.string.back)
+            click(R.string.back)
+
+            click(R.string.feature_knowledge)
+            click(R.string.collection_title)
+            click(R.string.collection_bookmarks)
+            val search = awaitText(R.string.collection_search).performScrollTo()
+            search.performTextReplacement("missing-source.pdf")
+            awaitText(R.string.collection_no_matches).performScrollTo().assertIsDisplayed()
+            search.performTextReplacement("DERIVATIVES.PDF")
+            val source = label(R.string.collection_source, "derivatives.pdf", 1, 1)
+            awaitNode(hasText(source)).performScrollTo().assertIsDisplayed()
+        }
+    }
+
     private fun click(resource: Int, vararg args: Any) {
         val node = awaitNode(hasText(label(resource, *args)) and hasClickAction())
         if (resource != R.string.collection_save && resource != R.string.back) node.performScrollTo()

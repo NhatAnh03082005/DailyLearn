@@ -84,7 +84,7 @@ Chọn **Mở sơ đồ chủ đề** để xem các quan hệ và kéo một ch
 
 ## F08 · Bộ sưu tập tri thức
 
-Chọn **Lưu vào bộ sưu tập** ở kết quả tìm kiếm, trang PDF, lời giải hoặc chat để lưu đoạn nguồn và ghi chú. Mở **Tìm kiếm tri thức → Bộ sưu tập tri thức** để xem, sửa hoặc xóa ghi chú và mở lại trang nguồn. Room lưu bản ghi theo tài khoản và không gian học tập, gồm mã tài liệu, phiên bản, số trang, đoạn trích và ghi chú. Khi phiên bản nguồn không còn trong thư viện, ứng dụng giữ ghi chú và báo nguồn không khả dụng.
+Chọn **Lưu vào bộ sưu tập** ở kết quả tìm kiếm, trang PDF, lời giải hoặc chat. Nhập ghi chú hoặc để trống để lưu đoạn trích hay đánh dấu trang PDF. Mở **Tìm kiếm tri thức → Bộ sưu tập tri thức** để lọc theo loại, tìm theo văn bản hoặc tên tài liệu, sửa ghi chú và mở lại trang nguồn. Room lưu bản ghi theo tài khoản và không gian học tập, gồm mã tài liệu, phiên bản, số trang, đoạn trích và ghi chú. Khi phiên bản nguồn không còn trong thư viện, ứng dụng giữ nội dung đã lưu và báo nguồn không khả dụng.
 
 ## Dữ liệu seminar
 

@@ -142,6 +142,13 @@
     <string name="collection_save">Lưu</string>
     <string name="collection_delete">Xóa</string>
     <string name="collection_empty">Bộ sưu tập chưa có nội dung.</string>
+    <string name="collection_search">Tìm trong bộ sưu tập</string>
+    <string name="collection_all">Tất cả mục</string>
+    <string name="collection_notes">Ghi chú</string>
+    <string name="collection_highlights">Đoạn đánh dấu</string>
+    <string name="collection_bookmarks">Trang đã đánh dấu</string>
+    <string name="collection_no_matches">Không có mục nào phù hợp với bộ lọc.</string>
+    <string name="collection_bookmark_hint">Để trống ghi chú nếu chỉ muốn đánh dấu trang này.</string>
     <string name="collection_source">%1$s · phiên bản %2$d · trang %3$d</string>
     <string name="collection_source_unavailable">Phiên bản nguồn này không khả dụng.</string>
     <string name="collection_load_failed">Không tải được bộ sưu tập.</string>

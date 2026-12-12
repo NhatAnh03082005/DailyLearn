@@ -143,6 +143,13 @@
     <string name="collection_save">Save</string>
     <string name="collection_delete">Delete</string>
     <string name="collection_empty">Your collection is empty.</string>
+    <string name="collection_search">Find in collection</string>
+    <string name="collection_all">All items</string>
+    <string name="collection_notes">Notes</string>
+    <string name="collection_highlights">Highlights</string>
+    <string name="collection_bookmarks">Bookmarks</string>
+    <string name="collection_no_matches">No saved items match your filters.</string>
+    <string name="collection_bookmark_hint">Leave the note blank to bookmark this page.</string>
     <string name="collection_source">%1$s · version %2$d · page %3$d</string>
     <string name="collection_source_unavailable">This source version is unavailable.</string>
     <string name="collection_load_failed">Couldn’t load the collection.</string>

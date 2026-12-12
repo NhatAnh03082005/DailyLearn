@@ -78,7 +78,6 @@ internal class KnowledgeCollectionViewModel(
     fun save() {
         val draft = state.value
         val citation = draft.draftCitation ?: return
-        if (draft.editingNote == null && draft.draftText.isBlank() && citation.excerpt.isBlank()) return
         write {
             if (draft.editingNote == null) {
                 dao.insert(KnowledgeNote(
