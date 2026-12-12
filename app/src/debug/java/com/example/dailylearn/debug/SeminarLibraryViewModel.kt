@@ -68,7 +68,12 @@ internal class SeminarLibraryViewModel(
                     documents = current.documents.map { if (it.documentId == updated.documentId) updated else it }
                 )
             } catch (failure: StudyDataException) {
-                mutableState.value = current.copy(error = failure.code)
+                val latest = try {
+                    repository.uploads(workspaceId)
+                } catch (_: StudyDataException) {
+                    current.documents
+                }
+                mutableState.value = current.copy(documents = latest, error = failure.code)
             }
         }
     }

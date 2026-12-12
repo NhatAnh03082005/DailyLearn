@@ -54,6 +54,10 @@ class UploadedPdfTest {
             awaitText(label(R.string.back)).performClick()
 
             awaitText(label(R.string.feature_knowledge)).performClick()
+            awaitText(label(R.string.index_management)).performScrollTo().performClick()
+            awaitText(label(R.string.index_filter)).assertIsDisplayed()
+            awaitText(pdf.name).performScrollTo().assertIsDisplayed()
+            awaitText(label(R.string.back)).performClick()
             awaitText(pdf.name).performScrollTo().performClick()
             awaitText(label(R.string.search_query)).performTextReplacement("Why does the Moon block sunlight during the day?")
             awaitText(label(R.string.search)).performScrollTo().performClick()

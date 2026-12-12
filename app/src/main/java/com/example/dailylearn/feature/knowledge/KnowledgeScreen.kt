@@ -45,6 +45,7 @@ internal fun KnowledgeScreen(
     onOpenTree: () -> Unit,
     onOpenCollection: () -> Unit,
     onSaveCitation: (Citation) -> Unit,
+    onOpenIndexManagement: (() -> Unit)? = null,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val history by model.history.collectAsStateWithLifecycle()
@@ -72,6 +73,11 @@ internal fun KnowledgeScreen(
             }
             OutlinedButton(onClick = onOpenCollection) {
                 Text(stringResource(R.string.collection_title))
+            }
+            if (onOpenIndexManagement != null) {
+                OutlinedButton(onClick = onOpenIndexManagement) {
+                    Text(stringResource(R.string.index_management))
+                }
             }
         }
         OutlinedTextField(

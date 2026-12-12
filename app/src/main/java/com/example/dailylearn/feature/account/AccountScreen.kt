@@ -72,8 +72,12 @@ internal fun AccountScreen(
                         }
                         Text(
                             stringResource(
-                                if (document.indexStatus == IndexStatus.READY) R.string.index_ready
-                                else R.string.index_removed
+                                when (document.indexStatus) {
+                                    IndexStatus.READY -> R.string.index_ready
+                                    IndexStatus.PENDING -> R.string.index_removed
+                                    IndexStatus.INDEXING -> R.string.index_processing
+                                    IndexStatus.FAILED -> R.string.index_failed
+                                }
                             )
                         )
                         if (document.indexStatus == IndexStatus.READY) {
@@ -83,7 +87,7 @@ internal fun AccountScreen(
                             ) { Text(stringResource(R.string.index_remove)) }
                         }
                         TextButton(
-                            enabled = !refreshing && !uploading,
+                            enabled = !refreshing && !uploading && document.indexStatus != IndexStatus.INDEXING,
                             onClick = { onSetIndexed(document, true) },
                         ) { Text(stringResource(R.string.index_rebuild)) }
                     }

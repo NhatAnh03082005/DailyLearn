@@ -7,6 +7,13 @@
     <string name="index_removed">Index removed</string>
     <string name="index_remove">Remove from search</string>
     <string name="index_rebuild">Rebuild index</string>
+    <string name="index_processing">Indexing…</string>
+    <string name="index_failed">Index failed</string>
+    <string name="index_management">Index management</string>
+    <string name="index_filter">Filter by status</string>
+    <string name="index_all">All</string>
+    <string name="index_empty">No documents match this status.</string>
+    <string name="index_refresh">Refresh status</string>
     <string name="document_replace">Replace PDF</string>
     <string name="error_version_conflict">The document changed. Refresh the library and try again.</string>
     <string name="app_name">DailyLearn</string>

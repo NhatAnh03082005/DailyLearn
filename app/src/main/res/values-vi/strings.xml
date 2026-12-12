@@ -7,6 +7,13 @@
     <string name="index_removed">Đã gỡ khỏi chỉ mục</string>
     <string name="index_remove">Gỡ khỏi tìm kiếm</string>
     <string name="index_rebuild">Lập lại chỉ mục</string>
+    <string name="index_processing">Đang lập chỉ mục…</string>
+    <string name="index_failed">Lập chỉ mục thất bại</string>
+    <string name="index_management">Điều phối chỉ mục</string>
+    <string name="index_filter">Lọc theo trạng thái</string>
+    <string name="index_all">Tất cả</string>
+    <string name="index_empty">Không có tài liệu phù hợp với trạng thái này.</string>
+    <string name="index_refresh">Làm mới trạng thái</string>
     <string name="document_replace">Thay PDF</string>
     <string name="error_version_conflict">Tài liệu đã thay đổi. Làm mới thư viện rồi thử lại.</string>
     <string name="app_name">DailyLearn</string>

@@ -57,6 +57,7 @@ import com.example.dailylearn.feature.knowledge.KnowledgeTreeDatabase
 import com.example.dailylearn.feature.knowledge.KnowledgeTreeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeTreeViewModel
 import com.example.dailylearn.feature.knowledge.KnowledgeTreeMapScreen
+import com.example.dailylearn.feature.knowledge.IndexManagementScreen
 import com.example.dailylearn.feature.planner.StudyPlannerDatabase
 import com.example.dailylearn.feature.planner.StudyPlannerScreen
 import com.example.dailylearn.feature.planner.StudyPlannerViewModel
@@ -174,6 +175,13 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 onOpenTree = { nav.navigate("knowledge-tree") },
                 onOpenCollection = { nav.navigate("knowledge-collection") },
                 onSaveCitation = collection::startSave,
+                onOpenIndexManagement = if (BuildConfig.SEMINAR_SEARCH) ({ nav.navigate("index-management") }) else null,
+            )
+        }
+        composable("index-management") {
+            IndexManagementScreen(
+                libraryState.documents, libraryState.refreshing || libraryState.uploading, libraryState.error,
+                library::refresh, library::setIndexed, back,
             )
         }
         composable("summary-preview") {

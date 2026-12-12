@@ -1,13 +1,18 @@
 import sqlite3
 import unittest
+import json
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event
+from threading import Thread
+from http.server import ThreadingHTTPServer
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 from embeddings import MultilingualEncoder
-from seminar_search import FIXTURES, SeminarIndex, VersionConflict
+from seminar_search import FIXTURES, SeminarIndex, VersionConflict, search_handler
 
 
 class ControlledEncoder:
@@ -88,3 +93,28 @@ class IndexLifecycleTest(unittest.TestCase):
             self.assertEqual("FAILED", reopened.uploads()[0]["indexStatus"])
             self.assertEqual([], reopened.search("quy tắc lũy thừa", [document_id]))
             self.assertEqual(2, reopened.search("quy tắc lũy thừa", ["calculus-derivatives"])[0]["pageNumber"])
+
+    def test_http_failure_exposes_failed_status_and_retry(self):
+        with TemporaryDirectory() as directory:
+            encoder = ControlledEncoder(self.encoder)
+            index = SeminarIndex(FIXTURES, encoder, Path(directory) / "uploads.db")
+            document_id = index.upload("copy.pdf", (FIXTURES / "derivatives.pdf").read_bytes())["documentId"]
+            server = ThreadingHTTPServer(("127.0.0.1", 0), search_handler(index))
+            thread = Thread(target=server.serve_forever, daemon=True)
+            thread.start()
+            base = f"http://127.0.0.1:{server.server_port}"
+            endpoint = f"{base}/v1/documents/{document_id}/versions/1/index?workspaceId=demo-math"
+            try:
+                encoder.fail = True
+                with self.assertRaises(HTTPError) as failure:
+                    urlopen(Request(endpoint, method="POST"), timeout=10)
+                self.assertEqual(503, failure.exception.code)
+                with urlopen(base + "/v1/documents?workspaceId=demo-math", timeout=10) as response:
+                    self.assertEqual("FAILED", json.load(response)[0]["indexStatus"])
+                encoder.fail = False
+                with urlopen(Request(endpoint, method="POST"), timeout=10) as response:
+                    self.assertEqual("READY", json.load(response)["indexStatus"])
+            finally:
+                server.shutdown()
+                thread.join()
+                server.server_close()

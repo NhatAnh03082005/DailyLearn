@@ -123,6 +123,8 @@ Trong **Tìm kiếm tri thức**, truy vấn **quy tắc lũy thừa** hoặc **
 
 Để cập nhật nội dung, chọn **Thay PDF** ở tài liệu đã tải và chọn tệp mới. Mã tài liệu giữ nguyên, phiên bản tăng và bản mới được lập chỉ mục trước khi xuất hiện trong thư viện. Kết quả tìm kiếm sử dụng phiên bản hiện tại. Các ghi chú và bản tóm tắt cũ vẫn mở đúng trang của phiên bản nguồn đã lưu. Nếu có thay đổi đồng thời, hãy làm mới thư viện trước khi thử thay lại.
 
+Mở **Tìm kiếm tri thức → Điều phối chỉ mục** để lọc tài liệu theo trạng thái, làm mới, gỡ khỏi tìm kiếm hoặc lập lại chỉ mục. Khi việc lập chỉ mục thất bại, trạng thái lỗi được giữ để người dùng thử lại.
+
 Chạy `python -B -m unittest discover -s backend` để kiểm thử thứ hạng, chi tiết trích dẫn và dữ liệu sau khi khởi động lại. Khi chạy kiểm thử Android, đặt `SEMINAR_DATABASE` tới một tệp SQLite mới để bộ kiểm thử dùng dữ liệu riêng. Kiểm thử tạo PDF hai trang, trả tệp qua kết quả của bộ chọn tệp, gửi tệp tới backend và kiểm tra màu nền riêng của trang trích dẫn.
 
 ## Firebase và backend ở giai đoạn tích hợp
