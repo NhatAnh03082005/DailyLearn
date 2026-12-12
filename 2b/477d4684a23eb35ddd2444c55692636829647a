@@ -1,0 +1,32 @@
+app/src/androidTest/java/com/example/dailylearn/KnowledgeCollectionFlowTest.kt
+  s_100ab7bfcb075a::t_41ddfd51524534 30,35,62,70,77,102,127
+  s_100ab7bfcb075a::t_200173d8213b45 107-109
+  s_100ab7bfcb075a::t_2a6e90cb1f6f54 7
+  s_100ab7bfcb075a::t_bf1b3ca4bc92eb 128
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "2b477d4684a23eb35ddd2444c55692636829647a",
+  "prompts": {},
+  "sessions": {
+    "s_100ab7bfcb075a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a269d9-c62b-7293-902a-f4472c79db34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Nguyen Hung Thinh <hungthinh.nguyen@ant-intl.com>"
+    }
+  },
+  "trace_turns": {
+    "t_200173d8213b45": 5,
+    "t_2a6e90cb1f6f54": 5,
+    "t_31a3d452147661": 5,
+    "t_41ddfd51524534": 5,
+    "t_52f111d320f3d9": 5,
+    "t_85cc7f6c8f445a": 5,
+    "t_c722d94b863930": 5,
+    "t_e104a0c4154193": 5
+  }
+}
