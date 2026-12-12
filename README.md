@@ -49,6 +49,8 @@ Chạy ca kiểm thử F09 trên thiết bị hoặc máy ảo.
 
 Trong bản debug, mở **Tìm kiếm tri thức → Tóm tắt AI** để xem cấu hình và bản tóm tắt mẫu, hoặc **Tìm kiếm tri thức → Cây kiến thức** để xem các chủ đề và trang nguồn trong `derivatives.pdf`. Cả hai màn hình hiển thị nhãn **Xem trước · Đang phát triển** và nội dung minh họa.
 
+Mở **Tìm kiếm tri thức → Cây kiến thức của tôi** để tạo các chủ đề và chủ đề con, chọn chủ đề tiên quyết, gắn trang PDF, đánh dấu đã học và sắp xếp thứ tự các chủ đề cùng cấp. Ứng dụng lưu cây cục bộ theo tài khoản và không gian học tập. Hãy xóa các chủ đề con trước khi xóa chủ đề tiên quyết. Nguồn chỉ mở được khi phiên bản PDF tương ứng còn trong thư viện.
+
 ## F08 · Bộ sưu tập tri thức
 
 Chọn **Lưu vào bộ sưu tập** ở kết quả tìm kiếm, trang PDF, lời giải hoặc chat để lưu đoạn nguồn và ghi chú. Mở **Tìm kiếm tri thức → Bộ sưu tập tri thức** để xem, sửa hoặc xóa ghi chú và mở lại trang nguồn. Room lưu bản ghi theo tài khoản và không gian học tập, gồm mã tài liệu, phiên bản, số trang, đoạn trích và ghi chú. Khi phiên bản nguồn không còn trong thư viện, ứng dụng giữ ghi chú và báo nguồn không khả dụng.

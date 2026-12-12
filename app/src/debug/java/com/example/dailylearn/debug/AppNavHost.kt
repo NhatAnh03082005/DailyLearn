@@ -45,6 +45,9 @@ import com.example.dailylearn.feature.knowledge.KnowledgeCollectionDatabase
 import com.example.dailylearn.feature.knowledge.KnowledgeCollectionScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeCollectionViewModel
 import com.example.dailylearn.feature.knowledge.KnowledgeNoteDialog
+import com.example.dailylearn.feature.knowledge.KnowledgeTreeDatabase
+import com.example.dailylearn.feature.knowledge.KnowledgeTreeScreen
+import com.example.dailylearn.feature.knowledge.KnowledgeTreeViewModel
 import com.example.dailylearn.feature.planner.StudyPlannerDatabase
 import com.example.dailylearn.feature.planner.StudyPlannerScreen
 import com.example.dailylearn.feature.planner.StudyPlannerViewModel
@@ -132,6 +135,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 onOpenPlanner = { nav.navigate("study-planner") },
                 onOpenSummaryPreview = { nav.navigate("summary-preview") },
                 onOpenTreePreview = { nav.navigate("knowledge-tree-preview") },
+                onOpenTree = { nav.navigate("knowledge-tree") },
                 onOpenCollection = { nav.navigate("knowledge-collection") },
                 onSaveCitation = collection::startSave,
             )
@@ -144,6 +148,12 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         }
         composable("knowledge-tree-preview") {
             KnowledgeTreePreviewScreen(fixture.document.fileName, back)
+        }
+        composable("knowledge-tree") {
+            val tree = viewModel {
+                KnowledgeTreeViewModel(KnowledgeTreeDatabase.get(context).topics(), fixture.session)
+            }
+            KnowledgeTreeScreen(tree, listOf(fixture.document) + libraryState.documents, openCitation, back)
         }
         composable("study-planner") {
             val context = LocalContext.current
