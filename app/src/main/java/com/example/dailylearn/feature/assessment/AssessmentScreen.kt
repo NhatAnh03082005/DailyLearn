@@ -50,7 +50,10 @@ internal fun AssessmentScreen(
             modifier = Modifier.fillMaxWidth(),
             isError = state.error == ErrorCode.INVALID_INPUT,
         )
-        Button(enabled = !state.loading && !state.eventPending, onClick = model::submit) {
+        Button(
+            enabled = !state.loading && state.solution == null,
+            onClick = model::submit,
+        ) {
             Text(stringResource(R.string.solve_exercise))
         }
         if (state.loading) {
