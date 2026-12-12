@@ -32,6 +32,7 @@ import com.example.dailylearn.feature.flashcard.Flashcard
 import com.example.dailylearn.feature.flashcard.FlashcardDeck
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.flashcard.FlashcardViewModel
+import com.example.dailylearn.feature.flashcard.data.FlashcardPdfExporter
 import com.example.dailylearn.feature.flashcard.data.FlashcardRepository
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
@@ -92,6 +93,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             val model = viewModel {
                 FlashcardViewModel(
                     repository = FlashcardRepository(DailyLearnDatabase.get(context)),
+                    pdfExporter = FlashcardPdfExporter(context.contentResolver),
                     deck = FlashcardDeck(fixture.session.userId, workspaceId, "demo-derivatives", "Đạo hàm"),
                     sampleCards = fixture.flashcards.map {
                         Flashcard(it.cardId, it.question, it.answer, it.citation)

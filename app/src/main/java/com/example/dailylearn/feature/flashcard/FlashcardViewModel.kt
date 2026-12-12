@@ -1,12 +1,15 @@
 package com.example.dailylearn.feature.flashcard
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.dailylearn.feature.flashcard.data.FlashcardRepository
+import com.example.dailylearn.feature.flashcard.data.FlashcardPdfExporter
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 internal sealed interface FlashcardUiState {
@@ -19,6 +22,8 @@ internal sealed interface FlashcardUiState {
 }
 
 internal enum class FlashcardEditorError { MISSING_CONTENT, SAVE_FAILED }
+
+internal enum class FlashcardExportStatus { IDLE, CHOOSING_LOCATION, EXPORTING, SAVED, FAILED }
 
 internal enum class ReviewSubmissionStatus { SAVING, SAVED, FAILED }
 
@@ -34,6 +39,7 @@ internal data class FlashcardEditorState(
 
 internal class FlashcardViewModel(
     private val repository: FlashcardRepository,
+    private val pdfExporter: FlashcardPdfExporter,
     val deck: FlashcardDeck,
     private val sampleCards: List<Flashcard>,
 ) : ViewModel() {
@@ -43,6 +49,8 @@ internal class FlashcardViewModel(
     val editor = mutableEditor.asStateFlow()
     private val mutableReviewSubmission = MutableStateFlow<ReviewSubmission?>(null)
     val reviewSubmission = mutableReviewSubmission.asStateFlow()
+    private val mutableExportStatus = MutableStateFlow(FlashcardExportStatus.IDLE)
+    val exportStatus = mutableExportStatus.asStateFlow()
 
     init {
         observeDeck()
@@ -126,6 +134,39 @@ internal class FlashcardViewModel(
                 throw cancellation
             } catch (_: Exception) {
                 mutableReviewSubmission.value = ReviewSubmission(eventId, ReviewSubmissionStatus.FAILED)
+            }
+        }
+    }
+
+    fun choosePdfDestination(): Boolean {
+        when (mutableExportStatus.value) {
+            FlashcardExportStatus.CHOOSING_LOCATION, FlashcardExportStatus.EXPORTING -> return false
+            else -> Unit
+        }
+        mutableExportStatus.value = FlashcardExportStatus.CHOOSING_LOCATION
+        return true
+    }
+
+    fun onPdfPickerUnavailable() {
+        mutableExportStatus.value = FlashcardExportStatus.FAILED
+    }
+
+    fun exportPdf(destination: Uri?, answerLabel: String) {
+        if (mutableExportStatus.value == FlashcardExportStatus.EXPORTING) return
+        if (destination == null) {
+            mutableExportStatus.value = FlashcardExportStatus.IDLE
+            return
+        }
+        mutableExportStatus.value = FlashcardExportStatus.EXPORTING
+        viewModelScope.launch {
+            try {
+                val cards = repository.observeCards(deck).first()
+                pdfExporter.export(destination, deck.title, cards, answerLabel)
+                mutableExportStatus.value = FlashcardExportStatus.SAVED
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                mutableExportStatus.value = FlashcardExportStatus.FAILED
             }
         }
     }

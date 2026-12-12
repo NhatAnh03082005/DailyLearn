@@ -1,10 +1,12 @@
 package com.example.dailylearn.feature.flashcard
 
+import android.content.ActivityNotFoundException
 import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
@@ -43,6 +45,11 @@ internal fun FlashcardScreen(
     val state by model.state.collectAsStateWithLifecycle()
     val editor by model.editor.collectAsStateWithLifecycle()
     val reviewSubmission by model.reviewSubmission.collectAsStateWithLifecycle()
+    val exportStatus by model.exportStatus.collectAsStateWithLifecycle()
+    val answerLabel = stringResource(R.string.flashcard_answer)
+    val createPdf = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) {
+        model.exportPdf(it, answerLabel)
+    }
     FeatureScreen(stringResource(R.string.feature_flashcard), onBack) {
         when (val current = state) {
             FlashcardUiState.Loading -> CircularProgressIndicator()
@@ -57,10 +64,20 @@ internal fun FlashcardScreen(
                 FlashcardContent(
                     state = current,
                     reviewSubmission = reviewSubmission,
+                    exportStatus = exportStatus,
                     onAdd = model::addCard,
                     onEdit = model::editCard,
                     onRate = model::rateCard,
                     onOpenCitation = onOpenCitation,
+                    onExport = {
+                        if (model.choosePdfDestination()) {
+                            try {
+                                createPdf.launch("DailyLearn-flashcards.pdf")
+                            } catch (_: ActivityNotFoundException) {
+                                model.onPdfPickerUnavailable()
+                            }
+                        }
+                    },
                 )
             }
         }
@@ -73,17 +90,19 @@ internal fun FlashcardScreen(
 private fun FlashcardContent(
     state: FlashcardUiState.Ready,
     reviewSubmission: ReviewSubmission?,
+    exportStatus: FlashcardExportStatus,
     onAdd: () -> Unit,
     onEdit: (Flashcard) -> Unit,
     onRate: (String, String, ReviewRating) -> Unit,
     onOpenCitation: (Citation) -> Unit,
+    onExport: () -> Unit,
 ) {
     var cardIndex by rememberSaveable { mutableIntStateOf(0) }
     var reviewEventId by rememberSaveable { mutableStateOf<String?>(null) }
     val cards = state.cards
     val currentIndex = cardIndex.coerceAtMost(cards.lastIndex)
     val card = cards.getOrNull(currentIndex)
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedButton(onClick = onAdd) {
             Text(stringResource(R.string.flashcard_add))
         }
@@ -91,7 +110,22 @@ private fun FlashcardContent(
             TextButton(onClick = { onEdit(card) }) {
                 Text(stringResource(R.string.flashcard_edit))
             }
+            TextButton(
+                onClick = onExport,
+                enabled = exportStatus != FlashcardExportStatus.CHOOSING_LOCATION &&
+                    exportStatus != FlashcardExportStatus.EXPORTING,
+            ) {
+                Text(stringResource(R.string.flashcard_export_pdf))
+            }
         }
+    }
+    when (exportStatus) {
+        FlashcardExportStatus.EXPORTING -> Text(stringResource(R.string.flashcard_pdf_exporting))
+        FlashcardExportStatus.SAVED -> Text(stringResource(R.string.flashcard_pdf_saved))
+        FlashcardExportStatus.FAILED -> Text(
+            stringResource(R.string.flashcard_pdf_error), color = MaterialTheme.colorScheme.error
+        )
+        FlashcardExportStatus.IDLE, FlashcardExportStatus.CHOOSING_LOCATION -> Unit
     }
     if (card == null) {
         Text(stringResource(R.string.flashcard_empty))

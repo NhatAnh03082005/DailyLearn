@@ -37,6 +37,10 @@
     <string name="flashcard_review_error">Could not save the review. Select a rating to try again.</string>
     <string name="flashcard_last_rating">Last rating · %1$s</string>
     <string name="flashcard_next_review">Next review · %1$s %2$s</string>
+    <string name="flashcard_export_pdf">Export PDF</string>
+    <string name="flashcard_pdf_exporting">Creating PDF…</string>
+    <string name="flashcard_pdf_saved">PDF saved to the selected location.</string>
+    <string name="flashcard_pdf_error">Could not save the PDF. Try another location.</string>
     <string name="show_answer">Show answer</string>
     <string name="hide_answer">Hide answer</string>
     <string name="next_card">Next card</string>

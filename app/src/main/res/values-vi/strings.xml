@@ -37,6 +37,10 @@
     <string name="flashcard_review_error">Không lưu được lượt ôn. Chọn mức đánh giá để thử lại.</string>
     <string name="flashcard_last_rating">Mức gần nhất · %1$s</string>
     <string name="flashcard_next_review">Lần ôn tới · %1$s %2$s</string>
+    <string name="flashcard_export_pdf">Xuất PDF</string>
+    <string name="flashcard_pdf_exporting">Đang tạo PDF…</string>
+    <string name="flashcard_pdf_saved">Đã lưu PDF vào vị trí đã chọn.</string>
+    <string name="flashcard_pdf_error">Không lưu được PDF. Hãy thử vị trí khác.</string>
     <string name="show_answer">Xem đáp án</string>
     <string name="hide_answer">Ẩn đáp án</string>
     <string name="next_card">Thẻ tiếp theo</string>
