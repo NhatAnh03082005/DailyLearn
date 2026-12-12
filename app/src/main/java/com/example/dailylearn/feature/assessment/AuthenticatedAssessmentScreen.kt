@@ -1,0 +1,86 @@
+package com.example.dailylearn.feature.assessment
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.ui.platform.LocalContext
+import com.example.dailylearn.core.data.ErrorCode
+import com.example.dailylearn.core.data.SolveRequest
+import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.model.Citation
+import com.example.dailylearn.core.model.DocumentMetadata
+import com.example.dailylearn.core.model.IndexStatus
+import com.example.dailylearn.core.model.StudySession
+import com.example.dailylearn.core.model.UploadStatus
+
+internal const val ANDROID_EMULATOR_SOLVE_BASE_URL = "http://10.0.2.2:8081"
+
+@Composable
+internal fun AuthenticatedAssessmentScreen(
+    owner: StudySession,
+    selectedDocuments: List<DocumentMetadata>,
+    baseUrl: String,
+    session: FirebaseAssessmentSession,
+    eventSink: LearningEventSink?,
+    onOpenCitation: (Citation) -> Unit,
+    onBack: () -> Unit,
+    allowEmulatorHttp: Boolean = false,
+    onSaveCitation: ((Citation) -> Unit)? = null,
+) {
+    require(selectedDocuments.all { it.workspaceId == owner.workspaceId })
+    val latestSession by rememberUpdatedState(session)
+    val latestDocuments by rememberUpdatedState(selectedDocuments)
+    val latestEventSink by rememberUpdatedState(eventSink)
+    val repository = remember(owner, baseUrl, allowEmulatorHttp) {
+        HttpSolveRepository(
+            baseUrl, owner, { latestSession.authenticate(owner) }, allowEmulatorHttp,
+            currentSession = { latestSession.current() },
+        )
+    }
+    val directory = LocalContext.current.noBackupFilesDir
+    val outbox = remember(directory, owner.userId, owner.workspaceId) {
+        SolveEventOutbox(AssessmentStorage(directory, owner, seminarMode = false))
+    }
+    val scopedSink = if (eventSink == null) null else LearningEventSink { userId, event ->
+        latestSession.checkScope(owner)
+        val sink = latestEventSink ?: throw StudyDataException(ErrorCode.UNAVAILABLE)
+        sink.publish(userId, event)
+    }
+    val sourceRevision = selectedDocuments.joinToString(",") {
+        "${it.documentVersion}/${it.pageCount}/${it.uploadStatus}/${it.indexStatus}"
+    }
+    fun canUseCitation(citation: Citation): Boolean {
+        val active = latestSession.current()
+        return active?.userId == owner.userId && active.workspaceId == owner.workspaceId &&
+            matchesSource(citation, latestDocuments)
+    }
+    AssessmentScreen(
+        initialRequest = SolveRequest(owner.workspaceId, selectedDocuments.map { it.documentId }, ""),
+        solve = { request ->
+            repository.solve(request).also { solution ->
+                if (!solution.citations.all { matchesSource(it, latestDocuments) }) {
+                    throw StudyDataException(ErrorCode.NOT_FOUND)
+                }
+            }
+        },
+        onOpenCitation = { citation ->
+            if (canUseCitation(citation)) onOpenCitation(citation)
+        },
+        onBack = onBack,
+        fixtureMode = false,
+        userId = owner.userId,
+        eventSink = scopedSink,
+        eventOutbox = outbox,
+        solverScope = "$baseUrl:$allowEmulatorHttp:${eventSink != null}:$sourceRevision",
+        onSaveCitation = onSaveCitation?.let { save ->
+            { citation -> if (canUseCitation(citation)) save(citation) }
+        },
+    )
+}
+
+internal fun matchesSource(citation: Citation, documents: List<DocumentMetadata>): Boolean = documents.any {
+    it.documentId == citation.documentId && it.documentVersion == citation.documentVersion &&
+        it.uploadStatus == UploadStatus.UPLOADED && it.indexStatus == IndexStatus.READY &&
+        citation.pageNumber in 1..it.pageCount
+}
