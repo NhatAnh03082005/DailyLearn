@@ -1,11 +1,11 @@
 """Firebase adapters for composition in the shared backend."""
 import os
 
-from .model_provider import JsonModelProvider
+from .gemini_solve import build_gemini_provider
 from .solve_service import DocumentScope, SolveError, SolveService
 
 
-def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserve_request):
+def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserve_request, gemini_live_authorized=None):
     """Compose with the shared host's scoped index and atomic quota reservation."""
     auth_emulated = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
     firestore_emulated = bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
@@ -24,9 +24,10 @@ def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserv
         if result is not True:
             raise SolveError("UNAVAILABLE")
 
-    return SolveService(
-        access.verify_token, access.authorize, retrieve, admit, JsonModelProvider.from_environment(),
-    )
+    if gemini_live_authorized is None:
+        gemini_live_authorized = os.environ.get("DAILYLEARN_GEMINI_FREE_PROJECT_CONFIRMED") == "1"
+    return SolveService(access.verify_token, access.authorize, retrieve, admit,
+                        build_gemini_provider(live_authorized=gemini_live_authorized))
 
 
 class FirebaseSolveAccess:

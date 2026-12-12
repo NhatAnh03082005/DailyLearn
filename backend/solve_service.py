@@ -7,9 +7,15 @@ from .model_provider import ModelUnavailable
 
 
 class SolveError(Exception):
-    def __init__(self, code):
+    def __init__(self, code, *, retry_after=None):
         super().__init__(code)
         self.code = code
+        self.retry_after = retry_after
+
+
+class ProviderNotConfigured(SolveError):
+    def __init__(self):
+        super().__init__("UNAVAILABLE")
 
 
 _ID = re.compile(r"[^/\x00-\x1f\x7f]{1,128}\Z")
@@ -70,7 +76,10 @@ class SolveService:
         if set(scope) != set(request.document_ids):
             raise SolveError("FORBIDDEN")
         if self.provider is None:
-            raise SolveError("UNAVAILABLE")
+            raise ProviderNotConfigured()
+        check_configuration = getattr(self.provider, "check_configuration", None)
+        if check_configuration is not None:
+            check_configuration()
         passages = {}
         if scope:
             results = self.retrieve(uid, request, MappingProxyType(scope))

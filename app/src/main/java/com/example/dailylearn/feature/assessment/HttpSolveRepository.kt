@@ -63,7 +63,8 @@ internal class HttpSolveRepository(
                     connection.requestMethod = "POST"
                     connection.instanceFollowRedirects = false
                     connection.connectTimeout = 10_000
-                    connection.readTimeout = 55_000
+                    // The standard gateway budget is 90 seconds, plus authentication and source lookup.
+                    connection.readTimeout = 115_000
                     connection.doOutput = true
                     connection.setRequestProperty("Authorization", "Bearer $token")
                     connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")

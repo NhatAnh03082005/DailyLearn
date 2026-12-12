@@ -125,7 +125,7 @@ class SolveTest(unittest.TestCase):
                 return True
 
         with patch("backend.solve_firebase.FirebaseSolveAccess") as auth, \
-                patch.object(JsonModelProvider, "from_environment", return_value=self.provider):
+                patch("backend.solve_firebase.build_gemini_provider", return_value=self.provider):
             auth.return_value.verify_token.return_value = "student"
             auth.return_value.authorize.return_value = {}
             service = build_firebase_solve_service(None, None, search_scoped=self.retrieve, reserve_request=reserve)
@@ -143,7 +143,7 @@ class SolveTest(unittest.TestCase):
     def test_composition_passes_only_authorized_versions_to_index(self):
         self.provider.complete_json.return_value["sourceIds"] = ["chunk"]
         with patch.dict("os.environ", {}, clear=True), patch("backend.solve_firebase.FirebaseSolveAccess") as auth, \
-                patch.object(JsonModelProvider, "from_environment", return_value=self.provider):
+                patch("backend.solve_firebase.build_gemini_provider", return_value=self.provider):
             auth.return_value.verify_token.return_value = "student"
             auth.return_value.authorize.return_value = {"pdf": DocumentScope(1, 2)}
             service = build_firebase_solve_service(

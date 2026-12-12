@@ -1,8 +1,9 @@
 """POST /v1/solve handler for the existing BaseHTTPRequestHandler host."""
 import json
+import math
 from urllib.parse import urlsplit
 
-from .solve_service import SolveError
+from .solve_service import ProviderNotConfigured, SolveError
 
 
 _ERRORS = {
@@ -19,6 +20,7 @@ def handle_solve_post(handler, service):
     """Return False for other routes. The shared host owns connection lifecycle."""
     if urlsplit(handler.path).path != "/v1/solve":
         return False
+    retry_after = None
     try:
         lengths = handler.headers.get_all("Content-Length", [])
         if handler.headers.get("Transfer-Encoding") or len(lengths) != 1:
@@ -37,8 +39,12 @@ def handle_solve_post(handler, service):
         try:
             headers = handler.headers.get_all("Authorization", [])
             status, result = 200, service.solve(headers[0] if len(headers) == 1 else None, body)
+        except ProviderNotConfigured:
+            status, result = _error("UNAVAILABLE", "Gemini is not configured. Check GEMINI_API_KEYS and project authorization.")
         except SolveError as failure:
             status, result = _error(failure.code)
+            if status == 429 and isinstance(failure.retry_after, (int, float)) and math.isfinite(failure.retry_after):
+                retry_after = max(0, math.ceil(failure.retry_after))
         except Exception:
             status, result = _error("UNAVAILABLE")
     payload = json.dumps(result, ensure_ascii=False).encode("utf-8")
@@ -46,6 +52,8 @@ def handle_solve_post(handler, service):
     handler.send_header("Content-Type", "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(payload)))
     handler.send_header("Cache-Control", "no-store")
+    if retry_after is not None:
+        handler.send_header("Retry-After", str(retry_after))
     handler.end_headers()
     try:
         handler.wfile.write(payload)
@@ -61,8 +69,8 @@ def _unique_fields(pairs):
     return fields
 
 
-def _error(code):
+def _error(code, public_message=None):
     if code not in _ERRORS:
         code = "UNAVAILABLE"
     status, message = _ERRORS[code]
-    return status, {"error": {"code": code, "message": message}}
+    return status, {"error": {"code": code, "message": public_message or message}}
