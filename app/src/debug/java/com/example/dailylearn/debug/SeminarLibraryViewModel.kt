@@ -38,19 +38,23 @@ internal class SeminarLibraryViewModel(
         }
     }
 
-    fun upload(context: Context, uri: Uri) {
+    fun upload(context: Context, uri: Uri, replacing: DocumentMetadata? = null) {
         val current = mutableState.value
         if (current.refreshing || current.uploading) return
         mutableState.value = current.copy(uploading = true, error = null)
         viewModelScope.launch {
             try {
-                val document = repository.upload(context.applicationContext, workspaceId, uri)
-                val documents = (current.documents + document).distinctBy(DocumentMetadata::documentId)
+                val document = repository.upload(context.applicationContext, workspaceId, uri, replacing)
+                val documents = current.documents.filterNot { it.documentId == document.documentId } + document
                 mutableState.value = SeminarLibraryState(documents = documents)
             } catch (failure: StudyDataException) {
                 mutableState.value = current.copy(error = failure.code)
             }
         }
+    }
+
+    fun reportVersionConflict() {
+        mutableState.value = mutableState.value.copy(error = ErrorCode.CONFLICT)
     }
 
     fun setIndexed(document: DocumentMetadata, indexed: Boolean) {

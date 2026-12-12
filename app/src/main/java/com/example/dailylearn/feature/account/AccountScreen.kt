@@ -32,6 +32,7 @@ internal fun AccountScreen(
     uploading: Boolean = false,
     error: ErrorCode? = null,
     onSetIndexed: ((DocumentMetadata, Boolean) -> Unit)? = null,
+    onReplace: ((DocumentMetadata) -> Unit)? = null,
 ) {
     FeatureScreen(stringResource(R.string.feature_account), onBack) {
         Text(session.workspaceName, style = MaterialTheme.typography.headlineSmall)
@@ -64,6 +65,11 @@ internal fun AccountScreen(
                         Text(stringResource(R.string.open_pdf))
                     }
                     if (onSetIndexed != null && document.documentId.startsWith("upload-")) {
+                        if (onReplace != null) {
+                            TextButton(enabled = !refreshing && !uploading, onClick = { onReplace(document) }) {
+                                Text(stringResource(R.string.document_replace))
+                            }
+                        }
                         Text(
                             stringResource(
                                 if (document.indexStatus == IndexStatus.READY) R.string.index_ready

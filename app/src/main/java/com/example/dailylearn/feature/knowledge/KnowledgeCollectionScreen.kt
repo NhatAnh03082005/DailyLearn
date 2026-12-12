@@ -20,6 +20,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
+import com.example.dailylearn.core.model.canResolve
 import com.example.dailylearn.core.ui.FeatureScreen
 
 @Composable
@@ -41,10 +42,7 @@ internal fun KnowledgeCollectionScreen(
         }
         if (!state.loading && !state.loadFailed && state.notes.isEmpty()) Text(stringResource(R.string.collection_empty))
         state.notes.forEach { note ->
-            val document = documents.firstOrNull {
-                it.documentId == note.documentId && it.documentVersion == note.documentVersion &&
-                    note.pageNumber in 1..it.pageCount
-            }
+            val document = documents.firstOrNull { it.canResolve(note.citation()) }
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(

@@ -7,6 +7,8 @@
     <string name="index_removed">Index removed</string>
     <string name="index_remove">Remove from search</string>
     <string name="index_rebuild">Rebuild index</string>
+    <string name="document_replace">Replace PDF</string>
+    <string name="error_version_conflict">The document changed. Refresh the library and try again.</string>
     <string name="app_name">DailyLearn</string>
     <string name="back">Back</string>
     <string name="fixture_mode">Debug · sample data</string>
@@ -53,6 +55,7 @@
     <string name="tree_material">Linked document</string>
     <string name="tree_none">None</string>
     <string name="tree_page_number">Page number</string>
+    <string name="tree_saved_version">Linked to document version %1$d</string>
     <string name="tree_edit">Edit topic</string>
     <string name="tree_delete">Delete topic</string>
     <string name="tree_move_up">Move up</string>

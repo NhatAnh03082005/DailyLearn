@@ -12,7 +12,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -77,8 +82,23 @@ internal fun AppNavHost(fixture: SeminarFixture) {
     val collection = viewModel {
         KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
     }
+    var replacingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var replacingVersion by rememberSaveable { mutableIntStateOf(0) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri != null) library.upload(context, uri)
+        val targetId = replacingId
+        val version = replacingVersion
+        replacingId = null
+        replacingVersion = 0
+        if (uri != null) {
+            if (targetId == null) {
+                library.upload(context, uri)
+            } else {
+                val document = library.state.value.documents.firstOrNull {
+                    it.documentId == targetId && it.documentVersion == version
+                }
+                if (document == null) library.reportVersionConflict() else library.upload(context, uri, document)
+            }
+        }
     }
     LaunchedEffect(library) {
         if (BuildConfig.SEMINAR_SEARCH) library.refresh()
@@ -89,10 +109,12 @@ internal fun AppNavHost(fixture: SeminarFixture) {
     }
     val openCitation: (Citation) -> Unit = { citation ->
         val document = (listOf(fixture.document) + libraryState.documents).firstOrNull {
-            it.documentId == citation.documentId && it.documentVersion == citation.documentVersion
+            it.documentId == citation.documentId && citation.documentVersion in 1..it.documentVersion
         }
-        if (document != null && citation.pageNumber in 1..document.pageCount) {
-            openSource(document, citation.pageNumber)
+        if (document != null && citation.pageNumber > 0 &&
+            (citation.documentVersion < document.documentVersion || citation.pageNumber <= document.pageCount)
+        ) {
+            nav.navigate("source/${Uri.encode(citation.documentId)}/${citation.documentVersion}/${citation.pageNumber}")
         }
     }
 
@@ -120,12 +142,21 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 documents = listOf(fixture.document) + libraryState.documents,
                 onOpenDocument = { openSource(it, 1) },
                 onBack = back,
-                onUpload = if (BuildConfig.SEMINAR_SEARCH) ({ picker.launch(arrayOf("application/pdf")) }) else null,
+                onUpload = if (BuildConfig.SEMINAR_SEARCH) ({
+                    replacingId = null
+                    replacingVersion = 0
+                    picker.launch(arrayOf("application/pdf"))
+                }) else null,
                 onRefresh = if (BuildConfig.SEMINAR_SEARCH) library::refresh else null,
                 refreshing = libraryState.refreshing,
                 uploading = libraryState.uploading,
                 error = libraryState.error,
                 onSetIndexed = if (BuildConfig.SEMINAR_SEARCH) library::setIndexed else null,
+                onReplace = if (BuildConfig.SEMINAR_SEARCH) ({ document ->
+                    replacingId = document.documentId
+                    replacingVersion = document.documentVersion
+                    picker.launch(arrayOf("application/pdf"))
+                }) else null,
             )
         }
         composable(Feature.KNOWLEDGE.route) {
@@ -208,13 +239,27 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         ) {
             val arguments = requireNotNull(it.arguments)
             val page = arguments.getInt("page")
-            val document = (listOf(fixture.document) + libraryState.documents).firstOrNull { item ->
-                item.documentId == arguments.getString("documentId") &&
-                    item.documentVersion == arguments.getInt("version") && page in 1..item.pageCount
+            val documentId = arguments.getString("documentId").orEmpty()
+            val version = arguments.getInt("version")
+            val current = (listOf(fixture.document) + libraryState.documents).firstOrNull { item ->
+                item.documentId == documentId
             }
+            val metadata by produceState<Result<DocumentMetadata>?>(null, documentId, version, current, libraryState.refreshing) {
+                value = null
+                if (current == null && libraryState.refreshing) return@produceState
+                value = runCatching {
+                    when {
+                        current == null || version !in 1..current.documentVersion ->
+                            throw IllegalArgumentException("Source version unavailable")
+                        current.documentVersion == version -> current
+                        else -> repository.version(documentId, version, workspaceId)
+                    }
+                }
+            }
+            val document = metadata?.getOrNull()?.takeIf { page in 1..it.pageCount }
             SourcePreview(
                 document = document,
-                loading = libraryState.refreshing,
+                loading = metadata == null,
                 pageNumber = page,
                 onBack = back,
                 onSavePage = { item, sourcePage ->

@@ -25,6 +25,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
+import com.example.dailylearn.core.model.canResolve
 import com.example.dailylearn.core.ui.FeatureScreen
 
 @Composable
@@ -54,10 +55,8 @@ internal fun KnowledgeTreeScreen(
 
         @Composable fun TopicBranch(parentId: String?, depth: Int) {
             state.topics.filter { it.parentId == parentId }.forEach { topic ->
-                val document = documents.firstOrNull {
-                    it.documentId == topic.documentId && it.documentVersion == topic.documentVersion &&
-                        topic.pageNumber != null && topic.pageNumber in 1..it.pageCount
-                }
+                val citation = topic.citation()
+                val document = documents.firstOrNull { citation != null && it.canResolve(citation) }
                 ElevatedCard(Modifier.fillMaxWidth().padding(start = (depth.coerceAtMost(4) * 16).dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(topic.title, style = MaterialTheme.typography.titleMedium)
@@ -108,8 +107,14 @@ private fun KnowledgeTopicDialog(state: KnowledgeTreeState, documents: List<Docu
     val draft = state.draft ?: return
     val existing = state.topics.any { it.id == draft.id }
     val page = state.pageText.toIntOrNull()
-    val document = documents.firstOrNull { it.documentId == draft.documentId && it.documentVersion == draft.documentVersion }
-    val pageValid = if (draft.documentId == null) true else document != null && page != null && page in 1..document.pageCount
+    val document = documents.firstOrNull {
+        it.documentId == draft.documentId && draft.documentVersion != null &&
+            draft.documentVersion in 1..it.documentVersion
+    }
+    val pageValid = if (draft.documentId == null) true else {
+        document != null && page != null && page > 0 &&
+            (draft.documentVersion != document.documentVersion || page <= document.pageCount)
+    }
     val excludedParents = mutableSetOf(draft.id)
     var changed: Boolean
     do {
@@ -145,6 +150,9 @@ private fun KnowledgeTopicDialog(state: KnowledgeTreeState, documents: List<Docu
                 }
                 if (draft.documentId != null) {
                     if (document == null) Text(stringResource(R.string.collection_source_unavailable), color = MaterialTheme.colorScheme.error)
+                    if (document != null && document.documentVersion != draft.documentVersion) {
+                        Text(stringResource(R.string.tree_saved_version, draft.documentVersion ?: 0))
+                    }
                     OutlinedTextField(value = state.pageText, onValueChange = model::page,
                         label = { Text(stringResource(R.string.tree_page_number)) }, isError = !pageValid,
                         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number),

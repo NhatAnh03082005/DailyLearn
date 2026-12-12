@@ -25,6 +25,7 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.IndexStatus
+import com.example.dailylearn.core.model.canResolve
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
 import java.text.DateFormat
@@ -80,7 +81,7 @@ internal fun SummaryScreen(
         state.generated?.let { summary ->
             Text(stringResource(R.string.summary_result), style = MaterialTheme.typography.titleMedium)
             val source = documents.firstOrNull {
-                it.documentId == summary.documentId && it.documentVersion == summary.documentVersion
+                it.documentId == summary.documentId && summary.documentVersion in 1..it.documentVersion
             }
             if (source == null) Text(stringResource(R.string.collection_source_unavailable), color = MaterialTheme.colorScheme.error)
             summary.segments.forEachIndexed { index, segment ->
@@ -93,7 +94,7 @@ internal fun SummaryScreen(
                         )
                         segment.citations.forEach { citation ->
                             Text(citation.excerpt, style = MaterialTheme.typography.bodySmall)
-                            if (source != null && citation.pageNumber in 1..source.pageCount) {
+                            if (source != null && source.canResolve(citation)) {
                                 TextButton(onClick = { onOpenCitation(citation) }) {
                                     Text(stringResource(R.string.open_source_page, citation.pageNumber))
                                 }
@@ -119,7 +120,7 @@ internal fun SummaryScreen(
         }
         state.versions.forEach { version ->
             val fileName = documents.firstOrNull {
-                it.documentId == version.documentId && it.documentVersion == version.documentVersion
+                it.documentId == version.documentId && version.documentVersion in 1..it.documentVersion
             }?.fileName ?: version.documentId
             TextButton(enabled = !state.generating && !state.saving, onClick = { model.open(version) }) {
                 Column {

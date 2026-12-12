@@ -90,7 +90,9 @@ internal class SeminarSearchRepository : KnowledgeRepository, SummaryGateway {
         }
     }
 
-    suspend fun upload(context: Context, workspaceId: String, uri: Uri): DocumentMetadata =
+    suspend fun upload(
+        context: Context, workspaceId: String, uri: Uri, replacing: DocumentMetadata? = null,
+    ): DocumentMetadata =
         withContext(Dispatchers.IO) {
             val file = File.createTempFile("upload-", ".pdf", context.cacheDir)
             try {
@@ -112,9 +114,14 @@ internal class SeminarSearchRepository : KnowledgeRepository, SummaryGateway {
                         }
                     }
                 }
-                val path = documentsPath(workspaceId) + "&fileName=" + Uri.encode(fileName)
+                val path = if (replacing == null) {
+                    documentsPath(workspaceId) + "&fileName=" + Uri.encode(fileName)
+                } else {
+                    "/v1/documents/${Uri.encode(replacing.documentId)}/versions/${replacing.documentVersion}" +
+                        "?workspaceId=${Uri.encode(workspaceId)}&fileName=${Uri.encode(fileName)}"
+                }
                 request(path, readTimeout = 120_000, configure = { connection ->
-                    connection.post("application/pdf", file.length())
+                    connection.sendBody(if (replacing == null) "POST" else "PUT", "application/pdf", file.length())
                     file.inputStream().use { source -> connection.outputStream.use { source.copyTo(it) } }
                 }) { JSONObject(it.readText()).documentMetadata() }
             } catch (_: IOException) {
@@ -123,6 +130,18 @@ internal class SeminarSearchRepository : KnowledgeRepository, SummaryGateway {
                 throw StudyDataException(ErrorCode.INVALID_INPUT)
             } finally {
                 file.delete()
+            }
+        }
+
+    suspend fun version(documentId: String, version: Int, workspaceId: String): DocumentMetadata =
+        withContext(Dispatchers.IO) {
+            val path = "/v1/documents/${Uri.encode(documentId)}/versions/$version" +
+                "?workspaceId=${Uri.encode(workspaceId)}"
+            request(path) { input ->
+                val metadata = JSONObject(input.readText()).documentMetadata()
+                require(metadata.documentId == documentId && metadata.documentVersion == version &&
+                    metadata.workspaceId == workspaceId && metadata.pageCount > 0)
+                metadata
             }
         }
 
@@ -180,7 +199,11 @@ internal class SeminarSearchRepository : KnowledgeRepository, SummaryGateway {
     }
 
     private fun HttpURLConnection.post(contentType: String, contentLength: Long) {
-        requestMethod = "POST"
+        sendBody("POST", contentType, contentLength)
+    }
+
+    private fun HttpURLConnection.sendBody(method: String, contentType: String, contentLength: Long) {
+        requestMethod = method
         doOutput = true
         setRequestProperty("Content-Type", contentType)
         setFixedLengthStreamingMode(contentLength)

@@ -31,6 +31,11 @@ data class Citation(
     val excerpt: String,
 )
 
+fun DocumentMetadata.canResolve(citation: Citation): Boolean =
+    documentId == citation.documentId && citation.documentVersion in 1..documentVersion &&
+        citation.pageNumber > 0 &&
+        (citation.documentVersion < documentVersion || citation.pageNumber <= pageCount)
+
 data class ReviewCard(
     val cardId: String,
     val question: String,

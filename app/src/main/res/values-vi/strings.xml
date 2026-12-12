@@ -7,6 +7,8 @@
     <string name="index_removed">Đã gỡ khỏi chỉ mục</string>
     <string name="index_remove">Gỡ khỏi tìm kiếm</string>
     <string name="index_rebuild">Lập lại chỉ mục</string>
+    <string name="document_replace">Thay PDF</string>
+    <string name="error_version_conflict">Tài liệu đã thay đổi. Làm mới thư viện rồi thử lại.</string>
     <string name="app_name">DailyLearn</string>
     <string name="back">Quay lại</string>
     <string name="fixture_mode">Bản phát triển · dữ liệu mẫu</string>
@@ -52,6 +54,7 @@
     <string name="tree_material">Tài liệu liên kết</string>
     <string name="tree_none">Không có</string>
     <string name="tree_page_number">Số trang</string>
+    <string name="tree_saved_version">Đang liên kết phiên bản tài liệu %1$d</string>
     <string name="tree_edit">Sửa chủ đề</string>
     <string name="tree_delete">Xóa chủ đề</string>
     <string name="tree_move_up">Chuyển lên</string>
