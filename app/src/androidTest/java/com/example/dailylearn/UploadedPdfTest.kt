@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.intent.Intents
 import androidx.test.espresso.intent.matcher.IntentMatchers.hasAction
@@ -48,8 +49,9 @@ class UploadedPdfTest {
             awaitText(label(R.string.back)).performClick()
 
             awaitText(label(R.string.feature_knowledge)).performClick()
+            awaitText(pdf.name).performScrollTo().performClick()
             awaitText(label(R.string.search_query)).performTextReplacement("Why does the Moon block sunlight during the day?")
-            awaitText(label(R.string.search)).performClick()
+            awaitText(label(R.string.search)).performScrollTo().performClick()
             awaitText(excerpt).assertIsDisplayed()
             awaitText(label(R.string.open_source_page, 2)).performClick()
 

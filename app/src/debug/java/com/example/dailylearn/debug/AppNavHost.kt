@@ -117,9 +117,10 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             val model = viewModel {
                 KnowledgeViewModel(knowledgeRepository, SearchHistoryDatabase.get(context).history(), fixture.session)
             }
-            val documents = (listOf(fixture.document) + libraryState.documents).map(DocumentMetadata::documentId)
+            val documents = listOf(fixture.document) + libraryState.documents
             KnowledgeScreen(
-                model, SearchRequest(workspaceId, documents, fixture.searchQuery), openCitation, back,
+                model, SearchRequest(workspaceId, documents.map(DocumentMetadata::documentId), fixture.searchQuery),
+                documents, openCitation, back,
                 onOpenPlanner = { nav.navigate("study-planner") },
                 onOpenSummaryPreview = { nav.navigate("summary-preview") },
                 onOpenTreePreview = { nav.navigate("knowledge-tree-preview") },

@@ -50,6 +50,8 @@
     <string name="search">Tìm kiếm</string>
     <string name="search_empty">Không có đoạn mẫu phù hợp.</string>
     <string name="search_history">Tìm kiếm gần đây</string>
+    <string name="search_filter">Tìm trong</string>
+    <string name="search_all_documents">Tất cả tài liệu</string>
     <string name="search_history_error">Không thể lưu hoặc tải lịch sử tìm kiếm trên thiết bị này.</string>
     <string name="flashcard_empty">Bộ thẻ này chưa có thẻ.</string>
     <string name="flashcard_position">Thẻ %1$d/%2$d</string>

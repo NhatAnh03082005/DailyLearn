@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -25,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.model.Citation
+import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
@@ -33,6 +35,7 @@ import com.example.dailylearn.core.ui.StudyError
 internal fun KnowledgeScreen(
     model: KnowledgeViewModel,
     initialRequest: SearchRequest,
+    documents: List<DocumentMetadata>,
     onOpenCitation: (Citation) -> Unit,
     onBack: () -> Unit,
     onOpenPlanner: () -> Unit,
@@ -43,6 +46,9 @@ internal fun KnowledgeScreen(
     val history by model.history.collectAsStateWithLifecycle()
     val historyError by model.historyError.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf(initialRequest.query) }
+    var selectedDocumentId by rememberSaveable { mutableStateOf<String?>(null) }
+    val activeDocumentId = selectedDocumentId?.takeIf { id -> documents.any { it.documentId == id } }
+    val searchDocuments = activeDocumentId?.let(::listOf) ?: initialRequest.documentIds
     FeatureScreen(stringResource(R.string.feature_knowledge), onBack) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton(onClick = onOpenPlanner) {
@@ -62,7 +68,24 @@ internal fun KnowledgeScreen(
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
         )
-        Button(onClick = { model.search(initialRequest.copy(query = query)) }) {
+        if (documents.size > 1) {
+            Text(stringResource(R.string.search_filter), style = MaterialTheme.typography.titleSmall)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = activeDocumentId == null,
+                    onClick = { selectedDocumentId = null },
+                    label = { Text(stringResource(R.string.search_all_documents)) },
+                )
+                documents.forEach { document ->
+                    FilterChip(
+                        selected = activeDocumentId == document.documentId,
+                        onClick = { selectedDocumentId = document.documentId },
+                        label = { Text(document.fileName) },
+                    )
+                }
+            }
+        }
+        Button(onClick = { model.search(initialRequest.copy(query = query, documentIds = searchDocuments)) }) {
             Text(stringResource(R.string.search))
         }
         if (historyError) {
@@ -89,7 +112,7 @@ internal fun KnowledgeScreen(
             history.forEach { entry ->
                 TextButton(onClick = {
                     query = entry.query
-                    model.search(initialRequest.copy(query = entry.query))
+                    model.search(initialRequest.copy(query = entry.query, documentIds = searchDocuments))
                 }) { Text(entry.query) }
             }
         }
