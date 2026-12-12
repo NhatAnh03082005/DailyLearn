@@ -40,9 +40,9 @@ internal object PlannerCalendar {
     }
 
     fun move(anchor: Long, period: PlannerPeriod, amount: Int, locale: Locale): Long {
-        val start = range(anchor, period, locale).start
+        require(period != PlannerPeriod.ALL)
         return Calendar.getInstance(utc, locale).apply {
-            timeInMillis = start
+            timeInMillis = anchor
             add(if (period == PlannerPeriod.WEEK) Calendar.WEEK_OF_YEAR else Calendar.MONTH, amount)
         }.timeInMillis
     }

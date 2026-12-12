@@ -27,18 +27,18 @@ class PlannerCalendarTest {
             PlannerDateRange(date(2026, 12, 28), date(2027, 1, 4)),
             PlannerCalendar.range(anchor, PlannerPeriod.WEEK, Locale.UK),
         )
-        assertEquals(date(2027, 1, 4), PlannerCalendar.move(anchor, PlannerPeriod.WEEK, 1, Locale.UK))
+        assertEquals(date(2027, 1, 8), PlannerCalendar.move(anchor, PlannerPeriod.WEEK, 1, Locale.UK))
     }
 
     @Test
     fun monthNavigationHandlesLeapDaysAndLongMonths() {
         val anchor = date(2024, 1, 31)
         val february = PlannerCalendar.move(anchor, PlannerPeriod.MONTH, 1, Locale.US)
-        assertEquals(date(2024, 2, 1), february)
+        assertEquals(date(2024, 2, 29), february)
         assertEquals(
             PlannerDateRange(date(2024, 2, 1), date(2024, 3, 1)),
             PlannerCalendar.range(february, PlannerPeriod.MONTH, Locale.US),
         )
-        assertEquals(date(2023, 12, 1), PlannerCalendar.move(anchor, PlannerPeriod.MONTH, -1, Locale.US))
+        assertEquals(date(2023, 12, 31), PlannerCalendar.move(anchor, PlannerPeriod.MONTH, -1, Locale.US))
     }
 }
