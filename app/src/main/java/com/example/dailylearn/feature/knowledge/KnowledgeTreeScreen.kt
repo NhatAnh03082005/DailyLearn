@@ -20,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
@@ -34,6 +35,7 @@ internal fun KnowledgeTreeScreen(
     documents: List<DocumentMetadata>,
     onOpenCitation: (Citation) -> Unit,
     onBack: () -> Unit,
+    savedNotes: List<KnowledgeNote>,
     onOpenMap: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -99,21 +101,34 @@ internal fun KnowledgeTreeScreen(
         }
         TopicBranch(null, 0)
     }
-    if (state.editing) KnowledgeTopicDialog(state, documents, model)
+    if (state.editing) KnowledgeTopicDialog(state, documents, savedNotes, model)
 }
 
 @Composable
-private fun KnowledgeTopicDialog(state: KnowledgeTreeState, documents: List<DocumentMetadata>, model: KnowledgeTreeViewModel) {
+private fun KnowledgeTopicDialog(
+    state: KnowledgeTreeState,
+    documents: List<DocumentMetadata>,
+    savedNotes: List<KnowledgeNote>,
+    model: KnowledgeTreeViewModel,
+) {
     val draft = state.draft ?: return
-    val existing = state.topics.any { it.id == draft.id }
+    val existing = state.topics.firstOrNull { it.id == draft.id }
     val page = state.pageText.toIntOrNull()
     val document = documents.firstOrNull {
         it.documentId == draft.documentId && draft.documentVersion != null &&
             draft.documentVersion in 1..it.documentVersion
     }
-    val pageValid = if (draft.documentId == null) true else {
+    val keepingSavedSource = existing != null && existing.documentId == draft.documentId &&
+        existing.documentVersion == draft.documentVersion && existing.pageNumber == page
+    val pageValid = draft.documentId == null || keepingSavedSource || (
         document != null && page != null && page > 0 &&
             (draft.documentVersion != document.documentVersion || page <= document.pageCount)
+        )
+    val sourcePages = savedNotes.mapNotNull { note ->
+        val source = documents.firstOrNull { it.canResolve(note.citation()) } ?: return@mapNotNull null
+        note to source
+    }.distinctBy { (note, _) ->
+        Triple(note.documentId, note.documentVersion, note.pageNumber)
     }
     val excludedParents = mutableSetOf(draft.id)
     var changed: Boolean
@@ -125,7 +140,7 @@ private fun KnowledgeTopicDialog(state: KnowledgeTreeState, documents: List<Docu
     } while (changed)
     AlertDialog(
         onDismissRequest = model::dismiss,
-        title = { Text(stringResource(if (existing) R.string.tree_edit else R.string.tree_add_root)) },
+        title = { Text(stringResource(if (existing != null) R.string.tree_edit else R.string.tree_add_root)) },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(value = draft.title, onValueChange = model::title,
@@ -146,6 +161,28 @@ private fun KnowledgeTopicDialog(state: KnowledgeTreeState, documents: List<Docu
                     documents.forEach { item ->
                         FilterChip(selected = draft.documentId == item.documentId && draft.documentVersion == item.documentVersion,
                             onClick = { model.material(item.documentId, item.documentVersion) }, label = { Text(item.fileName) })
+                    }
+                }
+                if (sourcePages.isNotEmpty()) {
+                    Text(stringResource(R.string.tree_saved_sources), style = MaterialTheme.typography.titleSmall)
+                    sourcePages.forEach { (note, source) ->
+                        val selected = draft.documentId == note.documentId &&
+                            draft.documentVersion == note.documentVersion && page == note.pageNumber
+                        FilterChip(
+                            selected = selected,
+                            enabled = !state.saving,
+                            onClick = { model.material(note.citation()) },
+                            label = {
+                                Column {
+                                    Text(stringResource(R.string.collection_source, source.fileName,
+                                        note.documentVersion, note.pageNumber))
+                                    val description = note.note.ifBlank { note.excerpt }
+                                    if (description.isNotBlank()) {
+                                        Text(description, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                }
+                            },
+                        )
                     }
                 }
                 if (draft.documentId != null) {

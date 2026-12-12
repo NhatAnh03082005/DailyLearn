@@ -206,7 +206,8 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             val tree = viewModel {
                 KnowledgeTreeViewModel(KnowledgeTreeDatabase.get(context).topics(), fixture.session)
             }
-            KnowledgeTreeScreen(tree, listOf(fixture.document) + libraryState.documents, openCitation, back) {
+            val collectionState by collection.state.collectAsStateWithLifecycle()
+            KnowledgeTreeScreen(tree, listOf(fixture.document) + libraryState.documents, openCitation, back, collectionState.notes) {
                 nav.navigate("knowledge-tree-map")
             }
         }

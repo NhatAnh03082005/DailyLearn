@@ -56,6 +56,7 @@
     <string name="summary_material_export">Lưu bản nháp JSON</string>
     <string name="summary_material_saved">Đã lưu bản nháp học liệu.</string>
     <string name="summary_material_failed">Không lưu được bản nháp. Hãy chọn vị trí và thử lại.</string>
+    <string name="tree_saved_sources">Trang nguồn đã lưu</string>
     <string name="tree_preview_title">Cây kiến thức</string>
     <string name="tree_preview_root">Đạo hàm</string>
     <string name="tree_preview_definition">Định nghĩa đạo hàm</string>

@@ -2,6 +2,7 @@ package com.example.dailylearn.feature.knowledge
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.StudySession
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -66,6 +67,14 @@ internal class KnowledgeTreeViewModel(private val dao: KnowledgeTreeDao, private
     fun parent(value: String?) { mutableState.update { it.copy(draft = it.draft?.copy(parentId = value)) } }
     fun material(id: String?, version: Int?) {
         mutableState.update { it.copy(draft = it.draft?.copy(documentId = id, documentVersion = version), pageText = "") }
+    }
+    fun material(citation: Citation) {
+        mutableState.update {
+            it.copy(
+                draft = it.draft?.copy(documentId = citation.documentId, documentVersion = citation.documentVersion),
+                pageText = citation.pageNumber.toString(),
+            )
+        }
     }
     fun page(value: String) {
         if (value.length <= 6 && value.all(Char::isDigit)) mutableState.update { it.copy(pageText = value) }

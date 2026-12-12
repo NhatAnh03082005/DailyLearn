@@ -54,6 +54,29 @@ class KnowledgeTreeFlowTest {
         }
     }
 
+    @Test
+    fun attachBookmarkedSourceFromCollection() {
+        val topic = "Linked material ${UUID.randomUUID().toString().take(8)}"
+        ActivityScenario.launch(MainActivity::class.java).use {
+            click(R.string.feature_account)
+            clickWithin(R.string.open_pdf, "derivatives.pdf")
+            click(R.string.collection_add)
+            click(R.string.collection_save)
+            click(R.string.back)
+            click(R.string.back)
+
+            openTree()
+            click(R.string.tree_add_root)
+            awaitText(R.string.tree_topic_name).performTextReplacement(topic)
+            click(R.string.collection_source, "derivatives.pdf", 1, 1)
+            click(R.string.collection_save)
+            clickWithin(R.string.open_source_page, topic, 1)
+            app.waitUntil(20_000) {
+                app.onAllNodes(hasContentDescription(label(R.string.source_page, 1))).fetchSemanticsNodes().isNotEmpty()
+            }
+        }
+    }
+
     private fun openTree() {
         click(R.string.feature_knowledge)
         click(R.string.tree_title)
@@ -61,7 +84,7 @@ class KnowledgeTreeFlowTest {
 
     private fun click(resource: Int, vararg args: Any) {
         val node = awaitNode(hasText(label(resource, *args)) and hasClickAction())
-        if (resource != R.string.collection_save && resource != R.string.tree_add_root) node.performScrollTo()
+        if (resource !in listOf(R.string.collection_save, R.string.tree_add_root, R.string.back)) node.performScrollTo()
         node.performClick()
     }
 

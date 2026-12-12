@@ -82,6 +82,8 @@ Mô hình kiểm thử chỉ phục vụ ví dụ đạo hàm và trả dữ li�
 
 Mở **Tìm kiếm tri thức → Cây kiến thức của tôi** để tạo các chủ đề và chủ đề con, chọn chủ đề tiên quyết, gắn trang PDF, đánh dấu đã học và sắp xếp thứ tự các chủ đề cùng cấp. Ứng dụng lưu cây cục bộ theo tài khoản và không gian học tập. Hãy xóa các chủ đề con trước khi xóa chủ đề tiên quyết. Nguồn chỉ mở được khi phiên bản PDF tương ứng còn trong thư viện.
 
+Khi sửa chủ đề, mục **Trang nguồn đã lưu** cho phép gắn trang từ bộ sưu tập vào chủ đề, dùng đúng phiên bản và số trang đã lưu. Có thể tiếp tục sửa thông tin chủ đề khi trang nguồn tạm thời không khả dụng.
+
 Chọn **Mở sơ đồ chủ đề** để xem các quan hệ và kéo một chủ đề đến vị trí mong muốn. Cũng có thể chọn chủ đề rồi dùng các nút hướng. Vị trí được lưu trên thiết bị khi di chuyển.
 
 ## F08 · Bộ sưu tập tri thức

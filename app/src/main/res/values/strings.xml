@@ -57,6 +57,7 @@
     <string name="summary_material_export">Save draft as JSON</string>
     <string name="summary_material_saved">Study material draft saved.</string>
     <string name="summary_material_failed">Couldn’t save the draft. Choose a location and try again.</string>
+    <string name="tree_saved_sources">Saved source pages</string>
     <string name="tree_preview_title">Knowledge tree</string>
     <string name="tree_preview_root">Derivatives</string>
     <string name="tree_preview_definition">Definition of the derivative</string>
