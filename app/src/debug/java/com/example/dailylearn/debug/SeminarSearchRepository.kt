@@ -96,6 +96,15 @@ internal class SeminarSearchRepository : KnowledgeRepository {
         request(path) { response -> destination.outputStream().use { response.copyTo(it) } }
     }
 
+    suspend fun setIndexed(document: DocumentMetadata, indexed: Boolean): DocumentMetadata =
+        withContext(Dispatchers.IO) {
+            val path = "/v1/documents/${Uri.encode(document.documentId)}/versions/${document.documentVersion}/index" +
+                "?workspaceId=${Uri.encode(document.workspaceId)}"
+            request(path, readTimeout = 120_000, configure = { connection ->
+                connection.requestMethod = if (indexed) "POST" else "DELETE"
+            }) { JSONObject(it.readText()).documentMetadata() }
+        }
+
     private fun documentsPath(workspaceId: String) = "/v1/documents?workspaceId=${Uri.encode(workspaceId)}"
 
     private fun <T> request(

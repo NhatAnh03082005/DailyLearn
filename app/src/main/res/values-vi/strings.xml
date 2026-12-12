@@ -3,6 +3,10 @@
     <string name="upload_pdf_indexing">Đang tải và lập chỉ mục PDF…</string>
     <string name="upload_pdf_invalid">Chọn PDF có văn bản chọn được, tối đa 10 MiB và 100 trang.</string>
     <string name="upload_pdf_refresh">Làm mới thư viện</string>
+    <string name="index_ready">Chỉ mục đã sẵn sàng</string>
+    <string name="index_removed">Đã gỡ khỏi chỉ mục</string>
+    <string name="index_remove">Gỡ khỏi tìm kiếm</string>
+    <string name="index_rebuild">Lập lại chỉ mục</string>
     <string name="app_name">DailyLearn</string>
     <string name="back">Quay lại</string>
     <string name="fixture_mode">Bản phát triển · dữ liệu mẫu</string>

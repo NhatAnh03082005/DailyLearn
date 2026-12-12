@@ -111,6 +111,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 refreshing = libraryState.refreshing,
                 uploading = libraryState.uploading,
                 error = libraryState.error,
+                onSetIndexed = if (BuildConfig.SEMINAR_SEARCH) library::setIndexed else null,
             )
         }
         composable(Feature.KNOWLEDGE.route) {

@@ -16,6 +16,7 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.StudySession
+import com.example.dailylearn.core.model.IndexStatus
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
 
@@ -30,6 +31,7 @@ internal fun AccountScreen(
     refreshing: Boolean = false,
     uploading: Boolean = false,
     error: ErrorCode? = null,
+    onSetIndexed: ((DocumentMetadata, Boolean) -> Unit)? = null,
 ) {
     FeatureScreen(stringResource(R.string.feature_account), onBack) {
         Text(session.workspaceName, style = MaterialTheme.typography.headlineSmall)
@@ -60,6 +62,24 @@ internal fun AccountScreen(
                     )
                     TextButton(onClick = { onOpenDocument(document) }) {
                         Text(stringResource(R.string.open_pdf))
+                    }
+                    if (onSetIndexed != null && document.documentId.startsWith("upload-")) {
+                        Text(
+                            stringResource(
+                                if (document.indexStatus == IndexStatus.READY) R.string.index_ready
+                                else R.string.index_removed
+                            )
+                        )
+                        if (document.indexStatus == IndexStatus.READY) {
+                            TextButton(
+                                enabled = !refreshing && !uploading,
+                                onClick = { onSetIndexed(document, false) },
+                            ) { Text(stringResource(R.string.index_remove)) }
+                        }
+                        TextButton(
+                            enabled = !refreshing && !uploading,
+                            onClick = { onSetIndexed(document, true) },
+                        ) { Text(stringResource(R.string.index_rebuild)) }
                     }
                 }
             }

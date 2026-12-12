@@ -52,4 +52,20 @@ internal class SeminarLibraryViewModel(
             }
         }
     }
+
+    fun setIndexed(document: DocumentMetadata, indexed: Boolean) {
+        val current = mutableState.value
+        if (current.refreshing || current.uploading) return
+        mutableState.value = current.copy(uploading = true, error = null)
+        viewModelScope.launch {
+            try {
+                val updated = repository.setIndexed(document, indexed)
+                mutableState.value = SeminarLibraryState(
+                    documents = current.documents.map { if (it.documentId == updated.documentId) updated else it }
+                )
+            } catch (failure: StudyDataException) {
+                mutableState.value = current.copy(error = failure.code)
+            }
+        }
+    }
 }

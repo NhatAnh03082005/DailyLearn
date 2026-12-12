@@ -46,6 +46,11 @@ class UploadedPdfTest {
             val upload = awaitText(label(R.string.upload_pdf))
             upload.performClick()
             awaitText(pdf.name).assertIsDisplayed()
+            awaitText(label(R.string.index_ready)).performScrollTo().assertIsDisplayed()
+            awaitText(label(R.string.index_remove)).performScrollTo().performClick()
+            awaitText(label(R.string.index_removed)).performScrollTo().assertIsDisplayed()
+            awaitText(label(R.string.index_rebuild)).performScrollTo().performClick()
+            awaitText(label(R.string.index_ready)).performScrollTo().assertIsDisplayed()
             awaitText(label(R.string.back)).performClick()
 
             awaitText(label(R.string.feature_knowledge)).performClick()
