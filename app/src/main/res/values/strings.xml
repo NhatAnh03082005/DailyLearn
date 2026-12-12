@@ -53,4 +53,23 @@
     <string name="assessment_correct_selected">Option %1$d is correct</string>
     <string name="assessment_save">Save</string>
     <string name="assessment_retry">Retry</string>
+    <string name="assessment_quiz">Short quiz · F18</string>
+    <string name="assessment_calculus">Derivatives</string>
+    <string name="assessment_sample_questions">Sample questions</string>
+    <string name="assessment_start_sample_quiz">Start sample quiz</string>
+    <string name="assessment_start_quiz">Start quiz</string>
+    <string name="assessment_quiz_position">Question %1$d of %2$d</string>
+    <string name="assessment_quiz_previous">Previous</string>
+    <string name="assessment_quiz_next">Next</string>
+    <string name="assessment_quiz_rule">Unanswered questions are worth zero points.</string>
+    <string name="assessment_quiz_submit">Submit quiz</string>
+    <string name="assessment_quiz_locked">Submitted. Your answers are locked.</string>
+    <string name="assessment_quiz_score">Score: %1$d/%2$d (%3$d%%)</string>
+    <string name="assessment_quiz_history">Attempt history</string>
+    <string name="assessment_quiz_no_attempts">No submitted attempts.</string>
+    <string name="assessment_quiz_attempt">Attempt %1$d · %2$d/%3$d</string>
+    <string name="assessment_quiz_empty">No questions available.</string>
+    <string name="assessment_quiz_load_error">Could not load the quiz or attempt history.</string>
+    <string name="assessment_quiz_submit_error">Could not save the attempt. Your answers are ready to retry.</string>
+    <string name="assessment_quiz_event_error">The attempt is saved. Could not share learning progress.</string>
 </resources>

@@ -29,7 +29,11 @@ import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.AssessmentScreen
 import com.example.dailylearn.feature.assessment.AssessmentStorage
 import com.example.dailylearn.feature.assessment.LocalQuestionBankRepository
+import com.example.dailylearn.feature.assessment.LocalQuizRepository
+import com.example.dailylearn.feature.assessment.Question
+import com.example.dailylearn.feature.assessment.QuestionDraft
 import com.example.dailylearn.feature.assessment.QuestionBankScreen
+import com.example.dailylearn.feature.assessment.QuizScreen
 import com.example.dailylearn.feature.assistant.AssistantScreen
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
@@ -52,6 +56,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         AssessmentStorage(context.noBackupFilesDir, fixture.session, seminarMode = true)
     }
     val questionBank = remember(assessmentStorage) { LocalQuestionBankRepository(assessmentStorage) }
+    val quiz = remember(assessmentStorage) { LocalQuizRepository(assessmentStorage) }
     val workspaceId = fixture.session.workspaceId
     val documents = listOf(fixture.document.documentId)
     val back: () -> Unit = { nav.popBackStack() }
@@ -105,10 +110,23 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 TextButton(onClick = { nav.navigate("assessment/bank") }) {
                     Text(stringResource(R.string.assessment_bank))
                 }
+                TextButton(onClick = { nav.navigate("assessment/quiz") }) {
+                    Text(stringResource(R.string.assessment_quiz))
+                }
             }
         }
         composable("assessment/bank") {
             QuestionBankScreen(questionBank, back, localStorage = true)
+        }
+        composable("assessment/quiz") {
+            val topic = stringResource(R.string.assessment_calculus)
+            val sampleQuestions = remember(topic) {
+                listOf(
+                    Question("sample-power-2", 1, QuestionDraft("(x²)′ = ?", topic, listOf("x", "2x", "x²", "2"), 1)),
+                    Question("sample-power-3", 1, QuestionDraft("(x³)′ = ?", topic, listOf("3x²", "3x", "x³", "x"), 0)),
+                )
+            }
+            QuizScreen(fixture.session, questionBank, quiz, sampleQuestions, back)
         }
         composable(Feature.ASSISTANT.route) {
             AssistantScreen(

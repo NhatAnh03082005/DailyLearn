@@ -53,4 +53,23 @@
     <string name="assessment_correct_selected">Đáp án %1$d đúng</string>
     <string name="assessment_save">Lưu</string>
     <string name="assessment_retry">Thử lại</string>
+    <string name="assessment_quiz">Bài trắc nghiệm ngắn · F18</string>
+    <string name="assessment_calculus">Đạo hàm</string>
+    <string name="assessment_sample_questions">Câu hỏi mẫu</string>
+    <string name="assessment_start_sample_quiz">Làm bài mẫu</string>
+    <string name="assessment_start_quiz">Bắt đầu làm bài</string>
+    <string name="assessment_quiz_position">Câu %1$d/%2$d</string>
+    <string name="assessment_quiz_previous">Câu trước</string>
+    <string name="assessment_quiz_next">Câu tiếp</string>
+    <string name="assessment_quiz_rule">Câu bỏ trống được tính 0 điểm.</string>
+    <string name="assessment_quiz_submit">Nộp bài</string>
+    <string name="assessment_quiz_locked">Đã nộp bài. Câu trả lời đã được khóa.</string>
+    <string name="assessment_quiz_score">Điểm: %1$d/%2$d (%3$d%%)</string>
+    <string name="assessment_quiz_history">Lịch sử làm bài</string>
+    <string name="assessment_quiz_no_attempts">Chưa nộp bài nào.</string>
+    <string name="assessment_quiz_attempt">Lượt %1$d · %2$d/%3$d</string>
+    <string name="assessment_quiz_empty">Chưa có câu hỏi.</string>
+    <string name="assessment_quiz_load_error">Không tải được bài trắc nghiệm hoặc lịch sử.</string>
+    <string name="assessment_quiz_submit_error">Không lưu được lượt làm. Các câu trả lời đã chọn vẫn còn để thử lại.</string>
+    <string name="assessment_quiz_event_error">Đã lưu lượt làm. Không gửi được tiến độ học.</string>
 </resources>
