@@ -49,6 +49,35 @@ Chạy ca kiểm thử F09 trên thiết bị hoặc máy ảo.
 
 Trong bản debug, mở **Tìm kiếm tri thức → Tóm tắt AI** để xem cấu hình và bản tóm tắt mẫu, hoặc **Tìm kiếm tri thức → Cây kiến thức** để xem các chủ đề và trang nguồn trong `derivatives.pdf`. Cả hai màn hình hiển thị nhãn **Xem trước · Đang phát triển** và nội dung minh họa.
 
+### F07 · Tóm tắt theo tài liệu
+
+Trong bản debug tích hợp (`-PseminarSearch=true`), mở **Tìm kiếm tri thức → Tạo tóm tắt AI**. Chọn tài liệu đã lập chỉ mục và độ dài, sau đó tạo bản tóm tắt. Có thể sửa từng phần, mở trang nguồn, lưu nhiều phiên bản và chuyển một phần vào bộ sưu tập dưới dạng ghi chú.
+
+Backend cần một dịch vụ tương thích Chat Completions trả JSON. Đặt `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` trong môi trường của tiến trình backend trước khi chạy `python -B backend/seminar_search.py`. Ví dụ, `AI_BASE_URL` là URL gốc kết thúc bằng `/v1`. Phần văn bản tài liệu đã chọn được gửi tới dịch vụ đã cấu hình. Khi chưa cấu hình mô hình, ứng dụng hiển thị lỗi dịch vụ và các phiên bản đã lưu vẫn mở được.
+
+Để chạy kiểm thử F07 từ đầu đến cuối bằng mô hình giả lập cục bộ, mở ba terminal trong thư mục gốc.
+
+```powershell
+# Terminal 1
+python -B backend/fake_summary_model.py
+```
+
+```powershell
+# Terminal 2
+$env:AI_BASE_URL = "http://127.0.0.1:18082/v1"
+$env:AI_MODEL = "test-model"
+$env:AI_API_KEY = "test-key"
+python -B backend/seminar_search.py
+```
+
+```powershell
+# Terminal 3
+adb reverse tcp:8081 tcp:8081
+.\gradlew.bat -PseminarSearch=true :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.example.dailylearn.SummaryLiveFlowTest" "-Pandroid.testInstrumentationRunnerArguments.f07ModelTest=true"
+```
+
+Mô hình kiểm thử chỉ phục vụ ví dụ đạo hàm và trả dữ liệu cố định. Việc kiểm tra tóm tắt tạo bởi mô hình thật cần cấu hình dịch vụ của nhóm.
+
 Mở **Tìm kiếm tri thức → Cây kiến thức của tôi** để tạo các chủ đề và chủ đề con, chọn chủ đề tiên quyết, gắn trang PDF, đánh dấu đã học và sắp xếp thứ tự các chủ đề cùng cấp. Ứng dụng lưu cây cục bộ theo tài khoản và không gian học tập. Hãy xóa các chủ đề con trước khi xóa chủ đề tiên quyết. Nguồn chỉ mở được khi phiên bản PDF tương ứng còn trong thư viện.
 
 Chọn **Mở sơ đồ chủ đề** để xem các quan hệ và kéo một chủ đề đến vị trí mong muốn. Cũng có thể chọn chủ đề rồi dùng các nút hướng. Vị trí được lưu trên thiết bị khi di chuyển.

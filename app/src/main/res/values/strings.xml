@@ -24,6 +24,20 @@
     <string name="summary_preview_definition">A derivative measures how quickly a function changes at a point. It is also the slope of the tangent line.</string>
     <string name="summary_preview_rule">The power rule gives d/dx(xⁿ) = n·xⁿ⁻¹. For x², the derivative is 2x.</string>
     <string name="summary_preview_source">%1$s · pages 1–2</string>
+    <string name="summary_title">Create AI summary</string>
+    <string name="summary_choose_source">Source document</string>
+    <string name="summary_no_source">No indexed documents are available.</string>
+    <string name="summary_length_medium">Medium</string>
+    <string name="summary_generate">Generate summary</string>
+    <string name="summary_result">Summary</string>
+    <string name="summary_segment">Section %1$d</string>
+    <string name="summary_save_version">Save version</string>
+    <string name="summary_versions">Saved versions</string>
+    <string name="summary_no_versions">No saved summaries yet.</string>
+    <string name="summary_version_label">%1$s · document v%2$d · summary v%3$d</string>
+    <string name="summary_save_failed">Couldn’t save or open this version. Refresh and try again.</string>
+    <string name="summary_load_failed">Couldn’t load saved summaries.</string>
+    <string name="summary_to_collection">Use as study note</string>
     <string name="tree_preview_title">Knowledge tree</string>
     <string name="tree_preview_root">Derivatives</string>
     <string name="tree_preview_definition">Definition of the derivative</string>

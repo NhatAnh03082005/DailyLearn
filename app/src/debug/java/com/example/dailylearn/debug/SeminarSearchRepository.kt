@@ -9,6 +9,9 @@ import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
+import com.example.dailylearn.feature.knowledge.GeneratedSummary
+import com.example.dailylearn.feature.knowledge.SummaryGateway
+import com.example.dailylearn.feature.knowledge.SummarySegment
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
 import java.io.File
@@ -25,7 +28,7 @@ import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
 
-internal class SeminarSearchRepository : KnowledgeRepository {
+internal class SeminarSearchRepository : KnowledgeRepository, SummaryGateway {
     override suspend fun search(request: SearchRequest): List<Citation> =
         Single.fromCallable {
             // Keep transport failures in the result if the caller cancels while I/O is running.
@@ -51,6 +54,39 @@ internal class SeminarSearchRepository : KnowledgeRepository {
         request(documentsPath(workspaceId)) { response ->
             val documents = JSONArray(response.readText())
             List(documents.length()) { documents.getJSONObject(it).documentMetadata() }
+        }
+    }
+
+    override suspend fun generate(
+        documentId: String, documentVersion: Int, workspaceId: String, length: String, language: String,
+    ): GeneratedSummary = withContext(Dispatchers.IO) {
+        val body = JSONObject().put("workspaceId", workspaceId).put("documentId", documentId)
+            .put("documentVersion", documentVersion).put("length", length).put("language", language)
+            .toString().toByteArray(Charsets.UTF_8)
+        request("/v1/summary", readTimeout = 90_000, configure = { connection ->
+            connection.post("application/json; charset=utf-8", body.size.toLong())
+            connection.outputStream.use { it.write(body) }
+        }) { input ->
+            val result = JSONObject(input.readText())
+            val responseId = result.getString("documentId")
+            val responseVersion = result.getInt("documentVersion")
+            require(responseId == documentId && responseVersion == documentVersion)
+            val array = result.getJSONArray("segments")
+            require(array.length() in 1..30)
+            val segments = List(array.length()) { index ->
+                val item = array.getJSONObject(index)
+                val citations = item.getJSONArray("citations")
+                require(citations.length() > 0)
+                val text = item.getString("text")
+                require(text.isNotBlank())
+                val sources = List(citations.length()) { citations.getJSONObject(it).citation() }
+                require(sources.all {
+                    it.documentId == documentId && it.documentVersion == documentVersion &&
+                        it.pageNumber > 0 && it.chunkId.isNotBlank()
+                })
+                SummarySegment(text, sources)
+            }
+            GeneratedSummary(responseId, responseVersion, segments)
         }
     }
 

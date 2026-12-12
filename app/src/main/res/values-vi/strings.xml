@@ -23,6 +23,20 @@
     <string name="summary_preview_definition">Đạo hàm đo tốc độ thay đổi tức thời của hàm số tại một điểm và cho biết hệ số góc của tiếp tuyến tại đó.</string>
     <string name="summary_preview_rule">Theo quy tắc lũy thừa, d/dx(xⁿ) = n·xⁿ⁻¹. Đạo hàm của x² là 2x.</string>
     <string name="summary_preview_source">%1$s · trang 1–2</string>
+    <string name="summary_title">Tạo tóm tắt AI</string>
+    <string name="summary_choose_source">Tài liệu nguồn</string>
+    <string name="summary_no_source">Không có tài liệu đã lập chỉ mục.</string>
+    <string name="summary_length_medium">Vừa</string>
+    <string name="summary_generate">Tạo tóm tắt</string>
+    <string name="summary_result">Bản tóm tắt</string>
+    <string name="summary_segment">Phần %1$d</string>
+    <string name="summary_save_version">Lưu phiên bản</string>
+    <string name="summary_versions">Phiên bản đã lưu</string>
+    <string name="summary_no_versions">Chưa có bản tóm tắt đã lưu.</string>
+    <string name="summary_version_label">%1$s · tài liệu v%2$d · tóm tắt v%3$d</string>
+    <string name="summary_save_failed">Không lưu hoặc mở được phiên bản. Hãy tải lại và thử tiếp.</string>
+    <string name="summary_load_failed">Không tải được các bản tóm tắt.</string>
+    <string name="summary_to_collection">Dùng làm ghi chú học tập</string>
     <string name="tree_preview_title">Cây kiến thức</string>
     <string name="tree_preview_root">Đạo hàm</string>
     <string name="tree_preview_definition">Định nghĩa đạo hàm</string>

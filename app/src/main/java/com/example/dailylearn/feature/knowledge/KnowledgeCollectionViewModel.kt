@@ -50,12 +50,16 @@ internal class KnowledgeCollectionViewModel(
     }
 
     fun startSave(citation: Citation) {
+        startSaveWithText(citation, "")
+    }
+
+    fun startSaveWithText(citation: Citation, text: String) {
         if (state.value.saving) return
         if (citation.documentId.isBlank() || citation.documentVersion < 1 || citation.pageNumber < 1) {
             mutableState.update { it.copy(saveFailed = true) }
             return
         }
-        mutableState.update { it.copy(draftCitation = citation, editingNote = null, draftText = "", saveFailed = false) }
+        mutableState.update { it.copy(draftCitation = citation, editingNote = null, draftText = text, saveFailed = false) }
     }
 
     fun startEdit(note: KnowledgeNote) {

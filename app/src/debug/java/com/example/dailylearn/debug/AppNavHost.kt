@@ -40,6 +40,9 @@ import com.example.dailylearn.feature.knowledge.KnowledgeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeTreePreviewScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
 import com.example.dailylearn.feature.knowledge.SummaryPreviewScreen
+import com.example.dailylearn.feature.knowledge.SummaryScreen
+import com.example.dailylearn.feature.knowledge.SummaryDatabase
+import com.example.dailylearn.feature.knowledge.SummaryViewModel
 import com.example.dailylearn.feature.knowledge.SearchHistoryDatabase
 import com.example.dailylearn.feature.knowledge.KnowledgeCollectionDatabase
 import com.example.dailylearn.feature.knowledge.KnowledgeCollectionScreen
@@ -135,6 +138,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 documents, openCitation, back,
                 onOpenPlanner = { nav.navigate("study-planner") },
                 onOpenSummaryPreview = { nav.navigate("summary-preview") },
+                onOpenSummary = { nav.navigate("summary") },
                 onOpenTreePreview = { nav.navigate("knowledge-tree-preview") },
                 onOpenTree = { nav.navigate("knowledge-tree") },
                 onOpenCollection = { nav.navigate("knowledge-collection") },
@@ -143,6 +147,15 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         }
         composable("summary-preview") {
             SummaryPreviewScreen(fixture.document.fileName, back)
+        }
+        composable("summary") {
+            val model = viewModel {
+                SummaryViewModel(repository, SummaryDatabase.get(context).summaries(), fixture.session)
+            }
+            SummaryScreen(
+                model, listOf(fixture.document) + libraryState.documents, openCitation,
+                collection::startSaveWithText, back,
+            )
         }
         composable("knowledge-collection") {
             KnowledgeCollectionScreen(collection, listOf(fixture.document) + libraryState.documents, openCitation, back)

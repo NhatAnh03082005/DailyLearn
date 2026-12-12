@@ -40,6 +40,7 @@ internal fun KnowledgeScreen(
     onBack: () -> Unit,
     onOpenPlanner: () -> Unit,
     onOpenSummaryPreview: () -> Unit,
+    onOpenSummary: () -> Unit,
     onOpenTreePreview: () -> Unit,
     onOpenTree: () -> Unit,
     onOpenCollection: () -> Unit,
@@ -59,6 +60,9 @@ internal fun KnowledgeScreen(
             }
             OutlinedButton(onClick = onOpenSummaryPreview) {
                 Text(stringResource(R.string.summary_preview_title))
+            }
+            OutlinedButton(onClick = onOpenSummary) {
+                Text(stringResource(R.string.summary_title))
             }
             OutlinedButton(onClick = onOpenTreePreview) {
                 Text(stringResource(R.string.tree_preview_title))
