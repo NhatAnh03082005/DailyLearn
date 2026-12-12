@@ -33,10 +33,13 @@ internal fun AssessmentScreen(
     fixtureMode: Boolean,
     userId: String? = null,
     eventSink: LearningEventSink? = null,
+    eventOutbox: SolveEventOutbox? = null,
+    solverScope: String = "",
     assessmentLinks: @Composable ColumnScope.() -> Unit = {},
 ) {
-    val key = listOf(userId, initialRequest.workspaceId, initialRequest.documentIds, fixtureMode).toString()
-    val model = viewModel(key = key) { SolveViewModel(initialRequest, solve, eventSink, userId) }
+    val key = (listOf(userId.orEmpty(), initialRequest.workspaceId, fixtureMode.toString(), solverScope) +
+        initialRequest.documentIds).joinToString("") { "${it.length}:$it" }
+    val model = viewModel(key = key) { SolveViewModel(initialRequest, solve, eventSink, userId, eventOutbox) }
     val state by model.state.collectAsStateWithLifecycle()
     DisposableEffect(model) {
         onDispose { model.cancel() }

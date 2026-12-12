@@ -5,6 +5,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.util.UUID
 
+internal class QuestionVersionConflict : Exception()
+
 internal interface QuestionBankRepository {
     suspend fun questions(): List<Question>
     suspend fun save(draft: QuestionDraft, editing: Question? = null): Question
@@ -23,9 +25,9 @@ internal class LocalQuestionBankRepository(private val storage: AssessmentStorag
                 Question(UUID.randomUUID().toString(), 1, normalized).also { rows.put(it.toJson()) }
             } else {
                 val index = (0 until rows.length()).firstOrNull { rows.getJSONObject(it).getString("id") == editing.id }
-                    ?: error("Missing question")
+                    ?: throw QuestionVersionConflict()
                 val current = rows.getJSONObject(index).toQuestion()
-                check(current.version == editing.version) { "Question was edited elsewhere" }
+                if (current.version != editing.version) throw QuestionVersionConflict()
                 current.copy(version = current.version + 1, draft = normalized).also { rows.put(index, it.toJson()) }
             }
         }

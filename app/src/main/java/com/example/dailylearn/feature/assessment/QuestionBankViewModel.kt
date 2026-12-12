@@ -7,7 +7,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
-internal enum class QuestionBankError { LOAD, SAVE, INVALID }
+internal enum class QuestionBankError { LOAD, SAVE, INVALID, VERSION_CONFLICT }
 
 internal data class QuestionBankUiState(
     val questions: List<Question> = emptyList(),
@@ -50,18 +50,25 @@ internal class QuestionBankViewModel(private val repository: QuestionBankReposit
     fun change(update: (QuestionDraft) -> QuestionDraft) {
         val current = state.value
         val draft = current.draft ?: return
-        if (!current.busy) mutableState.value = current.copy(draft = update(draft), error = null)
+        if (!current.busy) {
+            mutableState.value = current.copy(
+                draft = update(draft),
+                error = current.error?.takeIf { it == QuestionBankError.VERSION_CONFLICT },
+            )
+        }
     }
 
     fun closeEditor() {
         val current = state.value
-        if (!current.busy) mutableState.value = current.copy(editing = null, draft = null, error = null)
+        if (current.busy) return
+        if (current.error == QuestionBankError.VERSION_CONFLICT) load()
+        else mutableState.value = current.copy(editing = null, draft = null, error = null)
     }
 
     fun save() {
         val current = state.value
         val draft = current.draft ?: return
-        if (current.busy) return
+        if (current.busy || current.error == QuestionBankError.VERSION_CONFLICT) return
         if (!draft.isValid()) {
             mutableState.value = current.copy(error = QuestionBankError.INVALID)
             return
@@ -76,6 +83,8 @@ internal class QuestionBankViewModel(private val repository: QuestionBankReposit
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (_: QuestionVersionConflict) {
+                mutableState.value = current.copy(busy = false, error = QuestionBankError.VERSION_CONFLICT)
             } catch (_: Exception) {
                 mutableState.value = current.copy(busy = false, error = QuestionBankError.SAVE)
             }

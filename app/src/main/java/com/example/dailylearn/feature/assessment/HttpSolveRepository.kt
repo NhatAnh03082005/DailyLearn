@@ -29,6 +29,7 @@ internal class HttpSolveRepository(
     private val owner: StudySession,
     private val session: suspend () -> AuthenticatedSolveSession?,
     allowEmulatorHttp: Boolean = false,
+    private val currentSession: suspend () -> StudySession? = { session()?.session },
 ) {
     private val endpoint = URL(baseUrl.trimEnd('/') + "/v1/solve").also {
         require(it.userInfo == null && it.query == null && it.ref == null && it.host.isNotBlank())
@@ -37,14 +38,16 @@ internal class HttpSolveRepository(
 
     suspend fun solve(request: SolveRequest): Solution {
         val auth = session() ?: throw StudyDataException(ErrorCode.UNAUTHENTICATED)
-        if (auth.session.userId != owner.userId || auth.idToken.isBlank()) {
+        if (auth.session.userId != owner.userId || auth.idToken.isBlank() ||
+            auth.idToken.length > 8192 || auth.idToken.any(Char::isWhitespace)
+        ) {
             throw StudyDataException(ErrorCode.UNAUTHENTICATED)
         }
         if (auth.session.workspaceId != owner.workspaceId || request.workspaceId != owner.workspaceId) {
             throw StudyDataException(ErrorCode.FORBIDDEN)
         }
         val solution = send(request, auth.idToken)
-        val active = session()?.session
+        val active = currentSession()
         if (active?.userId != owner.userId) throw StudyDataException(ErrorCode.UNAUTHENTICATED)
         if (active.workspaceId != owner.workspaceId) throw StudyDataException(ErrorCode.FORBIDDEN)
         return solution

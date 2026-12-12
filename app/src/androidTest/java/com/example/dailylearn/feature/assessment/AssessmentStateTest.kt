@@ -164,4 +164,47 @@ class AssessmentStateTest {
         withTimeout(5_000) { quiz.state.first { it.result?.eventDelivered == true } }
         Unit
     }
+
+    @Test
+    fun secondSavedQuizIsPublishedWhileFirstEventIsPending() = runBlocking {
+        val started = CompletableDeferred<Unit>()
+        val release = CompletableDeferred<Unit>()
+        val attempts = mutableMapOf<String, QuizAttempt>()
+        val published = mutableListOf<String>()
+        val history = object : QuizRepository {
+            override suspend fun attempts() = attempts.values.toList()
+            override suspend fun submit(draft: QuizDraft) =
+                QuizAttempt(draft, attempts.size.toLong()).also { attempts[draft.id] = it }
+
+            override suspend fun markEventDelivered(attemptId: String): QuizAttempt =
+                checkNotNull(attempts[attemptId]).copy(eventDelivered = true).also { attempts[attemptId] = it }
+        }
+        val bank = object : QuestionBankRepository {
+            override suspend fun questions() = emptyList<Question>()
+            override suspend fun save(draft: QuestionDraft, editing: Question?): Question = error("Unexpected save")
+        }
+        val quiz = withContext(Dispatchers.Main) {
+            QuizViewModel(bank, history, owner, listOf(question)) { _, event ->
+                published += event.eventId
+                if (published.size == 1) {
+                    started.complete(Unit)
+                    release.await()
+                }
+            }.also {
+                it.start()
+                it.submit()
+            }
+        }
+        withTimeout(5_000) { started.await() }
+        withContext(Dispatchers.Main) {
+            quiz.start()
+            quiz.submit()
+            quiz.retryEvent()
+        }
+        release.complete(Unit)
+        val state = withTimeout(5_000) {
+            quiz.state.first { it.history.size == 2 && it.history.all(QuizAttempt::eventDelivered) }
+        }
+        assertEquals(state.history.map(QuizAttempt::eventId).reversed(), published)
+    }
 }

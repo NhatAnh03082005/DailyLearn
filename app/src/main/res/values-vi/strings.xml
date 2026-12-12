@@ -45,6 +45,8 @@
     <string name="assessment_bank_load_error">Không tải được ngân hàng câu hỏi.</string>
     <string name="assessment_bank_save_error">Không lưu được. Hãy thử lại hoặc mở lại câu hỏi để tải phiên bản mới nhất.</string>
     <string name="assessment_bank_invalid">Nhập câu hỏi, chủ đề, bốn lựa chọn khác nhau và chọn đáp án đúng.</string>
+    <string name="assessment_bank_version_conflict">Câu hỏi đã thay đổi trong lúc bạn sửa. Tải lại để mở phiên bản mới nhất.</string>
+    <string name="assessment_bank_reload">Tải lại và bỏ bản nháp</string>
     <string name="assessment_local_storage">Lưu trên thiết bị này</string>
     <string name="assessment_topic">Chủ đề</string>
     <string name="assessment_option">Lựa chọn %1$d</string>

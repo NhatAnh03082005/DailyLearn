@@ -27,17 +27,23 @@ internal class SolveViewModel(
     private val solve: suspend (SolveRequest) -> Solution,
     private val eventSink: LearningEventSink? = null,
     private val userId: String? = null,
+    private val eventOutbox: SolveEventOutbox? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SolveUiState(initial.question))
     val state = mutableState.asStateFlow()
     private var request: Job? = null
     private var delivery: Job? = null
-    private val pendingEvents = ArrayDeque<LearningEvent>()
+    private val pendingEvents = linkedMapOf<String, LearningEvent>()
+    private var drainAgain = false
+
+    init {
+        if (eventOutbox != null) retryEvent()
+    }
 
     fun edit(question: String) {
         if (question == state.value.question) return
         request?.cancel()
-        mutableState.value = SolveUiState(question, eventPending = pendingEvents.isNotEmpty())
+        mutableState.value = SolveUiState(question, eventPending = state.value.eventPending)
     }
 
     fun cancel() {
@@ -59,15 +65,23 @@ internal class SolveViewModel(
                 val solution = solve(initial.copy(question = question))
                 ensureActive()
                 if (eventSink != null && userId != null) {
-                    pendingEvents.addLast(
-                        learningEvent(
-                            UUID.randomUUID().toString(), initial.workspaceId, "F20",
-                            System.currentTimeMillis(), "text-solve",
-                        ),
+                    val event = learningEvent(
+                        UUID.randomUUID().toString(), initial.workspaceId, "F20",
+                        System.currentTimeMillis(), "text-solve",
                     )
+                    try {
+                        if (eventOutbox != null) eventOutbox.enqueue(event)
+                        else pendingEvents[event.eventId] = event
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        pendingEvents[event.eventId] = event
+                    }
                 }
+                ensureActive()
                 mutableState.value = state.value.copy(
-                    loading = false, solution = solution, eventPending = pendingEvents.isNotEmpty(),
+                    loading = false, solution = solution,
+                    eventPending = eventSink != null && userId != null,
                 )
                 retryEvent()
             } catch (cancelled: CancellationException) {
@@ -82,16 +96,25 @@ internal class SolveViewModel(
     }
 
     fun retryEvent() {
-        if (pendingEvents.isEmpty()) return
         val sink = eventSink ?: return
         val owner = userId ?: return
-        if (delivery?.isActive == true) return
+        if (delivery?.isActive == true) {
+            drainAgain = true
+            return
+        }
         delivery = viewModelScope.launch {
             try {
-                while (pendingEvents.isNotEmpty()) {
-                    sink.publish(owner, pendingEvents.first())
-                    pendingEvents.removeFirst()
-                }
+                do {
+                    drainAgain = false
+                    val stored = eventOutbox?.pending().orEmpty()
+                    val events = (stored + pendingEvents.values).distinctBy(LearningEvent::eventId)
+                    for (event in events) {
+                        if (event.eventId in pendingEvents) eventOutbox?.enqueue(event)
+                        sink.publish(owner, event)
+                        eventOutbox?.acknowledge(event.eventId)
+                        pendingEvents.remove(event.eventId)
+                    }
+                } while (drainAgain || pendingEvents.isNotEmpty())
                 mutableState.value = state.value.copy(eventPending = false)
             } catch (cancelled: CancellationException) {
                 throw cancelled

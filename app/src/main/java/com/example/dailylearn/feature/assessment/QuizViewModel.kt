@@ -35,6 +35,7 @@ internal class QuizViewModel(
     val state = mutableState.asStateFlow()
     val canPublishEvents = eventSink != null
     private var eventDelivery: Job? = null
+    private val pendingAttempts = linkedMapOf<String, QuizAttempt>()
 
     init {
         load()
@@ -123,28 +124,38 @@ internal class QuizViewModel(
     fun retryEvent() {
         val attempt = state.value.result ?: return
         val sink = eventSink ?: return
-        if (attempt.eventDelivered || eventDelivery?.isActive == true) return
+        if (attempt.eventDelivered) return
+        pendingAttempts.putIfAbsent(attempt.draft.id, attempt)
+        if (eventDelivery?.isActive == true) return
         mutableState.value = state.value.copy(error = null)
         eventDelivery = viewModelScope.launch {
-            try {
-                val event = learningEvent(
-                    attempt.eventId, owner.workspaceId, "F18", attempt.submittedAtMillis,
-                    attempt.draft.questions.first().draft.topic,
-                )
-                sink.publish(owner.userId, event)
-                val delivered = repository.markEventDelivered(attempt.draft.id)
-                val current = state.value
-                mutableState.value = current.copy(
-                    result = if (current.result?.draft?.id == delivered.draft.id) delivered else current.result,
-                    history = current.history.map { if (it.draft.id == delivered.draft.id) delivered else it },
-                )
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                val current = state.value
-                if (current.result?.draft?.id == attempt.draft.id) {
-                    mutableState.value = current.copy(error = QuizError.EVENT)
-                }
+            while (pendingAttempts.isNotEmpty()) {
+                val next = pendingAttempts.values.first()
+                deliver(next, sink)
+                pendingAttempts.remove(next.draft.id)
+            }
+        }
+    }
+
+    private suspend fun deliver(attempt: QuizAttempt, sink: LearningEventSink) {
+        try {
+            val event = learningEvent(
+                attempt.eventId, owner.workspaceId, "F18", attempt.submittedAtMillis,
+                attempt.draft.questions.first().draft.topic,
+            )
+            sink.publish(owner.userId, event)
+            val delivered = repository.markEventDelivered(attempt.draft.id)
+            val current = state.value
+            mutableState.value = current.copy(
+                result = if (current.result?.draft?.id == delivered.draft.id) delivered else current.result,
+                history = current.history.map { if (it.draft.id == delivered.draft.id) delivered else it },
+            )
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            val current = state.value
+            if (current.result?.draft?.id == attempt.draft.id) {
+                mutableState.value = current.copy(error = QuizError.EVENT)
             }
         }
     }

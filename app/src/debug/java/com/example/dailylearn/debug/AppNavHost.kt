@@ -136,7 +136,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             }
         }
         composable("assessment/bank") {
-            QuestionBankScreen(questionBank, back, localStorage = true)
+            QuestionBankScreen(fixture.session, questionBank, back, localStorage = true)
         }
         composable("assessment/quiz") {
             val topic = stringResource(R.string.assessment_calculus)

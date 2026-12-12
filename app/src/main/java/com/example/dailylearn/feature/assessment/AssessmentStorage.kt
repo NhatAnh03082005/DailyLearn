@@ -31,15 +31,19 @@ internal class AssessmentStorage(directory: File, owner: StudySession, seminarMo
             val file = file(name)
             val rows = readRows(file)
             val result = change(rows)
-            val payload = JSONObject().put("schemaVersion", 1).put("rows", rows).toString()
+            val payload = JSONObject().put("schemaVersion", 1).put("rows", rows)
+                .toString().toByteArray(Charsets.UTF_8)
             val output = file.startWrite()
             try {
-                output.write(payload.toByteArray(Charsets.UTF_8))
-                file.finishWrite(output)
+                output.write(payload)
+                output.fd.sync()
             } catch (failure: Exception) {
                 file.failWrite(output)
                 throw failure
             }
+            file.finishWrite(output)
+            // AtomicFile can log a failed rename without throwing. Verify before acknowledging the write.
+            check(file.readFully().contentEquals(payload)) { "Assessment write did not commit" }
             result
         }
     }

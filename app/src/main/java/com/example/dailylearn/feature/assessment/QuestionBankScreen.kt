@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.assessment
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -14,17 +15,20 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.dailylearn.R
+import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.core.ui.FeatureScreen
 
 @Composable
 internal fun QuestionBankScreen(
+    owner: StudySession,
     repository: QuestionBankRepository,
     onBack: () -> Unit,
     localStorage: Boolean,
 ) {
-    val model = viewModel { QuestionBankViewModel(repository) }
+    val model = viewModel(key = assessmentScopeKey(owner)) { QuestionBankViewModel(repository) }
     val state by model.state.collectAsStateWithLifecycle()
     val draft = state.draft
+    BackHandler(enabled = draft != null, onBack = model::closeEditor)
     val title = when {
         draft == null -> R.string.assessment_bank
         state.editing == null -> R.string.assessment_add_question
@@ -37,10 +41,14 @@ internal fun QuestionBankScreen(
                 QuestionBankError.LOAD -> R.string.assessment_bank_load_error
                 QuestionBankError.SAVE -> R.string.assessment_bank_save_error
                 QuestionBankError.INVALID -> R.string.assessment_bank_invalid
+                QuestionBankError.VERSION_CONFLICT -> R.string.assessment_bank_version_conflict
             }
             Text(stringResource(message), color = MaterialTheme.colorScheme.error)
             if (error == QuestionBankError.LOAD) {
                 TextButton(onClick = model::load) { Text(stringResource(R.string.assessment_retry)) }
+            }
+            if (error == QuestionBankError.VERSION_CONFLICT) {
+                TextButton(onClick = model::closeEditor) { Text(stringResource(R.string.assessment_bank_reload)) }
             }
         }
         if (state.busy) CircularProgressIndicator()
@@ -83,7 +91,10 @@ internal fun QuestionBankScreen(
                     enabled = !state.busy, onClick = { model.change { it.copy(correctOption = index) } },
                 ) { Text(stringResource(label, index + 1)) }
             }
-            Button(enabled = !state.busy, onClick = model::save) { Text(stringResource(R.string.assessment_save)) }
+            Button(
+                enabled = !state.busy && state.error != QuestionBankError.VERSION_CONFLICT,
+                onClick = model::save,
+            ) { Text(stringResource(R.string.assessment_save)) }
         }
     }
 }
