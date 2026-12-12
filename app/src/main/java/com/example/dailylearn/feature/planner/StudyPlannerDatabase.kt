@@ -33,6 +33,8 @@ internal data class StudyTask(
     @ColumnInfo(defaultValue = "1") val priority: Int = 1,
     @ColumnInfo(defaultValue = "30") val durationMinutes: Int = 30,
     val deadlineUtcMillis: Long? = null,
+    @ColumnInfo(defaultValue = "0") val reminderEnabled: Boolean = false,
+    val remindedDateUtcMillis: Long? = null,
 )
 
 @Dao
@@ -46,6 +48,9 @@ internal abstract class StudyTaskDao {
     )
     abstract fun observeTasks(userId: String, workspaceId: String): Flow<List<StudyTask>>
 
+    @Query("SELECT * FROM study_tasks WHERE reminderEnabled = 1 AND completed = 0")
+    abstract suspend fun pendingReminders(): List<StudyTask>
+
     @Insert
     abstract suspend fun insert(task: StudyTask): Long
 
@@ -58,6 +63,22 @@ internal abstract class StudyTaskDao {
 
     @Query("SELECT * FROM study_tasks WHERE id = :taskId AND userId = :userId AND workspaceId = :workspaceId")
     protected abstract suspend fun findTask(taskId: Long, userId: String, workspaceId: String): StudyTask?
+
+    @Query("SELECT * FROM study_tasks WHERE id = :taskId AND userId = :userId AND workspaceId = :workspaceId")
+    abstract suspend fun getTask(taskId: Long, userId: String, workspaceId: String): StudyTask?
+
+    @Query("""
+        UPDATE study_tasks SET reminderEnabled = :enabled
+        WHERE id = :taskId AND userId = :userId AND workspaceId = :workspaceId AND completed = 0
+    """)
+    abstract suspend fun setReminder(taskId: Long, userId: String, workspaceId: String, enabled: Boolean): Int
+
+    @Query("""
+        UPDATE study_tasks SET remindedDateUtcMillis = :date
+        WHERE id = :taskId AND userId = :userId AND workspaceId = :workspaceId
+        AND scheduledDateUtcMillis = :date AND reminderEnabled = 1 AND completed = 0
+    """)
+    abstract suspend fun markReminded(taskId: Long, userId: String, workspaceId: String, date: Long): Int
 
     @Query(
         """
@@ -113,7 +134,7 @@ internal data class PlannerCompletionEvent(
     val topic: String,
 )
 
-@Database(entities = [StudyTask::class, PlannerCompletionEvent::class], version = 3)
+@Database(entities = [StudyTask::class, PlannerCompletionEvent::class], version = 4)
 internal abstract class StudyPlannerDatabase : RoomDatabase() {
     abstract fun tasks(): StudyTaskDao
 
@@ -138,12 +159,18 @@ internal abstract class StudyPlannerDatabase : RoomDatabase() {
                 db.execSQL("ALTER TABLE study_tasks ADD COLUMN deadlineUtcMillis INTEGER")
             }
         }
+        val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE study_tasks ADD COLUMN reminderEnabled INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE study_tasks ADD COLUMN remindedDateUtcMillis INTEGER")
+            }
+        }
         @Volatile private var instance: StudyPlannerDatabase? = null
 
         fun get(context: Context): StudyPlannerDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, StudyPlannerDatabase::class.java, "study-planner.db"
-            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { instance = it }
         }
     }
 }

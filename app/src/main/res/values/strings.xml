@@ -64,6 +64,12 @@
     <string name="planner_next">Next</string>
     <string name="planner_week_range">%1$s – %2$s</string>
     <string name="planner_period_empty">No tasks in this period.</string>
+    <string name="reminder_enable">Remind me at 9 AM</string>
+    <string name="reminder_disable">Turn off reminder</string>
+    <string name="reminder_permission_denied">Allow notifications in Android settings to receive reminders.</string>
+    <string name="reminder_channel">Study reminders</string>
+    <string name="reminder_notification_title">Study reminder</string>
+    <string name="reminder_notification_body">You have a study task scheduled for today.</string>
     <string name="feature_flashcard">Flashcard review</string>
     <string name="feature_assessment">AI problem solving</string>
     <string name="feature_assistant">Study assistant</string>

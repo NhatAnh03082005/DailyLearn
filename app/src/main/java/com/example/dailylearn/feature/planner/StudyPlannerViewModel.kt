@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.planner
 
+import android.content.Context
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.dailylearn.core.model.StudySession
@@ -31,12 +32,24 @@ internal data class StudyPlannerState(
 internal class StudyPlannerViewModel(
     private val dao: StudyTaskDao,
     private val session: StudySession,
+    context: Context,
 ) : ViewModel() {
+    private val appContext = context.applicationContext
     private val mutableState = MutableStateFlow(StudyPlannerState())
     val state = mutableState.asStateFlow()
     private var observation: Job? = null
 
     init {
+        PlannerReminders.initialize(appContext)
+        viewModelScope.launch {
+            try {
+                PlannerReminders.reconcile(appContext)
+            } catch (canceled: CancellationException) {
+                throw canceled
+            } catch (_: Exception) {
+                mutableState.update { it.copy(saveFailed = true) }
+            }
+        }
         load()
     }
 
@@ -99,10 +112,23 @@ internal class StudyPlannerViewModel(
 
     fun completeTask(taskId: Long) = write {
         check(dao.markComplete(taskId, session.userId, session.workspaceId) == 1)
+        dao.getTask(taskId, session.userId, session.workspaceId)?.let {
+            PlannerReminders.schedule(appContext, it, replace = true, dismissNotification = true)
+        }
     }
 
     fun rescheduleTask(taskId: Long, dateUtcMillis: Long) = write {
         check(dao.reschedule(taskId, session.userId, session.workspaceId, dateUtcMillis) == 1)
+        dao.getTask(taskId, session.userId, session.workspaceId)?.let {
+            PlannerReminders.schedule(appContext, it, replace = true, dismissNotification = true)
+        }
+    }
+
+    fun setReminder(taskId: Long, enabled: Boolean) = write {
+        check(dao.setReminder(taskId, session.userId, session.workspaceId, enabled) == 1)
+        dao.getTask(taskId, session.userId, session.workspaceId)?.let {
+            PlannerReminders.schedule(appContext, it, replace = true, dismissNotification = true)
+        }
     }
 
     private fun write(action: suspend () -> Unit) {

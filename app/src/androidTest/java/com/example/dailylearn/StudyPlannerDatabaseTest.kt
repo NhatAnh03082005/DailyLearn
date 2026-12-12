@@ -83,7 +83,11 @@ class StudyPlannerDatabaseTest {
                 database.version = 1
             }
             val database = Room.databaseBuilder(context, StudyPlannerDatabase::class.java, name)
-                .addMigrations(StudyPlannerDatabase.MIGRATION_1_2, StudyPlannerDatabase.MIGRATION_2_3).build()
+                .addMigrations(
+                    StudyPlannerDatabase.MIGRATION_1_2,
+                    StudyPlannerDatabase.MIGRATION_2_3,
+                    StudyPlannerDatabase.MIGRATION_3_4,
+                ).build()
             try {
                 val dao = database.tasks()
                 val task = dao.observeTasks("student", "math").first().single()
@@ -91,6 +95,7 @@ class StudyPlannerDatabaseTest {
                 assertEquals(1, task.priority)
                 assertEquals(30, task.durationMinutes)
                 assertEquals(null, task.deadlineUtcMillis)
+                assertFalse(task.reminderEnabled)
                 val dated = dao.insert(StudyTask(
                     "student", "math", "Deadline task", 100, priority = 2,
                     durationMinutes = 45, deadlineUtcMillis = 200,

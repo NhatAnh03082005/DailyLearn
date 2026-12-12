@@ -1,5 +1,10 @@
 package com.example.dailylearn.feature.planner
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -28,6 +33,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.res.stringResource
@@ -47,6 +54,18 @@ import java.util.TimeZone
 internal fun StudyPlannerScreen(model: StudyPlannerViewModel, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val focus = LocalFocusManager.current
+    val context = LocalContext.current
+    var permissionTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var permissionDenied by rememberSaveable { mutableStateOf(false) }
+    val permissionRequest = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            permissionTaskId?.let { model.setReminder(it, true) }
+            permissionDenied = false
+        } else {
+            permissionDenied = true
+        }
+        permissionTaskId = null
+    }
     val locale = LocalConfiguration.current.locales[0]
     val dateFormat = remember(locale) {
         DateFormat.getDateInstance(DateFormat.MEDIUM, locale).apply {
@@ -152,6 +171,9 @@ internal fun StudyPlannerScreen(model: StudyPlannerViewModel, onBack: () -> Unit
         if (state.saveFailed) {
             Text(stringResource(R.string.planner_save_failed), color = MaterialTheme.colorScheme.error)
         }
+        if (permissionDenied) {
+            Text(stringResource(R.string.reminder_permission_denied), color = MaterialTheme.colorScheme.error)
+        }
         Text(stringResource(R.string.planner_view), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
@@ -202,6 +224,19 @@ internal fun StudyPlannerScreen(model: StudyPlannerViewModel, onBack: () -> Unit
                     rescheduleTaskId = task.id
                     pickerTarget = "reschedule"
                     showDatePicker = true
+                },
+                onReminder = {
+                    if (task.reminderEnabled) {
+                        model.setReminder(task.id, false)
+                    } else if (Build.VERSION.SDK_INT >= 33 &&
+                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        permissionTaskId = task.id
+                        permissionRequest.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    } else {
+                        permissionDenied = false
+                        model.setReminder(task.id, true)
+                    }
                 },
             )
         }
@@ -268,6 +303,7 @@ private fun StudyTaskCard(
     enabled: Boolean,
     onComplete: () -> Unit,
     onReschedule: () -> Unit,
+    onReminder: () -> Unit,
 ) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(
@@ -298,6 +334,12 @@ private fun StudyTaskCard(
                     onClick = onReschedule,
                     modifier = Modifier.semantics { contentDescription = reschedule },
                 ) { Text(stringResource(R.string.planner_reschedule)) }
+                TextButton(
+                    enabled = enabled && (task.reminderEnabled || task.scheduledDateUtcMillis >= PlannerCalendar.today()),
+                    onClick = onReminder,
+                ) {
+                    Text(stringResource(if (task.reminderEnabled) R.string.reminder_disable else R.string.reminder_enable))
+                }
             }
         }
     }

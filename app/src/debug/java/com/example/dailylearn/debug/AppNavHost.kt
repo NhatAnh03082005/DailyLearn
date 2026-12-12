@@ -136,7 +136,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         composable("study-planner") {
             val context = LocalContext.current
             val model = viewModel {
-                StudyPlannerViewModel(StudyPlannerDatabase.get(context).tasks(), fixture.session)
+                StudyPlannerViewModel(StudyPlannerDatabase.get(context).tasks(), fixture.session, context)
             }
             StudyPlannerScreen(model, back)
         }

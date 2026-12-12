@@ -37,6 +37,8 @@ Cả nhóm dùng [Kiến trúc và quy ước phát triển DailyLearn](docs/Kie
 
 Trong bản debug, mở **Tìm kiếm tri thức → Kế hoạch học tập**. Nhập tên việc học, chọn ngày và nhấn **Thêm việc học**. Nhấn **Đánh dấu hoàn thành**, đóng ứng dụng rồi mở lại màn hình để kiểm tra ngày và trạng thái. Room lưu việc học trên thiết bị theo người dùng và không gian học tập của phiên hiện tại.
 
+Với việc học chưa hoàn thành, chọn **Nhắc tôi lúc 9 giờ** để nhận thông báo vào ngày học theo múi giờ của thiết bị. Trên Android 13 trở lên, cho phép thông báo khi ứng dụng yêu cầu. Dời lịch sẽ cập nhật lời nhắc, hoàn thành hoặc tắt nhắc sẽ hủy lời nhắc. WorkManager chạy tác vụ nền theo điều kiện hệ thống, vì vậy thông báo có thể đến sau 9 giờ. Lời nhắc chứa nội dung chung và mở DailyLearn.
+
 Chạy ca kiểm thử F09 trên thiết bị hoặc máy ảo.
 
 ```powershell
