@@ -15,7 +15,9 @@ backend. Biến của tiến trình được ưu tiên hơn file. Git bỏ qua f
 
 Điền các khóa của **dự án Gemini Developer API chưa bật billing** vào
 `GEMINI_API_KEYS`, phân tách bằng dấu phẩy. Gateway bỏ khoảng trắng và
-mục rỗng, báo lỗi nếu khóa trùng hoặc sai định dạng.
+mục rỗng, báo lỗi nếu khóa trùng hoặc sai định dạng. Định dạng Gemini Auth
+key có tiền tố `AQ.` được chấp nhận với cùng biến này.
+[Tài liệu khóa Gemini](https://aistudio.google.com/docs/api-key).
 
 ```powershell
 python -m backend.gemini_cli smoke --confirm-free-project
@@ -23,8 +25,11 @@ python -m backend.gemini_cli smoke --confirm-free-project
 
 Tham số trên xác nhận dự án của những khóa đã điền. API key không đủ để
 gateway kiểm tra billing. Smoke thử năm câu tổng hợp về số học, đại số,
-logic, tiếng Việt và JSON có schema. Mỗi câu có tối đa hai lượt upstream,
-tổng tối đa mười. Kết quả in đúng/sai, model, độ trễ, token và ID đối chiếu.
+logic, tiếng Việt và JSON có schema rồi thăm dò các model chưa trả lời.
+Ngân sách smoke tối đa tám lượt upstream, giữ hai lượt cho phép thử F20
+qua HTTP. Kết quả in đúng/sai, giải thích của fixture, model, độ trễ, token
+và ID đối chiếu. Khi cửa sổ RPM/TPM nội bộ chưa mở, CLI chờ một lần. HTTP 429
+của provider kết thúc lượt kiểm tra.
 Khi thiếu khóa, lệnh thoát mã 2 trước khi gửi mạng. Dùng dữ liệu tổng hợp
 cho smoke và tuân thủ chính sách dữ liệu Free Tier cho workload thực tế.
 [Billing](https://aistudio.google.com/docs/billing) ·
@@ -148,7 +153,42 @@ trả về nguyên chuỗi hoặc bị tách qua nhiều chunk.
 python -m unittest backend.test_solve backend.test_gemini_gateway -v
 ```
 
-Các test lỗi dùng transport giả lập. `backend.smoke_firebase_solve` kiểm
-tra Auth và metadata trên Firebase emulator, với Gemini live bị khóa.
-Smoke Gemini thật và nghiệm thu APK tích hợp chờ khóa và host được phép.
-Log, SHA và kết quả nằm trong `state/evidence/GEMINI-*` của kit Công.
+Các test lỗi dùng transport giả lập. `backend.smoke_firebase_solve` mặc
+định kiểm tra Auth và metadata với Gemini live bị khóa. Có chế độ thử
+HTTP với Gemini thật và ngân sách riêng khi có xác nhận dự án. Log, SHA
+và kết quả nằm trong `state/evidence/GEMINI-*` của kit Công.
+
+### Lượt nghiệm thu thực ngày 12/12/2026
+
+Config chỉ dùng `GEMINI_API_KEYS` đã nạp được 7 Gemini Auth key. Sau khi chủ
+dự án xác nhận chưa bật billing, tổng số lượt upstream là **10/10**. Năm
+bài chính lần lượt đạt 102, 5, 2, 36 và 4. Các giải thích khớp phép tính hoặc
+định nghĩa cần thử. Hai probe tam giác trả 3 với giải thích phù hợp.
+
+| Model | Bằng chứng thực | Độ trễ từng lượt thành công |
+| --- | --- | --- |
+| `gemini-4-hydrogen` | Năm bài đúng schema và một HTTP F20 đúng. Một lượt trước đó gặp lỗi tạm thời. | 3,719–26,750 giây |
+| `gemini-3.8-flash` | Probe JSON đúng | 25,890 giây |
+| `gemini-3.6-flash` | Probe JSON đúng | 7,313 giây |
+| `gemini-3.5-flash-lite` | Lỗi tạm thời trong 1,687 giây, chưa xác minh được trả lời thành công | — |
+
+Fixture F20 gọi `POST /v1/solve` thật trên loopback. Firebase emulator xác
+thực danh tính, Firestore cung cấp quyền và phiên bản, index và quota dùng
+fixture được cấp quyền. Yêu cầu thiếu token/lệch UID bị chặn trước khi gọi
+model. Yêu cầu hợp lệ trả `200`, đạo hàm `2x`, ba bước và citation đúng
+phiên bản 2, trang 2. Lượt này mất 5,031 giây upstream với 429 input,
+160 output và 523 thinking token.
+
+Lượt đầu dừng ở giới hạn local sau một lỗi tạm thời. Sau khi cửa sổ
+thông qua, đã kiểm thử F20 với một lượt rồi dùng hai receipt hoàn chỉnh
+để chạy tiếp trong phần ngân sách còn lại:
+
+```powershell
+python -m backend.gemini_cli smoke --confirm-free-project --resume-from "$smokeLog" "$f20Log"
+```
+
+Chỉ dùng lệnh tiếp tục một lần cho một cặp receipt. Lệnh từ chối receipt
+thiếu số lượt hoặc đã gặp quota, auth hay safety từ upstream. Streaming,
+ảnh, retry, fallback và breaker có bằng chứng giả lập, không được tính
+vào nghiệm thu provider thật của đợt 10 lượt. Host nhóm, retrieval thật,
+quota DailyLearn và F23 vẫn là điều kiện nghiệm thu tích hợp.

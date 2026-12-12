@@ -165,3 +165,16 @@ Lệnh, exit code, hai báo cáo locale và checksum APK nằm trong
 model thật, chỉ mục phân quyền với PDF và lượt ghi F23 cần bằng chứng mới.
 Review manifest, navigation, schema dữ liệu và chính sách quota với chủ
 tương ứng trước khi ghép.
+
+### Cập nhật nghiệm thu Gemini ngày 12/12/2026
+
+Trong 10 lượt upstream, ba model đã trả lời đúng với JSON hợp lệ.
+`gemini-3.5-flash-lite` gặp lỗi tạm thời và chưa có kết quả xác minh.
+Fixture HTTP F20 với Firebase emulator trả `200`, đúng `2x` và đúng
+trích dẫn phiên bản 2, trang 2. Truy cập thiếu token và sai UID trả
+`401` và `403` trước khi gọi model. Xem phép thử, độ trễ và token
+trong [bàn giao Gemini](../backend/gemini-gateway.md).
+
+F20 đã có bằng chứng thực tại ranh giới HTTP với fixture được cấp quyền.
+APK nhóm vẫn chờ host chung, chỉ mục PDF có quyền theo UID, quota người
+dùng và F23 thật. Kết quả Android ở đợt này là hồi quy trên APK debug.
