@@ -66,5 +66,6 @@ Các endpoint sau chỉ dùng cho workspace mẫu trên backend loopback. PDF c�
 
 - Hạn mức mẫu chứa `workspaceId`, `aiRequestsRemaining` và `storageBytesUsed`. Khi nối thật, backend kiểm tra và ghi nhận tiêu thụ. Trạng thái hạn mức do app hiển thị theo kết quả backend.
 - Sự kiện học dùng `eventId`, `workspaceId`, `featureId`, `occurredAt` theo ISO 8601 và `topic`. Giữ nguyên `eventId` khi gửi lại để thống kê loại trùng.
+- F09 lưu sự kiện hoàn thành trong Room cùng giao dịch cập nhật việc học. Sự kiện có `featureId: F09`, `topic` là tên việc học, và `eventId` giữ nguyên khi đọc lại. Bản ghi gắn thêm `userId` và `taskId` để giới hạn phiên và liên kết việc học. Kết nối đồng bộ sự kiện với F23 sẽ dùng hợp đồng dùng chung khi được triển khai.
 - Phiên thiết bị dùng `deviceId`, `deviceName` và `status`. Phần hạn mức/phiên mẫu dành cho Việt phát triển và kiểm thử độc lập.
 - Các adapter debug mô phỏng phản hồi để cả nhóm bắt đầu từ cùng hợp đồng. Chủ từng tính năng triển khai luồng của mình. Leader đối chiếu hợp đồng khi ghép dịch vụ thật.

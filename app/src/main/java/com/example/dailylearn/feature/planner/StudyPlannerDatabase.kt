@@ -10,6 +10,14 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
+import java.util.UUID
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "study_tasks", indices = [Index(value = ["userId", "workspaceId"])])
@@ -24,7 +32,7 @@ internal data class StudyTask(
 )
 
 @Dao
-internal interface StudyTaskDao {
+internal abstract class StudyTaskDao {
     @Query(
         """
         SELECT * FROM study_tasks
@@ -32,31 +40,92 @@ internal interface StudyTaskDao {
         ORDER BY completed, scheduledDateUtcMillis, id DESC
         """
     )
-    fun observeTasks(userId: String, workspaceId: String): Flow<List<StudyTask>>
+    abstract fun observeTasks(userId: String, workspaceId: String): Flow<List<StudyTask>>
 
     @Insert
-    suspend fun insert(task: StudyTask): Long
+    abstract suspend fun insert(task: StudyTask): Long
+
+    @Query("SELECT * FROM study_tasks WHERE id = :taskId AND userId = :userId AND workspaceId = :workspaceId")
+    protected abstract suspend fun findTask(taskId: Long, userId: String, workspaceId: String): StudyTask?
 
     @Query(
         """
         UPDATE study_tasks SET completed = 1
-        WHERE id = :taskId AND userId = :userId AND workspaceId = :workspaceId
+        WHERE id = :taskId AND userId = :userId AND workspaceId = :workspaceId AND completed = 0
         """
     )
-    suspend fun markComplete(taskId: Long, userId: String, workspaceId: String): Int
+    protected abstract suspend fun setCompleted(taskId: Long, userId: String, workspaceId: String): Int
+
+    @Insert
+    protected abstract suspend fun insertEvent(event: PlannerCompletionEvent)
+
+    @Query("""
+        SELECT * FROM planner_completion_events
+        WHERE userId = :userId AND workspaceId = :workspaceId
+        ORDER BY occurredAt, eventId
+    """)
+    abstract fun observeEvents(userId: String, workspaceId: String): Flow<List<PlannerCompletionEvent>>
+
+    @Transaction
+    open suspend fun markComplete(taskId: Long, userId: String, workspaceId: String): Int {
+        val task = findTask(taskId, userId, workspaceId) ?: return 0
+        if (setCompleted(taskId, userId, workspaceId) == 0) return 0
+        val timestamp = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).apply {
+            timeZone = TimeZone.getTimeZone("UTC")
+        }.format(Date())
+        insertEvent(
+            PlannerCompletionEvent(
+                eventId = UUID.randomUUID().toString(),
+                userId = userId,
+                workspaceId = workspaceId,
+                taskId = task.id,
+                featureId = "F09",
+                occurredAt = timestamp,
+                topic = task.title,
+            )
+        )
+        return 1
+    }
 }
 
-@Database(entities = [StudyTask::class], version = 1)
+@Entity(
+    tableName = "planner_completion_events",
+    indices = [Index(value = ["userId", "workspaceId"]), Index(value = ["taskId"], unique = true)],
+)
+internal data class PlannerCompletionEvent(
+    @PrimaryKey val eventId: String,
+    val userId: String,
+    val workspaceId: String,
+    val taskId: Long,
+    val featureId: String,
+    val occurredAt: String,
+    val topic: String,
+)
+
+@Database(entities = [StudyTask::class, PlannerCompletionEvent::class], version = 2)
 internal abstract class StudyPlannerDatabase : RoomDatabase() {
     abstract fun tasks(): StudyTaskDao
 
     companion object {
+        val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("""
+                    CREATE TABLE IF NOT EXISTS planner_completion_events (
+                        eventId TEXT NOT NULL, userId TEXT NOT NULL, workspaceId TEXT NOT NULL,
+                        taskId INTEGER NOT NULL, featureId TEXT NOT NULL, occurredAt TEXT NOT NULL,
+                        topic TEXT NOT NULL, PRIMARY KEY(eventId)
+                    )
+                """.trimIndent())
+                db.execSQL("CREATE INDEX IF NOT EXISTS index_planner_completion_events_userId_workspaceId ON planner_completion_events (userId, workspaceId)")
+                db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_planner_completion_events_taskId ON planner_completion_events (taskId)")
+            }
+        }
         @Volatile private var instance: StudyPlannerDatabase? = null
 
         fun get(context: Context): StudyPlannerDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, StudyPlannerDatabase::class.java, "study-planner.db"
-            ).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
         }
     }
 }
