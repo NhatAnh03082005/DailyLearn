@@ -1,0 +1,32 @@
+README.md
+  s_100ab7bfcb075a::t_0f6786abe6149f 87
+app/src/main/res/values/strings.xml
+  s_100ab7bfcb075a::t_a93e133c33e094 146-152
+app/src/main/java/com/example/dailylearn/feature/knowledge/KnowledgeCollectionScreen.kt
+  s_100ab7bfcb075a::t_a93e133c33e094 5,11,18-20,39-49,60-84,124-126,139,148-159
+app/src/main/res/values-vi/strings.xml
+  s_100ab7bfcb075a::t_a93e133c33e094 145-151
+app/src/androidTest/java/com/example/dailylearn/KnowledgeCollectionFlowTest.kt
+  s_100ab7bfcb075a::t_0f6786abe6149f 88-109
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "e519c20a83efef94ce4fb87a575084b9eb86a948",
+  "prompts": {},
+  "sessions": {
+    "s_100ab7bfcb075a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a269d9-c62b-7293-902a-f4472c79db34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Nguyen Hung Thinh <hungthinh.nguyen@ant-intl.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0f6786abe6149f": 2,
+    "t_6f12df0f5b9a46": 2,
+    "t_a93e133c33e094": 2
+  }
+}
