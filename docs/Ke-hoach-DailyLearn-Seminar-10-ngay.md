@@ -15,15 +15,15 @@ Ngày 1 là ngày bắt đầu theo lịch nhóm. Các số ngày trong tài li�
 
 ## 1. Mục tiêu seminar
 
-Giảng viên có thể hình dung cách một tài liệu cá nhân trở thành học liệu. Luồng demo chính dự kiến là **mở thư viện → tải hoặc chọn PDF mẫu → tìm một đoạn đã lập chỉ mục → mở đúng trang nguồn → ôn flashcard từ tài liệu → xem AI giải một câu hỏi**. Phần chat theo tài liệu có thể minh họa bằng một lượt hỏi đáp nếu bản tích hợp đã ổn định.
+Giảng viên có thể hình dung cách một tài liệu cá nhân trở thành học liệu. Luồng demo chính dự kiến là **đăng nhập → mở thư viện → tải hoặc chọn PDF mẫu → tìm một đoạn đã lập chỉ mục → mở đúng trang nguồn → ôn flashcard từ tài liệu → xem AI giải một câu hỏi**. Phần chat theo tài liệu có thể minh họa bằng một lượt hỏi đáp nếu bản tích hợp đã ổn định.
 
-Dùng chung một không gian học thử và một PDF 2–3 trang có văn bản chọn được, chẳng hạn tài liệu Toán về đạo hàm. Chuẩn bị một truy vấn tìm nguồn, một bộ thẻ ngắn và một bài giải có kết quả đối chiếu. Mỗi người có một đầu ra nhỏ có thể kiểm thử riêng. Phiên bản đầu có thể dùng tài khoản demo đã thiết lập và tài liệu đã lập chỉ mục. Khi trình bày, ghi rõ bước nào chạy trực tiếp và bước nào đã chuẩn bị trước.
+Dùng một tài khoản demo đã tạo trên Firebase Auth, một không gian học thử của tài khoản đó và một PDF 2–3 trang có văn bản chọn được, chẳng hạn tài liệu Toán về đạo hàm. Chuẩn bị một truy vấn tìm nguồn, một bộ thẻ ngắn và một bài giải có kết quả đối chiếu. Mỗi người có một đầu ra nhỏ có thể kiểm thử riêng với dữ liệu mẫu. Khi trình bày, đăng nhập bằng tài khoản demo để vào luồng chính. Có thể dùng PDF đã lập chỉ mục nếu cần và ghi rõ bước nào đã chuẩn bị trước.
 
 ## 2. Phân công song song cho seminar · Hạn cuối Ngày 8
 
 | Thành viên | Phần làm cho seminar | Bằng chứng cần có | Để sau seminar |
 | --- | --- | --- | --- |
-| **Phạm Bảo Huy · F01–F05** | Làm thư viện tối thiểu của **F04** với một không gian demo. Chọn PDF từ thiết bị, lưu metadata và hiển thị trạng thái tải. Chuẩn bị điểm mở tài liệu hoặc trang nguồn. | Tệp đã tải xuất hiện trong thư viện với trạng thái đúng. Thịnh có thể nhận đúng mã tài liệu, phiên bản và đường dẫn. Dữ liệu PDF mẫu giúp Huy thử riêng khi dịch vụ lập chỉ mục đang làm. | Hoàn thiện đăng ký, xác minh và khôi phục F01, quản lý nhiều không gian F03, trình đọc ngoại tuyến F02 và OCR nhiều trang F05. |
+| **Phạm Bảo Huy · F01–F05** | Làm **F01 tối thiểu** bằng Firebase Auth email/mật khẩu. Hỗ trợ đăng ký, đăng nhập, đăng xuất và mở thư viện sau khi xác thực. Dùng một không gian học mặc định cho mỗi tài khoản. Làm **F04 tối thiểu** để chọn PDF, tải tệp, lưu metadata và hiển thị trạng thái tải. | Tạo tài khoản mới, đăng xuất rồi đăng nhập lại. Tải PDF và thấy tệp trong thư viện của đúng tài khoản. Thử mật khẩu sai và kiểm tra thư viện của hai tài khoản tách biệt. Thịnh nhận được mã tài liệu, phiên bản và đường dẫn để lập chỉ mục. | Bổ sung xác minh email, khôi phục mật khẩu và các tình huống phiên nâng cao của F01. Hoàn thiện thư viện F04, nhiều không gian F03, trình đọc ngoại tuyến F02 và OCR nhiều trang F05. |
 | **Nguyễn Hưng Thịnh · F06–F10** | Làm một luồng **F06/F08** cho PDF có lớp văn bản. Lập chỉ mục, tìm được đoạn liên quan và trả mã tài liệu cùng số trang để app mở nguồn. | Truy vấn mẫu trả đúng đoạn và số trang. Thử API với PDF và metadata do leader cấp trước khi nối upload của Huy. | Hoàn thiện cập nhật và gỡ chỉ mục, lịch sử và kho ghi chú, tóm tắt F07, lịch học F09 và cây kiến thức F10. |
 | **Lê Hoàng Nhật Anh · F11–F15** | Làm phiên ôn ngắn thuộc **F12/F13**. Mở bộ 3–5 thẻ mẫu, lật thẻ, chọn mức nhớ và lưu lần ôn tiếp theo. Hiển thị liên kết với tài liệu mẫu. | Sau khi đóng và mở lại app, kết quả ôn còn lưu. Bộ thẻ mẫu được ghi rõ nguồn chuẩn bị. | Nối sinh thẻ AI F11, mở rộng biên tập bộ thẻ, luyện nói F14, xuất học liệu F15 và hoàn thiện các trạng thái. |
 | **Lê Thành Công · F16–F20** | Ưu tiên **F20**, giải một đề nhập bằng chữ và hiển thị lời giải từng bước. Gọi mô hình qua backend. Dùng ngữ cảnh giả lập để phát triển, sau đó thử nguồn thật của F06/F08. | Một lời giải từ yêu cầu backend thật, có kết quả đã đối chiếu và trích dẫn nếu dùng tài liệu. Giữ một lần chạy thành công làm bằng chứng nếu kết nối tại seminar gặp lỗi. | Mở rộng F20 sang ảnh/OCR, sinh đề F16, ngân hàng F17, làm bài/chấm điểm F18 và luyện câu sai F19. |
@@ -31,13 +31,15 @@ Dùng chung một không gian học thử và một PDF 2–3 trang có văn b�
 
 Công phụ trách kết nối mô hình dùng chung trong phần AI giải bài. Mỗi chủ chức năng chịu trách nhiệm về prompt, xử lý kết quả và kiểm thử luồng của mình khi tích hợp các tính năng AI khác. Leader điều phối ghép bản chung và rà khối lượng ngày 4 để có thể chuyển các phần việc như giao diện, dữ liệu thử hoặc kiểm thử khi một người bị quá tải.
 
+Huy có thể kiểm thử F01/F04 với Firebase Emulator Suite và PDF mẫu khi Thịnh đang làm chỉ mục. Khi ghép thật, tệp và metadata thuộc UID của người dùng Firebase. Phiên giả lập trong bản debug vẫn dùng được để các thành viên khác phát triển độc lập.
+
 ## 3. Lịch 10 ngày
 
 | Ngày | Việc cần làm | Mốc kiểm tra |
 | --- | --- | --- |
 | **1** | Leader bàn giao repo build được, Navigation với 5 điểm vào, hợp đồng phiên/metadata/trích dẫn/API AI, PDF/JSON mẫu và cấu hình debug. Chốt câu hỏi, thiết bị và kịch bản seminar. | Một thành viên clone sạch, build APK và mở đủ 5 điểm vào bằng dữ liệu mẫu. Sau đó cả nhóm tách nhánh cùng lúc. |
-| **2–4** | Mỗi người triển khai và tự thử đầu ra trong bảng phân công. Ngày 4, rà những phần đã chạy được và những phần đang chờ tích hợp. | Có bằng chứng từ từng nhánh. Thịnh thử truy xuất với PDF mẫu, Công thử giải với ngữ cảnh mẫu, Việt kiểm tra giao diện chat bằng phản hồi mẫu. |
-| **5–6** | Ghép thư viện với lập chỉ mục và mở nguồn. Đưa bản ôn thẻ vào app. Nối một lần giải bài từ backend thật với tài liệu mẫu. | Có APK tích hợp đầu tiên. Chạy trọn đường đi tài liệu → đoạn nguồn. Lưu được một kết quả ôn và kiểm tra một lời giải. |
+| **2–4** | Mỗi người triển khai và tự thử đầu ra trong bảng phân công. Huy thử đăng ký, đăng nhập và tải PDF với Firebase. Ngày 4, rà những phần đã chạy được và những phần đang chờ tích hợp. | Có bằng chứng từ từng nhánh. Huy kiểm tra tài khoản vào đúng thư viện, Thịnh thử truy xuất với PDF mẫu, Công thử giải với ngữ cảnh mẫu và Việt kiểm tra chat bằng phản hồi mẫu. |
+| **5–6** | Ghép phiên đăng nhập với thư viện, lập chỉ mục và mở nguồn. Đưa bản ôn thẻ vào app. Nối một lần giải bài từ backend thật với tài liệu mẫu. | Có APK tích hợp đầu tiên. Chạy trọn đường đi đăng nhập → tải PDF → mở đoạn nguồn. Lưu được một kết quả ôn và kiểm tra một lời giải. |
 | **7** | Thử đi hết kịch bản trên thiết bị trình bày. Quyết định phần chat có vào demo trực tiếp. Chuyển phần chưa ổn định sang mục tiến độ. | Mỗi phần có trạng thái đã chạy tích hợp, đã chạy riêng hoặc dự kiến. Mỗi trạng thái có ảnh, clip hoặc kết quả kiểm thử nếu phù hợp. |
 | **8** | Chốt APK demo và dữ liệu CSDL mẫu. Chuẩn bị slide tiến độ, ảnh sơ đồ app và video ngắn ghi lại lần chạy thật. | Cài lại APK trên thiết bị demo. Kiểm tra tài khoản, tài liệu, mạng và đường dẫn trích dẫn. |
 | **9** | Tổng duyệt, bấm giờ và sửa lỗi chặn trình bày. Kiểm tra phương án dùng PDF đã lập chỉ mục và video dự phòng khi mạng lỗi. | Người trình bày chạy hết một lượt từ màn hình mở app đến báo cáo tiến độ. |
@@ -46,7 +48,7 @@ Công phụ trách kết nối mô hình dùng chung trong phần AI giải bài
 ## 4. Cách trình bày tiến độ
 
 - **Mở đầu:** Giới thiệu nhu cầu học từ tài liệu cá nhân và chỉ ra 5 nhóm chức năng trên sơ đồ app.
-- **Demo:** Dùng cùng một PDF để tìm đoạn, mở nguồn, ôn thẻ và xem AI giải bài. Nếu chat đã ghép ổn định, trình diễn một lượt ngắn để minh họa điểm khác giữa hỏi đáp tài liệu và giải bài.
+- **Demo:** Bắt đầu ở màn hình đăng nhập. Dùng tài khoản đã tạo sẵn để vào thư viện, rồi dùng cùng một PDF để tìm đoạn, mở nguồn, ôn thẻ và xem AI giải bài. Có thể trình diễn đăng ký nếu đủ thời lượng. Nếu chat đã ghép ổn định, trình diễn một lượt ngắn để minh họa điểm khác giữa hỏi đáp tài liệu và giải bài.
 - **Báo cáo:** Đánh dấu mỗi mục **Đã chạy trên APK**, **Đã chạy riêng hoặc dùng dữ liệu mẫu**, hoặc **Đang làm / dự kiến**. Các phần còn lại có thể trình bày bằng sơ đồ hoặc mockup ghi nhãn. Một luồng đã demo một phần vẫn được báo cáo theo phần đã kiểm chứng.
 - **Dự phòng:** Giữ APK với PDF đã lập chỉ mục và video của một lần chạy thành công. Dùng video nếu dịch vụ lỗi tại chỗ. Nếu một chức năng chỉ dùng dữ liệu giả lập, ghi rõ trên slide và khi trình bày.
 

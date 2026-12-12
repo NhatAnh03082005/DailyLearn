@@ -23,7 +23,7 @@ Mỗi người tạo nhánh từ cùng bản nền. Trong bảng này, đường
 
 | Người phụ trách | Phạm vi và thư mục | Việc đầu tiên và ca kiểm thử |
 | --- | --- | --- |
-| Phạm Bảo Huy | **F01–F05** · `feature/account` · `feat/f04-library` | Làm tải PDF và metadata F04. Dùng `session`, `document` và PDF mẫu. Xác nhận tệp tải lên xuất hiện trong thư viện và mã tài liệu/trang mở được. |
+| Phạm Bảo Huy | **F01–F05** · `feature/account` · `feat/f04-library` | Làm F01 tối thiểu với đăng ký, đăng nhập và đăng xuất qua Firebase Auth email/mật khẩu. Nối F04 để chọn PDF, tải tệp và lưu metadata vào thư viện của tài khoản đã xác thực. Dùng PDF mẫu để thử độc lập. |
 | Nguyễn Hưng Thịnh | **F06–F10** · `feature/knowledge` · `feat/f06-f08-retrieval` | Nạp thẳng PDF và metadata mẫu để lập chỉ mục. Tìm “quy tắc lũy thừa” và trả trích dẫn trang 2. |
 | Lê Hoàng Nhật Anh | **F11–F15** · `feature/flashcard` · `feat/f12-f13-review` | Dùng ba thẻ trong mẫu cho luồng F12/F13. Tự kiểm tra lật thẻ, cập nhật lịch ôn và mở lại tiến độ sau khi khởi động app. |
 | Lê Thành Công | **F16–F20** · `feature/assessment` · `feat/f20-text-solver` | Làm F20 chữ trước. Dùng phần `solve`, trích dẫn và OCR mẫu để thử backend với đáp án đối chiếu `2x`. |
