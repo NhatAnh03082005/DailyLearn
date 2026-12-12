@@ -48,6 +48,20 @@ Lỗi trả `{"error":{"code":"QUOTA_EXCEEDED","message":"…"}}` với mã HTTP
 
 ## Các luồng dùng chung khác
 
+### Tải PDF trong bản seminar cục bộ
+
+Các endpoint sau chỉ dùng cho workspace mẫu trên backend loopback. PDF có lớp văn bản, tối đa 10 MiB và 100 trang. Mỗi nội dung PDF có một mã ổn định và phiên bản `1`. Tải lại cùng nội dung trả metadata của lần tải đầu. Backend trả thành công sau khi đã tạo chỉ mục và lưu PDF.
+
+| Phương thức | Đầu vào | Kết quả |
+| --- | --- | --- |
+| `POST /v1/documents` | Query `workspaceId`, `fileName`. Body là tệp với `Content-Type: application/pdf`. | Metadata tài liệu với `uploadStatus: UPLOADED` và `indexStatus: READY`. |
+| `GET /v1/documents` | Query `workspaceId`. | Mảng metadata của các PDF đã tải trong workspace mẫu. |
+| `GET /v1/documents/{documentId}/versions/{version}/pdf` | Query `workspaceId`. | Nội dung PDF của đúng mã tài liệu và phiên bản. |
+
+`POST /v1/search` nhận mã PDF mới trong `documentIds`. Các PDF đã tải được lưu trong `backend/.seminar-data/`. Có thể dùng `SEMINAR_DATABASE` để đặt vị trí tệp SQLite.
+
+### Hạn mức, sự kiện học và phiên thiết bị
+
 - Hạn mức mẫu chứa `workspaceId`, `aiRequestsRemaining` và `storageBytesUsed`. Khi nối thật, backend kiểm tra và ghi nhận tiêu thụ. Trạng thái hạn mức do app hiển thị theo kết quả backend.
 - Sự kiện học dùng `eventId`, `workspaceId`, `featureId`, `occurredAt` theo ISO 8601 và `topic`. Giữ nguyên `eventId` khi gửi lại để thống kê loại trùng.
 - Phiên thiết bị dùng `deviceId`, `deviceName` và `status`. Phần hạn mức/phiên mẫu dành cho Việt phát triển và kiểm thử độc lập.

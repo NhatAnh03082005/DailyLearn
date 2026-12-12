@@ -1,15 +1,23 @@
-"""Search the public seminar PDF through the Day 1 search contract."""
+"""Upload and search PDFs within the local seminar workspace."""
 
 import json
 import logging
 import os
 import re
+import sqlite3
 import unicodedata
+from contextlib import closing
 from dataclasses import dataclass
+from hashlib import sha256
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from io import BytesIO
 from pathlib import Path
+from threading import Lock
+from urllib.parse import parse_qs, urlsplit
 
+import numpy as np
 from pypdf import PdfReader
+from pypdf.errors import PyPdfError
 
 from embeddings import MultilingualEncoder
 
@@ -17,6 +25,9 @@ FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "seminar"
 # Tuned on the seminar PDF's exact queries, paraphrases, and unrelated queries.
 MIN_SEMANTIC_SCORE = 0.46
 PAGE_LABEL = re.compile(r"(?:trang|page)\s+\d+\s*/\s*\d+", re.IGNORECASE)
+MAX_PDF_BYTES = 10 * 1024 * 1024
+MAX_PDF_PAGES = 100
+UPLOAD_ID = re.compile(r"upload-[0-9a-f]{64}")
 
 
 def normalize(text: str) -> str:
@@ -31,16 +42,12 @@ class Passage:
     normalized: str
 
 
-class SeminarIndex:
-    def __init__(self, fixture_dir: Path, encoder: MultilingualEncoder):
-        metadata = json.loads((fixture_dir / "day-one.json").read_text(encoding="utf-8"))["document"]
-        self.document_id = metadata["documentId"]
-        self.workspace_id = metadata["workspaceId"]
-        self.version = metadata["documentVersion"]
-
-        pdf = PdfReader(fixture_dir / metadata["fileName"])
-        if len(pdf.pages) != metadata["pageCount"]:
-            raise ValueError("The sample PDF page count does not match the fixture metadata.")
+class IndexedDocument:
+    def __init__(self, metadata: dict, contents: bytes, encoder: MultilingualEncoder):
+        pdf = PdfReader(BytesIO(contents))
+        page_count = len(pdf.pages)
+        if not 0 < page_count <= MAX_PDF_PAGES:
+            raise ValueError("PDF page count is outside the supported range.")
 
         self.passages = []
         for page_number, page in enumerate(pdf.pages, start=1):
@@ -50,19 +57,16 @@ class SeminarIndex:
                 if normalized and not PAGE_LABEL.fullmatch(excerpt):
                     self.passages.append(Passage(page_number, line_number, excerpt, normalized))
         if not self.passages:
-            raise ValueError("The sample PDF has no searchable text.")
+            raise ValueError("PDF has no searchable text.")
 
-        self.encoder = encoder
-        self.embeddings = encoder.encode([passage.excerpt for passage in self.passages])
+        self.metadata = {**metadata, "pageCount": page_count}
+        excerpts = [passage.excerpt for passage in self.passages]
+        self.embeddings = np.concatenate([
+            encoder.encode(excerpts[start:start + 32]) for start in range(0, len(excerpts), 32)
+        ])
 
-    def search(self, query: str) -> list[dict]:
-        normalized_query = normalize(query)
-        if not normalized_query:
-            return []
-
-        (query_vector,) = self.encoder.encode([unicodedata.normalize("NFKC", query).strip()])
+    def rank(self, phrase, query_vector):
         similarities = self.embeddings @ query_vector
-        phrase = f" {normalized_query} "
         best_by_page = {}
         for passage, similarity in zip(self.passages, similarities):
             exact = phrase in f" {passage.normalized} "
@@ -74,17 +78,90 @@ class SeminarIndex:
             if best is None or score > best[0]:
                 best_by_page[passage.page] = (score, passage)
 
-        ranked = sorted(best_by_page.values(), key=lambda result: result[0], reverse=True)
-        return [
-            {
-                "documentId": self.document_id,
-                "documentVersion": self.version,
+        document_id = self.metadata["documentId"]
+        version = self.metadata["documentVersion"]
+        for score, passage in best_by_page.values():
+            yield score, {
+                "documentId": document_id,
+                "documentVersion": version,
                 "pageNumber": passage.page,
-                "chunkId": f"{self.document_id}-v{self.version}-p{passage.page}-l{passage.line}",
+                "chunkId": f"{document_id}-v{version}-p{passage.page}-l{passage.line}",
                 "excerpt": passage.excerpt,
             }
-            for _, passage in ranked[:5]
-        ]
+
+
+class SeminarIndex:
+    def __init__(self, fixture_dir: Path, encoder: MultilingualEncoder, database: Path):
+        self.encoder = encoder
+        self.database = database
+        self.lock = Lock()
+        fixture = json.loads((fixture_dir / "day-one.json").read_text(encoding="utf-8"))["document"]
+        self.workspace_id = fixture["workspaceId"]
+        sample = IndexedDocument(fixture, (fixture_dir / fixture["fileName"]).read_bytes(), encoder)
+        if sample.metadata["pageCount"] != fixture["pageCount"]:
+            raise ValueError("The sample PDF page count does not match the fixture metadata.")
+        self.documents = {fixture["documentId"]: sample}
+
+        database.parent.mkdir(parents=True, exist_ok=True)
+        with closing(self.connect()) as connection:
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, name TEXT NOT NULL, pdf BLOB NOT NULL)"
+            )
+            for document_id, name, contents in connection.execute("SELECT id, name, pdf FROM uploads ORDER BY rowid"):
+                metadata = self.upload_metadata(document_id, name)
+                self.documents[document_id] = IndexedDocument(metadata, contents, encoder)
+
+    def connect(self):
+        return sqlite3.connect(self.database, isolation_level=None)
+
+    def upload_metadata(self, document_id: str, file_name: str) -> dict:
+        return {
+            "documentId": document_id,
+            "workspaceId": self.workspace_id,
+            "documentVersion": 1,
+            "fileName": file_name,
+            "mimeType": "application/pdf",
+            "storagePath": f"seminar/{self.workspace_id}/{document_id}/1",
+            "uploadStatus": "UPLOADED",
+            "indexStatus": "READY",
+        }
+
+    def upload(self, file_name: str, contents: bytes) -> dict:
+        document_id = f"upload-{sha256(contents).hexdigest()}"
+        with self.lock:
+            existing = self.documents.get(document_id)
+        if existing is not None:
+            return existing.metadata
+
+        document = IndexedDocument(self.upload_metadata(document_id, file_name), contents, self.encoder)
+        with self.lock:
+            if document_id not in self.documents:
+                with closing(self.connect()) as connection:
+                    connection.execute("INSERT INTO uploads VALUES (?, ?, ?)", (document_id, file_name, contents))
+                self.documents[document_id] = document
+            return self.documents[document_id].metadata
+
+    def uploads(self) -> list[dict]:
+        with self.lock:
+            return [
+                document.metadata for key, document in self.documents.items() if UPLOAD_ID.fullmatch(key)
+            ]
+
+    def uploaded_pdf(self, document_id: str) -> bytes | None:
+        with closing(self.connect()) as connection:
+            row = connection.execute("SELECT pdf FROM uploads WHERE id = ?", (document_id,)).fetchone()
+        return row[0] if row else None
+
+    def search(self, query: str, document_ids: list[str]) -> list[dict]:
+        with self.lock:
+            documents = [self.documents[document_id] for document_id in dict.fromkeys(document_ids)]
+        normalized_query = normalize(query)
+        if not normalized_query:
+            return []
+        (query_vector,) = self.encoder.encode([unicodedata.normalize("NFKC", query).strip()])
+        hits = [hit for document in documents for hit in document.rank(f" {normalized_query} ", query_vector)]
+        hits.sort(key=lambda hit: hit[0], reverse=True)
+        return [citation for _, citation in hits[:5]]
 
 
 def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
@@ -94,6 +171,10 @@ def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
             self.connection.settimeout(5)
 
         def do_POST(self):
+            url = urlsplit(self.path)
+            if url.path == "/v1/documents":
+                self.upload(parse_qs(url.query))
+                return
             if self.path != "/v1/search":
                 self.respond(404, {"error": {"code": "NOT_FOUND", "message": "Unknown endpoint."}})
                 return
@@ -122,8 +203,8 @@ def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
                 self.invalid_input()
                 return
 
-            if workspace != index.workspace_id or any(doc != index.document_id for doc in documents):
-                self.respond(403, {"error": {"code": "FORBIDDEN", "message": "Outside the seminar data scope."}})
+            if workspace != index.workspace_id:
+                self.forbidden()
                 return
 
             try:
@@ -133,7 +214,10 @@ def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
                 return
 
             try:
-                citations = index.search(query)
+                citations = index.search(query, documents)
+            except KeyError:
+                self.forbidden()
+                return
             except Exception:
                 logging.exception("Seminar search failed")
                 self.respond(503, {"error": {"code": "UNAVAILABLE", "message": "Search is unavailable."}})
@@ -141,13 +225,63 @@ def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
 
             self.respond(200, citations)
 
+        def do_GET(self):
+            url = urlsplit(self.path)
+            params = parse_qs(url.query)
+            if not self.check_workspace(params):
+                return
+            if url.path == "/v1/documents":
+                self.respond(200, index.uploads())
+                return
+            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/1/pdf", url.path)
+            pdf = index.uploaded_pdf(match[1]) if match else None
+            if pdf is None:
+                self.respond(404, {"error": {"code": "NOT_FOUND", "message": "PDF version not found."}})
+            else:
+                self.write_response(200, "application/pdf", pdf)
+
+        def upload(self, params):
+            if not self.check_workspace(params):
+                return
+            names = params.get("fileName", [])
+            try:
+                size = int(self.headers.get("Content-Length", ""))
+                if self.headers.get_content_type() != "application/pdf" or not 0 < size <= MAX_PDF_BYTES:
+                    raise ValueError("Unsupported upload type or size.")
+                if len(names) != 1 or not names[0].strip() or len(names[0]) > 255 or not names[0].isprintable() or any(char in names[0] for char in "/\\"):
+                    raise ValueError("Invalid file name.")
+                contents = self.rfile.read(size)
+                if len(contents) != size or not contents.startswith(b"%PDF-"):
+                    raise ValueError("Invalid PDF.")
+                metadata = index.upload(names[0].strip(), contents)
+            except (ValueError, OSError, PyPdfError, RecursionError):
+                self.invalid_input()
+                return
+            except Exception:
+                logging.exception("PDF indexing failed")
+                self.respond(503, {"error": {"code": "UNAVAILABLE", "message": "PDF indexing failed."}})
+                return
+            self.respond(200, metadata)
+
+        def check_workspace(self, params) -> bool:
+            if params.get("workspaceId") == [index.workspace_id]:
+                return True
+            self.forbidden()
+            return False
+
+        def forbidden(self):
+            self.respond(403, {"error": {"code": "FORBIDDEN", "message": "Outside the seminar data scope."}})
+
         def invalid_input(self):
             self.respond(400, {"error": {"code": "INVALID_INPUT", "message": "Invalid search request."}})
 
         def respond(self, status: int, payload):
             body = json.dumps(payload, ensure_ascii=False).encode("utf-8")
+            self.write_response(status, "application/json; charset=utf-8", body)
+
+        def write_response(self, status: int, content_type: str, body: bytes):
             self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
@@ -157,8 +291,9 @@ def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
 
 if __name__ == "__main__":
     print("Loading the semantic search model and indexing the sample PDF.", flush=True)
-    index = SeminarIndex(FIXTURES, MultilingualEncoder())
+    database = Path(os.environ.get("SEMINAR_DATABASE", Path(__file__).resolve().parent / ".seminar-data" / "uploads.sqlite3"))
+    index = SeminarIndex(FIXTURES, MultilingualEncoder(), database)
     port = int(os.environ.get("PORT", "8081"))
     with ThreadingHTTPServer(("127.0.0.1", port), search_handler(index)) as server:
-        print(f"Indexed {len(index.passages)} passages. Search is listening on http://127.0.0.1:{server.server_port}", flush=True)
+        print(f"Search is listening on http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()
