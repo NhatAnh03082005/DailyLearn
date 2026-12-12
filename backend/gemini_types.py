@@ -20,10 +20,11 @@ class Failure(str, Enum):
 
 
 class GatewayError(Exception):
-    def __init__(self, category: Failure, retry_after: float | None = None):
+    def __init__(self, category: Failure, retry_after: float | None = None, *, local_window=False):
         super().__init__(category.value)
         self.category = category
         self.retry_after = retry_after
+        self.local_window = local_window
 
 
 @dataclass(frozen=True)

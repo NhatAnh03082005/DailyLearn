@@ -75,7 +75,7 @@ class Quota:
             raise GatewayError(Failure.QUOTA, self.day[0] + 86_400 - now)
         if len(self.minute) >= self.limits.rpm or self.tokens + tokens > self.limits.tpm:
             wait = self.minute[0][0] + 60 - now if self.minute else None
-            raise GatewayError(Failure.QUOTA, wait)
+            raise GatewayError(Failure.QUOTA, wait, local_window=True)
 
     def reserve(self, now, tokens):
         self.day.append(now)

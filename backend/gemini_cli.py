@@ -16,7 +16,7 @@ if not __package__:
 
 from .gemini_config import ConfigurationError, ENV_FILE, backend_environment, parse_settings
 from .gemini_gateway import GeminiGateway
-from .gemini_types import CATALOG, GatewayError, GenerationRequest
+from .gemini_types import CATALOG, Failure, GatewayError, GenerationRequest
 
 _FIELDS = ("request_id", "feature", "model_id", "model_version", "credential_id", "attempt", "retry_count",
            "fallback_reason", "latency_ms", "category", "input_tokens", "output_tokens", "thinking_tokens",
@@ -41,14 +41,47 @@ def configure_logging():
     logging.getLogger("httpcore").setLevel(logging.WARNING)
 
 
-async def smoke(settings, authorized):
-    # Two attempts per example, at most ten upstream attempts overall.
-    gateway = GeminiGateway(replace(settings, max_attempts=min(2, settings.max_attempts), retries_per_model=0),
+def smoke_history(smoke_log, f20_log):
+    def read(path):
+        rows = [json.loads(line) for line in Path(path).read_text(encoding="utf-8-sig").splitlines()
+                if line.startswith("{")]
+        if any(not isinstance(row, dict) for row in rows):
+            raise ValueError
+        return rows
+
+    try:
+        rows, f20_rows = read(smoke_log), read(f20_log)
+        smoke_total, = [row["upstream_attempts"] for row in rows if "upstream_attempts" in row]
+        f20_total, = [row["f20_upstream_attempts"] for row in f20_rows if "f20_upstream_attempts" in row]
+        attempts = [row for row in rows + f20_rows if row.get("event") == "gemini_attempt"]
+        total = smoke_total + f20_total
+        if (type(smoke_total) is not int or type(f20_total) is not int or not 1 <= smoke_total <= 8 or
+                not 1 <= f20_total <= 2 or len(attempts) != total or total >= 10 or
+                any(row["category"] in ("quota", "authorization", "safety") for row in attempts) or
+                any(row.get("status") in (401, 403, 429) for row in f20_rows)):
+            raise ValueError
+        completed = {row["case"] for row in rows if row.get("correct") and row.get("schema_valid")}
+        covered = {row["model_id"] for row in attempts if row["category"] == "success"}
+    except (OSError, ValueError, TypeError, KeyError):
+        raise ConfigurationError("Completed smoke and F20 receipts do not permit more upstream attempts.") from None
+    return total, completed, covered
+
+
+async def smoke(settings, authorized, *, sleep=asyncio.sleep, history=None):
+    # Keep two of the ten acceptance attempts for the separate F20 HTTP proof.
+    prior, completed, attempted_models = history or (0, set(), set())
+    budget = min(10 - prior if history else 8, settings.app_limits.rpd - prior, settings.project_limits.rpd - prior)
+    if budget < 1:
+        raise ConfigurationError("No acceptance quota remains.")
+    limits = replace(settings.app_limits, rpd=budget)
+    gateway = GeminiGateway(replace(settings, app_limits=limits,
+                                    max_attempts=min(1 if history else 2, settings.max_attempts), retries_per_model=0),
                             live_authorized=authorized)
     if not gateway.configured:
         raise ConfigurationError("Set GEMINI_API_KEYS and confirm that the project has no billing.")
-    schema = {"type": "object", "properties": {"answer": {"type": "integer"}},
-              "required": ["answer"], "additionalProperties": False}
+    schema = {"type": "object", "properties": {
+        "answer": {"type": "integer"}, "explanation": {"type": "string"},
+    }, "required": ["answer", "explanation"], "additionalProperties": False}
     cases = (
         ("arithmetic", "What is 17 times 6?", 102),
         ("algebra", "Solve 4x - 3 = 17.", 5),
@@ -56,23 +89,58 @@ async def smoke(settings, authorized):
         ("vietnamese", "Đạo hàm của 3x^3 tại x=2 bằng bao nhiêu?", 36),
         ("structured", "How many prime numbers are strictly below eleven?", 4),
     )
-    passed = True
-    for name, question, expected in cases:
+    async def evaluate(case, pinned_model=None):
+        name, question, expected = case
         started = monotonic()
+        request = GenerationRequest(
+            "smoke", question, schema=schema,
+            instructions="Give the answer and a short explanation in the question's language.",
+        )
+        before = gateway.metrics()["attempts"]
         try:
-            result = await gateway.generate(GenerationRequest("smoke", question, schema=schema))
+            try:
+                result = await gateway.generate(request, model=pinned_model)
+            except GatewayError as error:
+                # Wait once for local rolling-minute admission. A provider 429
+                # spent an attempt and must terminate the run.
+                if (not error.local_window or error.retry_after is None or not 0 < error.retry_after <= 60 or
+                        gateway.metrics()["attempts"] >= limits.rpd):
+                    raise
+                await sleep(error.retry_after + 0.1)
+                result = await gateway.generate(request, model=pinned_model)
         except GatewayError as error:
-            print(json.dumps({"case": name, "error": error.category.value}))
-            passed = False
-            if error.category.value in ("configuration", "authorization", "quota", "deadline", "unavailable"):
-                break
-            continue
+            print(json.dumps({"case": name, "requested_model": pinned_model, "error": error.category.value,
+                              "local_window": error.local_window, "attempts": gateway.metrics()["attempts"] - before}))
+            return False, error.category in (Failure.CONFIG, Failure.AUTH, Failure.QUOTA, Failure.SAFETY)
+        attempted_models.add(result.model)
         correct = result.value["answer"] == expected
-        print(json.dumps({"case": name, "correct": correct, "schema_valid": True, "model": result.model,
+        explanation = result.value["explanation"].strip()
+        print(json.dumps({"case": name, "correct": correct, "schema_valid": True,
+                          "explanation": explanation, "model": result.model, "model_version": result.model_version,
                           "request_id": result.request_id, "latency_ms": round((monotonic() - started) * 1000),
-                          "attempts": result.attempts, "usage": vars(result.usage) if result.usage else None}))
+                          "attempts": result.attempts, "usage": vars(result.usage) if result.usage else None},
+                         ensure_ascii=True))
+        return correct and bool(explanation), False
+
+    passed = True
+    stopped = False
+    for case in cases:
+        if case[0] in completed:
+            continue
+        correct, stopped = await evaluate(case)
         passed = passed and correct
-    print(json.dumps({"upstream_attempts": gateway.metrics()["attempts"]}))
+        if stopped:
+            break
+    if not stopped:
+        for model in settings.models:
+            if model not in CATALOG or model in attempted_models or gateway.metrics()["attempts"] >= limits.rpd:
+                continue
+            correct, stopped = await evaluate(("model_probe", "How many sides does a triangle have?", 3), model)
+            passed = passed and correct
+            if stopped:
+                break
+    print(json.dumps({"upstream_attempts": gateway.metrics()["attempts"],
+                      "acceptance_attempts_including_receipts": prior + gateway.metrics()["attempts"]}))
     return 0 if passed else 1
 
 
@@ -81,6 +149,8 @@ def main(argv=None):
     subcommands = parser.add_subparsers(dest="command", required=True)
     subcommands.add_parser("check", help="Prepare and validate .env without upstream calls.")
     test = subcommands.add_parser("smoke", help="Evaluate five synthetic prompts on an unbilled project.")
+    test.add_argument("--resume-from", nargs=2, metavar=("SMOKE_LOG", "F20_LOG"),
+                      help="Resume once from completed acceptance receipts after the quota window.")
     start = subcommands.add_parser("run", help="Start the team's shared Python backend script.")
     for command in (test, start):
         command.add_argument("--confirm-free-project", action="store_true",
@@ -108,7 +178,8 @@ def main(argv=None):
             return 0
         configure_logging()
         if args.command == "smoke":
-            return asyncio.run(smoke(settings, args.confirm_free_project))
+            history = smoke_history(*args.resume_from) if args.resume_from else None
+            return asyncio.run(smoke(settings, args.confirm_free_project, history=history))
         script = Path(args.script).resolve()
         if not script.is_file():
             raise ConfigurationError("The shared backend entry point is missing. Integrate the host before starting it.")

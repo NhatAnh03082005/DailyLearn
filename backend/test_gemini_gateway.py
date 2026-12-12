@@ -13,6 +13,7 @@ from unittest.mock import patch
 import httpx
 
 from .gemini_config import ConfigurationError, Limits, backend_environment, parse_settings
+from .gemini_cli import smoke_history
 from .gemini_gateway import GeminiGateway
 from .gemini_solve import GeminiSolveProvider
 from .gemini_transport import GeminiTransport, http_failure
@@ -59,6 +60,32 @@ class Scripted:
 
 
 class ConfigTest(unittest.TestCase):
+    def test_google_auth_keys_need_only_the_csv_variable(self):
+        keys = " ,AQ." + "a" * 128 + ",, AQ." + "b" * 128 + " ,"
+        settings = parse_settings({"GEMINI_API_KEYS": keys})
+        self.assertEqual(len(settings.credentials), 2)
+        self.assertEqual(settings.project, "shared-unverified")
+        for invalid in ("AQ.", "AQ.synthetic.invalid", "AQ.synthetic\r\nvalue"):
+            with self.assertRaises(ConfigurationError):
+                parse_settings({"GEMINI_API_KEYS": invalid})
+
+    def test_acceptance_receipts_reject_provider_quota_and_incomplete_counts(self):
+        with tempfile.TemporaryDirectory() as directory:
+            smoke = Path(directory) / "smoke.log"
+            f20 = Path(directory) / "f20.log"
+            attempt = {"event": "gemini_attempt", "category": "success", "model_id": TOP}
+            rows = [attempt, {"case": "algebra", "correct": True, "schema_valid": True},
+                    {"upstream_attempts": 1}]
+            f20.write_text("\n".join(map(json.dumps, [attempt, {"f20_upstream_attempts": 1}])), encoding="utf-8")
+            smoke.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+            self.assertEqual(smoke_history(smoke, f20), (2, {"algebra"}, {TOP}))
+            rows[0] = dict(attempt, category="quota")
+            smoke.write_text("\n".join(map(json.dumps, rows)), encoding="utf-8")
+            with self.assertRaises(ConfigurationError):
+                smoke_history(smoke, f20)
+            smoke.write_text(json.dumps({"upstream_attempts": 1}), encoding="utf-8")
+            with self.assertRaises(ConfigurationError):
+                smoke_history(smoke, f20)
     def test_dynamic_credentials(self):
         for quantity in (1, 5, 10):
             data = " , ".join(f"synthetic_{i:03}" for i in range(quantity))
@@ -108,6 +135,34 @@ class ConfigTest(unittest.TestCase):
 class GatewayTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.clock = Clock()
+
+    async def test_probe_is_bound_to_configured_model_and_shares_budget(self):
+        gateway, provider = self.gateway(AI_MODELS=f"{TOP},{NEXT}", AI_APP_RPM="1")
+        with self.assertRaises(GatewayError) as invalid:
+            await gateway.generate(REQUEST, model=THIRD)
+        self.assertEqual(invalid.exception.category, Failure.UNSUPPORTED)
+        result = await gateway.generate(REQUEST, model=NEXT)
+        self.assertEqual(result.model, NEXT)
+        with self.assertRaises(GatewayError) as local:
+            await gateway.generate(REQUEST)
+        self.assertEqual(local.exception.category, Failure.QUOTA)
+        self.assertTrue(local.exception.local_window)
+        self.assertEqual([call[0] for call in provider.calls], [NEXT])
+
+    async def test_local_admission_after_transient_dispatch_is_distinct_from_provider_quota(self):
+        gateway, provider = self.gateway([GatewayError(Failure.TRANSIENT)], AI_APP_RPM="1")
+        with self.assertRaises(GatewayError) as local:
+            await gateway.generate(REQUEST)
+        self.assertEqual(local.exception.category, Failure.QUOTA)
+        self.assertTrue(local.exception.local_window)
+        self.assertEqual(len(provider.calls), 1)
+
+        gateway, provider = self.gateway([GatewayError(Failure.QUOTA, retry_after=2)])
+        with self.assertRaises(GatewayError) as upstream:
+            await gateway.generate(REQUEST)
+        self.assertFalse(upstream.exception.local_window)
+        self.assertEqual(upstream.exception.retry_after, 2)
+        self.assertEqual(len(provider.calls), 1)
 
     def gateway(self, plan=(), **options):
         opts = dict(GEMINI_API_KEYS=KEYS, **options)

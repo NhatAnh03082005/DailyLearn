@@ -10,7 +10,9 @@ EXAMPLE_FILE = ENV_FILE.with_name(".env.example")
 DEFAULT_MODELS = "gemini-4-hydrogen,gemini-3.8-flash,gemini-3.6-flash,gemini-3.5-flash-lite"
 NAME = re.compile(r"[a-z][a-z0-9-]{0,62}\Z")
 MODEL_ID = re.compile(r"[a-z][a-z0-9.-]{0,100}\Z")
-KEY = re.compile(r"[A-Za-z0-9_-]{8,256}\Z")
+# AI Studio auth keys use a dotted prefix. Keep other dots and header
+# delimiters out of credentials sent through x-goog-api-key.
+KEY = re.compile(r"(?:AQ\.)?[A-Za-z0-9_-]{8,256}\Z")
 ASSIGNMENT = re.compile(r"^\s*(?:export\s+)?([A-Za-z_][A-Za-z_0-9]*)\s*=\s*(.*)$")
 
 

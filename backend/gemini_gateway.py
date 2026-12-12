@@ -87,8 +87,8 @@ class GeminiGateway:
         with self.lock:
             return dict(self._metrics)
 
-    async def generate(self, request):
-        async with aclosing(self._run(request, streaming=False)) as events:
+    async def generate(self, request, *, model=None):
+        async with aclosing(self._run(request, streaming=False, model_override=model)) as events:
             async for event in events:
                 if event.result is not None:
                     return event.result
@@ -99,7 +99,7 @@ class GeminiGateway:
             async for event in events:
                 yield event
 
-    def _validate(self, request, streaming):
+    def _validate(self, request, streaming, model_override=None):
         if not self.credentials or not self.live_allowed:
             raise GatewayError(Failure.CONFIG)
         if request.feature not in FEATURES or not isinstance(request.prompt, str) or not request.prompt.strip():
@@ -134,7 +134,12 @@ class GeminiGateway:
             tokens = len(serialized.encode("utf-8")) + 256 + 8192 * len(request.images)
         except (ValueError, TypeError, RecursionError, SchemaError):
             raise GatewayError(Failure.INVALID_REQUEST) from None
-        candidates = self.settings.models if self.settings.fallback else self.settings.models[:1]
+        if model_override is not None:
+            if model_override not in self.settings.models:
+                raise GatewayError(Failure.UNSUPPORTED)
+            candidates = (model_override,)
+        else:
+            candidates = self.settings.models if self.settings.fallback else self.settings.models[:1]
         eligible = []
         for name in candidates:
             model = CATALOG.get(name)
@@ -263,7 +268,7 @@ class GeminiGateway:
         if self.clock() >= deadline:
             raise GatewayError(Failure.DEADLINE)
 
-    async def _run(self, request, streaming):
+    async def _run(self, request, streaming, model_override=None):
         request_id = uuid4().hex
         started = self.clock()
         deadline = started + self.settings.deadline
@@ -273,7 +278,7 @@ class GeminiGateway:
         success = False
         rate_limited = False
         try:
-            models, tokens, output, temperature, validator = self._validate(request, streaming)
+            models, tokens, output, temperature, validator = self._validate(request, streaming, model_override)
             self._enter()
             active = True
             sent = False
@@ -286,7 +291,7 @@ class GeminiGateway:
                 while count < self.settings.max_attempts:
                     if self.clock() >= deadline:
                         raise GatewayError(Failure.DEADLINE)
-                    reason = (previous.category.value if previous else
+                    reason = (previous.category.value if previous else "explicit_model" if model_override else
                               "priority" if model == self.settings.models[0] else "capability_or_policy")
                     attempt = self._reserve(model, tokens, count + 1, reason, request_id, request.feature, credential)
                     if attempt is None:
