@@ -30,6 +30,22 @@ class KnowledgePreviewsTest {
         awaitText(R.string.feature_knowledge).assertIsDisplayed()
     }
 
+    @Test
+    fun opensKnowledgeTreePreviewFromKnowledgeSearch() {
+        click(R.string.feature_knowledge)
+        click(R.string.tree_preview_title)
+
+        awaitNode(hasText("Xem trước · Đang phát triển")).assertIsDisplayed()
+        awaitText(R.string.tree_preview_root).assertIsDisplayed()
+        awaitNode(hasText("derivatives.pdf")).assertIsDisplayed()
+        awaitText(R.string.tree_preview_definition).assertIsDisplayed()
+        awaitText(R.string.tree_preview_power_rule).performScrollTo().assertIsDisplayed()
+        awaitText(R.string.tree_preview_example).performScrollTo().assertIsDisplayed()
+
+        click(R.string.back)
+        awaitText(R.string.feature_knowledge).assertIsDisplayed()
+    }
+
     private fun click(resource: Int) {
         awaitNode(hasText(app.activity.getString(resource)) and hasClickAction()).performClick()
     }

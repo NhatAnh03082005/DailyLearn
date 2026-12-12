@@ -16,6 +16,13 @@
     <string name="summary_preview_definition">A derivative measures how quickly a function changes at a point. It is also the slope of the tangent line.</string>
     <string name="summary_preview_rule">The power rule gives d/dx(xⁿ) = n·xⁿ⁻¹. For x², the derivative is 2x.</string>
     <string name="summary_preview_source">%1$s · pages 1–2</string>
+    <string name="tree_preview_title">Knowledge tree</string>
+    <string name="tree_preview_root">Derivatives</string>
+    <string name="tree_preview_definition">Definition of the derivative</string>
+    <string name="tree_preview_tangent">Slope of the tangent line</string>
+    <string name="tree_preview_power_rule">Power rule</string>
+    <string name="tree_preview_example">Worked example · derivative of x²</string>
+    <string name="tree_preview_page">Page %1$d</string>
     <string name="planner_title">Study planner</string>
     <string name="planner_task_title">Task name</string>
     <string name="planner_choose_date">Choose date</string>

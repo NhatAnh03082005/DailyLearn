@@ -15,6 +15,13 @@
     <string name="summary_preview_definition">Đạo hàm đo tốc độ thay đổi tức thời của hàm số tại một điểm và cho biết hệ số góc của tiếp tuyến tại đó.</string>
     <string name="summary_preview_rule">Theo quy tắc lũy thừa, d/dx(xⁿ) = n·xⁿ⁻¹. Đạo hàm của x² là 2x.</string>
     <string name="summary_preview_source">%1$s · trang 1–2</string>
+    <string name="tree_preview_title">Cây kiến thức</string>
+    <string name="tree_preview_root">Đạo hàm</string>
+    <string name="tree_preview_definition">Định nghĩa đạo hàm</string>
+    <string name="tree_preview_tangent">Hệ số góc của tiếp tuyến</string>
+    <string name="tree_preview_power_rule">Quy tắc lũy thừa</string>
+    <string name="tree_preview_example">Ví dụ · đạo hàm của x²</string>
+    <string name="tree_preview_page">Trang %1$d</string>
     <string name="planner_title">Kế hoạch học tập</string>
     <string name="planner_task_title">Tên việc học</string>
     <string name="planner_choose_date">Chọn ngày</string>

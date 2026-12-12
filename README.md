@@ -47,6 +47,10 @@ Chạy ca kiểm thử F09 trên thiết bị hoặc máy ảo.
 .\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.example.dailylearn.StudyPlannerFlowTest,com.example.dailylearn.StudyPlannerDatabaseTest"
 ```
 
+## F07 và F10 · Giao diện xem trước
+
+Trong bản debug, mở **Tìm kiếm tri thức → Tóm tắt AI** để xem cấu hình và bản tóm tắt mẫu, hoặc **Tìm kiếm tri thức → Cây kiến thức** để xem các chủ đề và trang nguồn trong `derivatives.pdf`. Cả hai màn hình hiển thị nhãn **Xem trước · Đang phát triển** và nội dung minh họa.
+
 ## Dữ liệu seminar
 
 Tất cả nằm trong [fixtures/seminar](fixtures/seminar). Bản debug lấy trực tiếp từ thư mục này để Android, backend và các bài kiểm thử dùng cùng một nguồn.

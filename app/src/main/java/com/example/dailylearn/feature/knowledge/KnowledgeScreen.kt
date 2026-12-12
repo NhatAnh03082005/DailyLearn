@@ -35,6 +35,7 @@ internal fun KnowledgeScreen(
     onBack: () -> Unit,
     onOpenPlanner: () -> Unit,
     onOpenSummaryPreview: () -> Unit,
+    onOpenTreePreview: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf(initialRequest.query) }
@@ -45,6 +46,9 @@ internal fun KnowledgeScreen(
             }
             OutlinedButton(onClick = onOpenSummaryPreview) {
                 Text(stringResource(R.string.summary_preview_title))
+            }
+            OutlinedButton(onClick = onOpenTreePreview) {
+                Text(stringResource(R.string.tree_preview_title))
             }
         }
         OutlinedTextField(

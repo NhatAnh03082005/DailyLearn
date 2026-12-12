@@ -29,6 +29,7 @@ import com.example.dailylearn.feature.assessment.AssessmentScreen
 import com.example.dailylearn.feature.assistant.AssistantScreen
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
+import com.example.dailylearn.feature.knowledge.KnowledgeTreePreviewScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
 import com.example.dailylearn.feature.knowledge.SummaryPreviewScreen
 import com.example.dailylearn.feature.planner.StudyPlannerDatabase
@@ -86,10 +87,14 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 model, SearchRequest(workspaceId, documents, fixture.searchQuery), openCitation, back,
                 onOpenPlanner = { nav.navigate("study-planner") },
                 onOpenSummaryPreview = { nav.navigate("summary-preview") },
+                onOpenTreePreview = { nav.navigate("knowledge-tree-preview") },
             )
         }
         composable("summary-preview") {
             SummaryPreviewScreen(fixture.document.fileName, back)
+        }
+        composable("knowledge-tree-preview") {
+            KnowledgeTreePreviewScreen(fixture.document.fileName, back)
         }
         composable("study-planner") {
             val context = LocalContext.current
