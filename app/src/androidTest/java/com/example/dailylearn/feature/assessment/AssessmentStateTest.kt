@@ -79,6 +79,40 @@ class AssessmentStateTest {
         Unit
     }
 
+
+    @Test
+    fun questionBankRetriesLoadAndKeepsDraftAfterFailedSave() = runBlocking {
+        var loads = 0
+        var saves = 0
+        val bank = object : QuestionBankRepository {
+            override suspend fun questions(): List<Question> {
+                if (++loads == 1) throw IllegalStateException("Test load failure")
+                return emptyList()
+            }
+
+            override suspend fun save(draft: QuestionDraft, editing: Question?): Question {
+                if (++saves == 1) throw IllegalStateException("Test save failure")
+                return question.copy(draft = draft)
+            }
+        }
+        val model = withContext(Dispatchers.Main) { QuestionBankViewModel(bank) }
+        withTimeout(5_000) { model.state.first { it.error == QuestionBankError.LOAD } }
+        withContext(Dispatchers.Main) { model.load() }
+        val empty = withTimeout(5_000) { model.state.first { !it.busy && it.error == null } }
+        assertTrue(empty.questions.isEmpty())
+        withContext(Dispatchers.Main) {
+            model.edit()
+            model.change { question.draft }
+            model.save()
+        }
+        val failed = withTimeout(5_000) { model.state.first { it.error == QuestionBankError.SAVE } }
+        assertEquals(question.draft, failed.draft)
+        withContext(Dispatchers.Main) { model.save() }
+        val saved = withTimeout(5_000) { model.state.first { it.questions.isNotEmpty() } }
+        assertEquals(listOf(question), saved.questions)
+        assertNull(saved.draft)
+    }
+
     @Test
     fun quizSaveFailureKeepsAnswersAndEventRetryUsesSameId() = runBlocking {
         var saves = 0

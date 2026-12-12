@@ -15,7 +15,9 @@ class QuestionBankFlowTest {
 
     @Test
     fun addsEditsAndReadsQuestionAfterRecreation() {
-        val question = "Derivative of x²? ${System.nanoTime()}"
+        val testId = System.nanoTime()
+        val question = "Derivative of x²? $testId"
+        val editedTopic = "Power rule $testId"
         click(R.string.feature_assessment)
         click(R.string.assessment_bank)
         click(R.string.assessment_add_question)
@@ -29,12 +31,12 @@ class QuestionBankFlowTest {
         click(R.string.assessment_mark_correct, 2)
         click(R.string.assessment_save)
         await(question).performScrollTo().performClick()
-        replace(R.string.assessment_topic, "Power rule")
+        replace(R.string.assessment_topic, editedTopic)
         click(R.string.assessment_save)
-        await("Power rule").performScrollTo().assertIsDisplayed()
+        await(editedTopic).performScrollTo().assertIsDisplayed()
         app.activityRule.scenario.recreate()
         await(question).performScrollTo().performClick()
-        await("Power rule").performScrollTo().assertIsDisplayed()
+        await(editedTopic).performScrollTo().assertIsDisplayed()
     }
 
     private fun replace(resource: Int, value: String, vararg args: Any) =
