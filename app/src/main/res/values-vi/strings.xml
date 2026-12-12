@@ -54,6 +54,15 @@
     <string name="planner_task_details">Ưu tiên %1$s · %2$d phút</string>
     <string name="planner_reschedule">Dời lịch</string>
     <string name="planner_reschedule_description">Dời lịch %1$s</string>
+    <string name="planner_view">Lịch học</string>
+    <string name="planner_all">Tất cả</string>
+    <string name="planner_week">Tuần</string>
+    <string name="planner_month">Tháng</string>
+    <string name="planner_previous">Trước</string>
+    <string name="planner_today">Hôm nay</string>
+    <string name="planner_next">Tiếp</string>
+    <string name="planner_week_range">%1$s – %2$s</string>
+    <string name="planner_period_empty">Không có việc học trong khoảng thời gian này.</string>
     <string name="feature_flashcard">Ôn flashcard</string>
     <string name="feature_assessment">AI giải bài tập</string>
     <string name="feature_assistant">Trợ lý học tập</string>

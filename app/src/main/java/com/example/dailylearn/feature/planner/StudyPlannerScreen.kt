@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
 import com.example.dailylearn.core.ui.FeatureScreen
 import java.text.DateFormat
+import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.TimeZone
 
@@ -55,6 +56,14 @@ internal fun StudyPlannerScreen(model: StudyPlannerViewModel, onBack: () -> Unit
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
     var pickerTarget by rememberSaveable { mutableStateOf("schedule") }
     var rescheduleTaskId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var period by rememberSaveable { mutableStateOf(PlannerPeriod.ALL) }
+    var calendarAnchor by rememberSaveable { mutableStateOf(PlannerCalendar.today()) }
+    val range = remember(calendarAnchor, period, locale) {
+        if (period == PlannerPeriod.ALL) null else PlannerCalendar.range(calendarAnchor, period, locale)
+    }
+    val visibleTasks = if (range == null) state.tasks else state.tasks.filter {
+        it.scheduledDateUtcMillis >= range.start && it.scheduledDateUtcMillis < range.endExclusive
+    }
 
     FeatureScreen(stringResource(R.string.planner_title), onBack) {
         OutlinedTextField(
@@ -143,10 +152,46 @@ internal fun StudyPlannerScreen(model: StudyPlannerViewModel, onBack: () -> Unit
         if (state.saveFailed) {
             Text(stringResource(R.string.planner_save_failed), color = MaterialTheme.colorScheme.error)
         }
-        if (state.tasks.isEmpty() && !state.loading && !state.loadFailed) {
-            Text(stringResource(R.string.planner_empty))
+        Text(stringResource(R.string.planner_view), style = MaterialTheme.typography.titleMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(
+                PlannerPeriod.ALL to R.string.planner_all,
+                PlannerPeriod.WEEK to R.string.planner_week,
+                PlannerPeriod.MONTH to R.string.planner_month,
+            ).forEach { (value, label) ->
+                FilterChip(selected = period == value, onClick = { period = value },
+                    label = { Text(stringResource(label)) })
+            }
         }
-        state.tasks.forEach { task ->
+        if (range != null) {
+            val periodLabel = if (period == PlannerPeriod.WEEK) {
+                stringResource(
+                    R.string.planner_week_range,
+                    dateFormat.format(Date(range.start)),
+                    dateFormat.format(Date(range.endExclusive - 1)),
+                )
+            } else {
+                remember(locale) {
+                    SimpleDateFormat("LLLL yyyy", locale).apply { timeZone = TimeZone.getTimeZone("UTC") }
+                }.format(Date(range.start))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { calendarAnchor = PlannerCalendar.move(calendarAnchor, period, -1, locale) }) {
+                    Text(stringResource(R.string.planner_previous))
+                }
+                OutlinedButton(onClick = { calendarAnchor = PlannerCalendar.today() }) {
+                    Text(stringResource(R.string.planner_today))
+                }
+                OutlinedButton(onClick = { calendarAnchor = PlannerCalendar.move(calendarAnchor, period, 1, locale) }) {
+                    Text(stringResource(R.string.planner_next))
+                }
+            }
+            Text(periodLabel, style = MaterialTheme.typography.titleMedium)
+        }
+        if (visibleTasks.isEmpty() && !state.loading && !state.loadFailed) {
+            Text(stringResource(if (state.tasks.isEmpty()) R.string.planner_empty else R.string.planner_period_empty))
+        }
+        visibleTasks.forEach { task ->
             StudyTaskCard(
                 task = task,
                 date = dateFormat.format(Date(task.scheduledDateUtcMillis)),
@@ -181,8 +226,14 @@ internal fun StudyPlannerScreen(model: StudyPlannerViewModel, onBack: () -> Unit
                         picker.selectedDateMillis?.let { date ->
                             when (pickerTarget) {
                                 "deadline" -> model.setDeadline(date)
-                                "reschedule" -> rescheduleTaskId?.let { model.rescheduleTask(it, date) }
-                                else -> model.setDate(date)
+                                "reschedule" -> {
+                                    rescheduleTaskId?.let { model.rescheduleTask(it, date) }
+                                    calendarAnchor = date
+                                }
+                                else -> {
+                                    model.setDate(date)
+                                    calendarAnchor = date
+                                }
                             }
                         }
                         showDatePicker = false

@@ -55,6 +55,15 @@
     <string name="planner_task_details">%1$s priority · %2$d minutes</string>
     <string name="planner_reschedule">Reschedule</string>
     <string name="planner_reschedule_description">Reschedule %1$s</string>
+    <string name="planner_view">Study schedule</string>
+    <string name="planner_all">All</string>
+    <string name="planner_week">Week</string>
+    <string name="planner_month">Month</string>
+    <string name="planner_previous">Previous</string>
+    <string name="planner_today">Today</string>
+    <string name="planner_next">Next</string>
+    <string name="planner_week_range">%1$s – %2$s</string>
+    <string name="planner_period_empty">No tasks in this period.</string>
     <string name="feature_flashcard">Flashcard review</string>
     <string name="feature_assessment">AI problem solving</string>
     <string name="feature_assistant">Study assistant</string>
