@@ -57,6 +57,8 @@ Các endpoint sau chỉ dùng cho workspace mẫu trên backend loopback. PDF c�
 | `POST /v1/documents` | Query `workspaceId`, `fileName`. Body là tệp với `Content-Type: application/pdf`. | Metadata tài liệu với `uploadStatus: UPLOADED` và `indexStatus: READY`. |
 | `GET /v1/documents` | Query `workspaceId`. | Mảng metadata của các PDF đã tải trong workspace mẫu. |
 | `GET /v1/documents/{documentId}/versions/{version}/pdf` | Query `workspaceId`. | Nội dung PDF của đúng mã tài liệu và phiên bản. |
+| `DELETE /v1/documents/{documentId}/versions/1/index` | Query `workspaceId`. | Gỡ chỉ mục, giữ PDF và trả metadata với `indexStatus: PENDING`. |
+| `POST /v1/documents/{documentId}/versions/1/index` | Query `workspaceId`. | Lập lại chỉ mục từ PDF đã lưu và trả metadata với `indexStatus: READY`. |
 
 `POST /v1/search` nhận mã PDF mới trong `documentIds`. Các PDF đã tải được lưu trong `backend/.seminar-data/`. Có thể dùng `SEMINAR_DATABASE` để đặt vị trí tệp SQLite.
 

@@ -1,13 +1,18 @@
 import unittest
+import json
+from http.server import ThreadingHTTPServer
 from io import BytesIO
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from threading import Thread
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
 
 from pypdf import PdfWriter
 from pypdf.generic import DecodedStreamObject, DictionaryObject, NameObject
 
 from embeddings import MultilingualEncoder
-from seminar_search import FIXTURES, SeminarIndex
+from seminar_search import FIXTURES, SeminarIndex, search_handler
 
 
 class SemanticSearchTest(unittest.TestCase):
@@ -84,3 +89,30 @@ class SemanticSearchTest(unittest.TestCase):
         self.assertEqual((citation["documentId"], citation["documentVersion"], citation["pageNumber"]),
                          (document_id, 1, 2))
         self.assertEqual(citation["excerpt"], excerpt)
+        self.assertEqual(restarted.remove_index(document_id)["indexStatus"], "PENDING")
+        self.assertEqual(restarted.search(query, [document_id]), [])
+        self.assertEqual(restarted.uploaded_pdf(document_id), contents)
+        removed = SeminarIndex(FIXTURES, self.encoder, self.database)
+        self.assertEqual(removed.search(query, [document_id]), [])
+        self.assertEqual(removed.uploads()[0]["indexStatus"], "PENDING")
+        self.assertEqual(removed.reindex(document_id)["indexStatus"], "READY")
+        self.assertEqual(removed.search(query, [document_id])[0]["excerpt"], excerpt)
+        self.assertEqual(SeminarIndex(FIXTURES, self.encoder, self.database).uploads()[0]["indexStatus"], "READY")
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), search_handler(removed))
+        thread = Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        path = f"http://127.0.0.1:{server.server_port}/v1/documents/{document_id}/versions/1/index"
+        try:
+            for method, status in (("DELETE", "PENDING"), ("POST", "READY")):
+                request = Request(path + "?workspaceId=demo-math", method=method)
+                with urlopen(request, timeout=10) as response:
+                    self.assertEqual(json.load(response)["indexStatus"], status)
+            with self.assertRaises(HTTPError) as forbidden:
+                urlopen(Request(path + "?workspaceId=other", method="DELETE"), timeout=10)
+            self.assertEqual(forbidden.exception.code, 403)
+            self.assertEqual(removed.search(query, [document_id])[0]["excerpt"], excerpt)
+        finally:
+            server.shutdown()
+            thread.join()
+            server.server_close()

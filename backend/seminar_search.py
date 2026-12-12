@@ -107,9 +107,14 @@ class SeminarIndex:
             connection.execute(
                 "CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, name TEXT NOT NULL, pdf BLOB NOT NULL)"
             )
+            connection.execute("CREATE TABLE IF NOT EXISTS removed_indexes (id TEXT PRIMARY KEY)")
+            removed = {row[0] for row in connection.execute("SELECT id FROM removed_indexes")}
             for document_id, name, contents in connection.execute("SELECT id, name, pdf FROM uploads ORDER BY rowid"):
                 metadata = self.upload_metadata(document_id, name)
-                self.documents[document_id] = IndexedDocument(metadata, contents, encoder)
+                if document_id in removed:
+                    self.documents[document_id] = self.unindexed_document(metadata, contents)
+                else:
+                    self.documents[document_id] = IndexedDocument(metadata, contents, encoder)
 
     def connect(self):
         return sqlite3.connect(self.database, isolation_level=None)
@@ -125,6 +130,41 @@ class SeminarIndex:
             "uploadStatus": "UPLOADED",
             "indexStatus": "READY",
         }
+
+    def unindexed_document(self, metadata: dict, contents: bytes):
+        document = object.__new__(IndexedDocument)
+        document.metadata = {**metadata, "pageCount": len(PdfReader(BytesIO(contents)).pages), "indexStatus": "PENDING"}
+        document.passages = []
+        document.embeddings = None
+        return document
+
+    def remove_index(self, document_id: str) -> dict:
+        with self.lock:
+            document = self.documents.get(document_id)
+            if document is None or not UPLOAD_ID.fullmatch(document_id):
+                raise KeyError(document_id)
+            with closing(self.connect()) as connection:
+                row = connection.execute("SELECT pdf FROM uploads WHERE id = ?", (document_id,)).fetchone()
+                if row is None:
+                    raise KeyError(document_id)
+                replacement = self.unindexed_document(document.metadata, row[0])
+                connection.execute("INSERT OR IGNORE INTO removed_indexes VALUES (?)", (document_id,))
+            self.documents[document_id] = replacement
+            return replacement.metadata
+
+    def reindex(self, document_id: str) -> dict:
+        with self.lock:
+            document = self.documents.get(document_id)
+            if document is None or not UPLOAD_ID.fullmatch(document_id):
+                raise KeyError(document_id)
+            with closing(self.connect()) as connection:
+                row = connection.execute("SELECT pdf FROM uploads WHERE id = ?", (document_id,)).fetchone()
+                if row is None:
+                    raise KeyError(document_id)
+                replacement = IndexedDocument({**document.metadata, "indexStatus": "READY"}, row[0], self.encoder)
+                connection.execute("DELETE FROM removed_indexes WHERE id = ?", (document_id,))
+            self.documents[document_id] = replacement
+            return replacement.metadata
 
     def upload(self, file_name: str, contents: bytes) -> dict:
         document_id = f"upload-{sha256(contents).hexdigest()}"
@@ -159,9 +199,13 @@ class SeminarIndex:
         if not normalized_query:
             return []
         (query_vector,) = self.encoder.encode([unicodedata.normalize("NFKC", query).strip()])
-        hits = [hit for document in documents for hit in document.rank(f" {normalized_query} ", query_vector)]
-        hits.sort(key=lambda hit: hit[0], reverse=True)
-        return [citation for _, citation in hits[:5]]
+        with self.lock:
+            # Re-read under the lock so an index removed during query encoding cannot leak stale citations.
+            documents = [self.documents[document_id] for document_id in dict.fromkeys(document_ids)]
+            hits = [hit for document in documents if document.embeddings is not None
+                    for hit in document.rank(f" {normalized_query} ", query_vector)]
+            hits.sort(key=lambda hit: hit[0], reverse=True)
+            return [citation for _, citation in hits[:5]]
 
 
 def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
@@ -172,6 +216,10 @@ def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
 
         def do_POST(self):
             url = urlsplit(self.path)
+            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/1/index", url.path)
+            if match:
+                self.update_index(match[1], parse_qs(url.query), remove=False)
+                return
             if url.path == "/v1/documents":
                 self.upload(parse_qs(url.query))
                 return
@@ -224,6 +272,28 @@ def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
                 return
 
             self.respond(200, citations)
+
+        def do_DELETE(self):
+            url = urlsplit(self.path)
+            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/1/index", url.path)
+            if match:
+                self.update_index(match[1], parse_qs(url.query), remove=True)
+            else:
+                self.respond(404, {"error": {"code": "NOT_FOUND", "message": "Index not found."}})
+
+        def update_index(self, document_id, params, *, remove):
+            if not self.check_workspace(params):
+                return
+            try:
+                metadata = index.remove_index(document_id) if remove else index.reindex(document_id)
+            except KeyError:
+                self.respond(404, {"error": {"code": "NOT_FOUND", "message": "Index not found."}})
+                return
+            except Exception:
+                logging.exception("Index update failed")
+                self.respond(503, {"error": {"code": "UNAVAILABLE", "message": "Index update failed."}})
+                return
+            self.respond(200, metadata)
 
         def do_GET(self):
             url = urlsplit(self.path)
