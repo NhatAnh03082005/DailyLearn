@@ -35,4 +35,7 @@
     <string name="error_offline">Đang ngoại tuyến. Kiểm tra kết nối rồi thử lại.</string>
     <string name="error_quota">Đã dùng hết hạn mức mẫu.</string>
     <string name="error_unavailable">Không mở được dữ liệu. Hãy thử lại.</string>
+    <string name="assessment_cancel">Hủy</string>
+    <string name="assessment_retry_event">Thử gửi lại tiến độ học</string>
+    <string name="assessment_source_unavailable">Nguồn đã thay đổi hoặc không còn khả dụng.</string>
 </resources>

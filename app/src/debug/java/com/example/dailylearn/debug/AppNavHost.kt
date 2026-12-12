@@ -86,7 +86,11 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         }
         composable(Feature.ASSESSMENT.route) {
             AssessmentScreen(
-                gateway, SolveRequest(workspaceId, documents, fixture.solveQuestion), openCitation, back
+                initialRequest = SolveRequest(workspaceId, documents, fixture.solveQuestion),
+                solve = gateway::solve,
+                onOpenCitation = openCitation,
+                onBack = back,
+                fixtureMode = true,
             )
         }
         composable(Feature.ASSISTANT.route) {
