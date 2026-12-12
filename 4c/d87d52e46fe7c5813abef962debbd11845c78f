@@ -1,0 +1,44 @@
+docs/contracts.md
+  s_100ab7bfcb075a::t_88a11839a96733 77-78
+app/src/main/res/values-vi/strings.xml
+  s_100ab7bfcb075a::t_d8fa1772bb8f98 50-58
+app/src/main/java/com/example/dailylearn/feature/knowledge/SummaryDatabase.kt
+  s_100ab7bfcb075a::t_6aedb22dd9ec62 67,71-77
+  s_100ab7bfcb075a::t_1895c4b975b6be 78
+app/src/androidTest/java/com/example/dailylearn/SummaryScreenTest.kt
+  s_100ab7bfcb075a::t_88a11839a96733 21,25,32,69-72,87-105
+  s_100ab7bfcb075a::t_daa03f77604273 106-107
+README.md
+  s_100ab7bfcb075a::t_88a11839a96733 56-57
+app/src/main/res/values/strings.xml
+  s_100ab7bfcb075a::t_d8fa1772bb8f98 51-59
+app/src/main/java/com/example/dailylearn/feature/knowledge/SummaryScreen.kt
+  s_100ab7bfcb075a::t_6aedb22dd9ec62 19-21,50-51,82,113-115,120,148-152,157
+  s_100ab7bfcb075a::t_d8fa1772bb8f98 116-119,153-156
+  s_100ab7bfcb075a::t_fc8b862d69ccc5 158-159
+app/src/main/java/com/example/dailylearn/feature/knowledge/SummaryMaterialDraftDialog.kt
+  s_100ab7bfcb075a::t_d8fa1772bb8f98 22,68
+  s_100ab7bfcb075a::t_6aedb22dd9ec62 1-21,23-67,69-149
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "4cd87d52e46fe7c5813abef962debbd11845c78f",
+  "prompts": {},
+  "sessions": {
+    "s_100ab7bfcb075a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a269d9-c62b-7293-902a-f4472c79db34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Nguyen Hung Thinh <hungthinh.nguyen@ant-intl.com>"
+    }
+  },
+  "trace_turns": {
+    "t_8252b98e3d6ca6": 3,
+    "t_88a11839a96733": 2,
+    "t_983edb4da44ed1": 3,
+    "t_9b743a53ae688b": 3
+  }
+}
