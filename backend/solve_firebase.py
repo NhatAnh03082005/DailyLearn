@@ -50,13 +50,19 @@ class FirebaseSolveAccess:
     def authorize(self, uid, workspace_id, document_ids):
         workspace = self.firestore.collection("users").document(uid).collection("workspaces").document(workspace_id)
         try:
-            if not workspace.get(timeout=5).exists:
+            collection = workspace.collection("documents")
+            documents = {doc_id: collection.document(doc_id) for doc_id in document_ids}
+            refs = [workspace, *documents.values()]
+            snapshots = {
+                snapshot.reference.path: snapshot for snapshot in self.firestore.get_all(refs, retry=None, timeout=5)
+                if snapshot is not None and snapshot.exists
+            }
+            if workspace.path not in snapshots:
                 raise SolveError("FORBIDDEN")
-            documents = workspace.collection("documents")
             scope = {}
-            for document_id in document_ids:
-                snapshot = documents.document(document_id).get(timeout=5)
-                if not snapshot.exists:
+            for document_id, reference in documents.items():
+                snapshot = snapshots.get(reference.path)
+                if snapshot is None:
                     raise SolveError("FORBIDDEN")
                 data = snapshot.to_dict()
                 version, pages = data.get("documentVersion"), data.get("pageCount")

@@ -70,7 +70,14 @@ def run():
         "workspaceId": workspace_id, "documentId": document_id, "documentVersion": 1,
         "pageCount": 2, "indexStatus": "READY", "uploadStatus": "UPLOADED",
     })
-    assert access.authorize(first_uid, workspace_id, (document_id,)) == {document_id: DocumentScope(1, 2)}
+    companion = workspace.collection("documents").document("practice")
+    companion.set({
+        "workspaceId": workspace_id, "documentId": "practice", "documentVersion": 3,
+        "pageCount": 1, "indexStatus": "READY", "uploadStatus": "UPLOADED",
+    })
+    assert access.authorize(first_uid, workspace_id, ("practice", document_id)) == {
+        document_id: DocumentScope(1, 2), "practice": DocumentScope(3, 1),
+    }
     expect_error("FORBIDDEN", lambda: access.authorize(other_uid, workspace_id, (document_id,)))
     expect_error("FORBIDDEN", lambda: access.authorize(first_uid, workspace_id, ("unowned",)))
     document.update({"documentVersion": 2, "indexStatus": "PENDING"})
