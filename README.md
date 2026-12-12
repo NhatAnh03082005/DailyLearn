@@ -1,6 +1,6 @@
 # DailyLearn
 
-Bản nền Android cho Ngày 1 của seminar. Bản debug mở được năm phần bằng cùng bộ mẫu Toán về đạo hàm. Tìm kiếm và AI trong bản này dùng dữ liệu giả lập. Trích dẫn mở đúng trang của PDF đi kèm.
+Bản nền Android cho seminar mở được năm phần bằng cùng bộ mẫu Toán về đạo hàm. Bản debug mặc định dùng dữ liệu giả lập cho tìm kiếm và AI. Trích dẫn mở đúng trang của PDF đi kèm.
 
 Cả nhóm theo dõi phân công, hạn chốt demo và hạn nộp trong [Kế hoạch Seminar 10 ngày và nộp đồ án](docs/Ke-hoach-DailyLearn-Seminar-10-ngay.md).
 
@@ -46,6 +46,31 @@ Tất cả nằm trong [fixtures/seminar](fixtures/seminar). Bản debug lấy t
 - `ocr-power-rule.png` là ảnh của trang 2 dùng cho F05/F20.
 
 Từ trang đầu **DailyLearn**, vào từng phần. Trong **Tìm kiếm tri thức**, dùng truy vấn điền sẵn rồi nhấn **Mở nguồn · trang 2**. Thử chuỗi tìm kiếm bất kỳ để thấy kết quả trống. Nhập `offline` ở tìm kiếm, giải bài hoặc chat để thử trạng thái ngoại tuyến. Trong hai phần AI, kết quả và luồng phản hồi được tạo từ dữ liệu mẫu, với nhãn giả lập trên màn hình.
+
+## Chạy F06/F08 với PDF mẫu
+
+Ở thư mục gốc repo, dùng Python 3.10 trở lên và khởi động API trong một terminal.
+
+```powershell
+python -m pip install -r backend/requirements.txt
+python -B backend/seminar_search.py
+```
+
+API đọc metadata từ `day-one.json` và tạo embedding cho các đoạn trích xuất trực tiếp từ `derivatives.pdf`. F08 xếp cụm từ trùng khớp lên trước, sau đó xếp các kết quả liên quan theo độ tương đồng cosine. Kết quả giữ nguyên mã tài liệu, phiên bản và số trang nguồn.
+
+Lần đầu chạy, API tải mô hình [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) bản ONNX lượng tử hóa (khoảng 120 MB, gồm bộ tách từ) vào bộ nhớ đệm Hugging Face. Các truy vấn chạy trên CPU máy phát triển, không cần khóa API. Dịch vụ chỉ lắng nghe tại `127.0.0.1:8081` và phục vụ PDF mẫu công khai.
+
+Khởi động máy ảo hoặc kết nối thiết bị qua ADB. Trong terminal thứ hai, chuyển tiếp cổng và cài bản debug dùng API.
+
+```powershell
+adb reverse tcp:8081 tcp:8081
+.\gradlew.bat -PseminarSearch=true :app:installDebug
+.\gradlew.bat -PseminarSearch=true :app:connectedDebugAndroidTest
+```
+
+Trong **Tìm kiếm tri thức**, truy vấn **quy tắc lũy thừa** hoặc **Cách lấy đạo hàm của biểu thức có số mũ?** trả công thức từ PDF. Nhấn **Mở nguồn · trang 2** để xem trang. Truy vấn **Tìm độ dốc đường cong tại một điểm** mở trang 1. Truy vấn **sinh học phân tử** trả danh sách trống. Giữ API chạy khi thử app. Bản debug mặc định vẫn dùng bộ giả lập để các nhánh khác có thể kiểm thử độc lập.
+
+Chạy `python -B -m unittest discover -s backend` để kiểm thử thứ hạng và trích dẫn trên PDF mẫu.
 
 ## Firebase và backend ở giai đoạn tích hợp
 

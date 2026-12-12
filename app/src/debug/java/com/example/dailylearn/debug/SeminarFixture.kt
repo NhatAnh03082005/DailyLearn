@@ -81,7 +81,7 @@ internal class SeminarFixture(
     }
 }
 
-private fun JSONObject.citation() = Citation(
+internal fun JSONObject.citation() = Citation(
     documentId = getString("documentId"),
     documentVersion = getInt("documentVersion"),
     pageNumber = getInt("pageNumber"),

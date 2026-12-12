@@ -17,6 +17,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.dailylearn.BuildConfig
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ChatRequest
 import com.example.dailylearn.core.data.SearchRequest
@@ -42,6 +43,9 @@ private enum class Feature(val route: String, @get:StringRes val label: Int) {
 internal fun AppNavHost(fixture: SeminarFixture) {
     val nav = rememberNavController()
     val gateway = remember(fixture) { FixtureGateway(fixture) }
+    val knowledgeRepository = remember(gateway) {
+        if (BuildConfig.SEMINAR_SEARCH) SeminarSearchRepository() else gateway
+    }
     val workspaceId = fixture.session.workspaceId
     val documents = listOf(fixture.document.documentId)
     val back: () -> Unit = { nav.popBackStack() }
@@ -76,7 +80,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             AccountScreen(fixture.session, fixture.document, { nav.navigate("source/1") }, back)
         }
         composable(Feature.KNOWLEDGE.route) {
-            val model = viewModel { KnowledgeViewModel(gateway) }
+            val model = viewModel { KnowledgeViewModel(knowledgeRepository) }
             KnowledgeScreen(
                 model, SearchRequest(workspaceId, documents, fixture.searchQuery), openCitation, back
             )

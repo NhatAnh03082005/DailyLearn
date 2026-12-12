@@ -20,6 +20,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            val seminarSearch = providers.gradleProperty("seminarSearch").orNull == "true"
+            buildConfigField("boolean", "SEMINAR_SEARCH", seminarSearch.toString())
+        }
         release {
             optimization {
                 enable = true
@@ -33,6 +37,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     sourceSets.getByName("debug").assets.directories.add(rootProject.file("fixtures").path)
@@ -50,6 +55,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     debugImplementation(libs.androidx.navigation.compose)
+    debugImplementation(libs.kotlinx.coroutines.rx3)
+    debugImplementation(libs.rxjava)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
