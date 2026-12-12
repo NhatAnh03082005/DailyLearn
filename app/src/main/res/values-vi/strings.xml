@@ -72,4 +72,24 @@
     <string name="assessment_quiz_load_error">Không tải được bài trắc nghiệm hoặc lịch sử.</string>
     <string name="assessment_quiz_submit_error">Không lưu được lượt làm. Các câu trả lời đã chọn vẫn còn để thử lại.</string>
     <string name="assessment_quiz_event_error">Đã lưu lượt làm. Không gửi được tiến độ học.</string>
+    <string name="assessment_generation">AI sinh câu hỏi · F16</string>
+    <string name="assessment_mistake_review">Ôn lại câu sai · F19</string>
+    <string name="assessment_image_solve">Giải bài từ ảnh · F20</string>
+    <string name="assessment_preview_label">Xem trước · Đang phát triển</string>
+    <string name="assessment_question_count">Số câu hỏi</string>
+    <string name="assessment_difficulty">Độ khó</string>
+    <string name="assessment_basic">Cơ bản</string>
+    <string name="assessment_preview_source">Nguồn</string>
+    <string name="assessment_generate">Sinh câu hỏi</string>
+    <string name="assessment_sample_review">Ví dụ duyệt câu hỏi</string>
+    <string name="assessment_sample_explanation">Đáp án: 2x. Dùng quy tắc lũy thừa với số mũ 2.</string>
+    <string name="assessment_sample_wrong">Ví dụ câu trả lời sai</string>
+    <string name="assessment_sample_correction">Đã chọn: 3x. Đáp án đúng: 3x².</string>
+    <string name="assessment_sample_weak_topic">Ví dụ chủ đề cần ôn</string>
+    <string name="assessment_sample_topic_detail">Quy tắc lũy thừa · Đúng 1 trên 2 câu.</string>
+    <string name="assessment_practice_again">Luyện lại</string>
+    <string name="assessment_choose_image">Chọn ảnh</string>
+    <string name="assessment_sample_image">Ảnh mẫu về quy tắc lũy thừa</string>
+    <string name="assessment_sample_ocr">Văn bản mẫu để kiểm tra</string>
+    <string name="assessment_solve_from_image">Giải từ văn bản đã kiểm tra</string>
 </resources>

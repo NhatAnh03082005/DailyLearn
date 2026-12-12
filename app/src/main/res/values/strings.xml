@@ -72,4 +72,24 @@
     <string name="assessment_quiz_load_error">Could not load the quiz or attempt history.</string>
     <string name="assessment_quiz_submit_error">Could not save the attempt. Your answers are ready to retry.</string>
     <string name="assessment_quiz_event_error">The attempt is saved. Could not share learning progress.</string>
+    <string name="assessment_generation">AI question generation · F16</string>
+    <string name="assessment_mistake_review">Mistake review · F19</string>
+    <string name="assessment_image_solve">Solve from an image · F20</string>
+    <string name="assessment_preview_label">Preview · In development</string>
+    <string name="assessment_question_count">Question count</string>
+    <string name="assessment_difficulty">Difficulty</string>
+    <string name="assessment_basic">Basic</string>
+    <string name="assessment_preview_source">Source</string>
+    <string name="assessment_generate">Generate questions</string>
+    <string name="assessment_sample_review">Sample review</string>
+    <string name="assessment_sample_explanation">Answer: 2x. Apply the power rule with exponent 2.</string>
+    <string name="assessment_sample_wrong">Example of an incorrect answer</string>
+    <string name="assessment_sample_correction">Selected: 3x. Correct: 3x².</string>
+    <string name="assessment_sample_weak_topic">Example of a weak topic</string>
+    <string name="assessment_sample_topic_detail">Power rule · 1 correct answer out of 2.</string>
+    <string name="assessment_practice_again">Practice again</string>
+    <string name="assessment_choose_image">Choose image</string>
+    <string name="assessment_sample_image">Sample worksheet image about the power rule</string>
+    <string name="assessment_sample_ocr">Sample text for review</string>
+    <string name="assessment_solve_from_image">Solve reviewed text</string>
 </resources>

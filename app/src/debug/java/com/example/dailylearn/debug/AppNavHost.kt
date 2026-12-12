@@ -1,5 +1,6 @@
 package com.example.dailylearn.debug
 
+import android.graphics.BitmapFactory
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -8,8 +9,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -28,8 +33,11 @@ import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.AssessmentScreen
 import com.example.dailylearn.feature.assessment.AssessmentStorage
+import com.example.dailylearn.feature.assessment.GenerationPreview
+import com.example.dailylearn.feature.assessment.ImageSolvePreview
 import com.example.dailylearn.feature.assessment.LocalQuestionBankRepository
 import com.example.dailylearn.feature.assessment.LocalQuizRepository
+import com.example.dailylearn.feature.assessment.MistakeReviewPreview
 import com.example.dailylearn.feature.assessment.Question
 import com.example.dailylearn.feature.assessment.QuestionDraft
 import com.example.dailylearn.feature.assessment.QuestionBankScreen
@@ -38,6 +46,9 @@ import com.example.dailylearn.feature.assistant.AssistantScreen
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.IOException
 
 private enum class Feature(val route: String, @get:StringRes val label: Int) {
     ACCOUNT("account", R.string.feature_account),
@@ -113,6 +124,15 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 TextButton(onClick = { nav.navigate("assessment/quiz") }) {
                     Text(stringResource(R.string.assessment_quiz))
                 }
+                TextButton(onClick = { nav.navigate("assessment/generation") }) {
+                    Text(stringResource(R.string.assessment_generation))
+                }
+                TextButton(onClick = { nav.navigate("assessment/mistakes") }) {
+                    Text(stringResource(R.string.assessment_mistake_review))
+                }
+                TextButton(onClick = { nav.navigate("assessment/image") }) {
+                    Text(stringResource(R.string.assessment_image_solve))
+                }
             }
         }
         composable("assessment/bank") {
@@ -127,6 +147,20 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 )
             }
             QuizScreen(fixture.session, questionBank, quiz, sampleQuestions, back)
+        }
+        composable("assessment/generation") { GenerationPreview(fixture.document.fileName, back) }
+        composable("assessment/mistakes") { MistakeReviewPreview(back) }
+        composable("assessment/image") {
+            val image by produceState<ImageBitmap?>(null, fixture.ocrAsset, context) {
+                value = withContext(Dispatchers.IO) {
+                    try {
+                        context.assets.open(fixture.ocrAsset).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
+                    } catch (_: IOException) {
+                        null
+                    }
+                }
+            }
+            ImageSolvePreview(image, fixture.ocrText, back)
         }
         composable(Feature.ASSISTANT.route) {
             AssistantScreen(

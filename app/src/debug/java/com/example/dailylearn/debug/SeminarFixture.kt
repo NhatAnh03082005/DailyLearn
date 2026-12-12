@@ -20,6 +20,8 @@ internal class SeminarFixture(
     val flashcards: List<ReviewCard>,
     val solveQuestion: String,
     val solution: Solution,
+    val ocrAsset: String,
+    val ocrText: String,
     val chatMessage: String,
     val conversationId: String,
     val chatDeltas: List<String>,
@@ -36,6 +38,7 @@ internal class SeminarFixture(
             val document = root.getJSONObject("document")
             val search = root.getJSONObject("search")
             val solve = root.getJSONObject("solve")
+            val ocr = root.getJSONObject("ocr")
             val chat = root.getJSONObject("chat")
             return SeminarFixture(
                 session = StudySession(
@@ -72,6 +75,8 @@ internal class SeminarFixture(
                     answer = solve.getString("answer"),
                     citations = solve.getJSONArray("citations").objects { it.citation() },
                 ),
+                ocrAsset = "seminar/${ocr.getString("assetFile")}",
+                ocrText = ocr.getString("text"),
                 chatMessage = chat.getString("message"),
                 conversationId = chat.getString("conversationId"),
                 chatDeltas = chat.getJSONArray("deltas").strings(),
