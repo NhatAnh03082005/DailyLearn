@@ -1,7 +1,9 @@
 package com.example.dailylearn.feature.flashcard
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -21,6 +23,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -28,6 +31,8 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
+import java.util.Date
+import java.util.UUID
 
 @Composable
 internal fun FlashcardScreen(
@@ -37,6 +42,7 @@ internal fun FlashcardScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val editor by model.editor.collectAsStateWithLifecycle()
+    val reviewSubmission by model.reviewSubmission.collectAsStateWithLifecycle()
     FeatureScreen(stringResource(R.string.feature_flashcard), onBack) {
         when (val current = state) {
             FlashcardUiState.Loading -> CircularProgressIndicator()
@@ -49,7 +55,12 @@ internal fun FlashcardScreen(
             is FlashcardUiState.Ready -> {
                 Text(model.deck.title, style = MaterialTheme.typography.headlineSmall)
                 FlashcardContent(
-                    current.cards, model::addCard, model::editCard, onOpenCitation
+                    state = current,
+                    reviewSubmission = reviewSubmission,
+                    onAdd = model::addCard,
+                    onEdit = model::editCard,
+                    onRate = model::rateCard,
+                    onOpenCitation = onOpenCitation,
                 )
             }
         }
@@ -60,13 +71,16 @@ internal fun FlashcardScreen(
 
 @Composable
 private fun FlashcardContent(
-    cards: List<Flashcard>,
+    state: FlashcardUiState.Ready,
+    reviewSubmission: ReviewSubmission?,
     onAdd: () -> Unit,
     onEdit: (Flashcard) -> Unit,
+    onRate: (String, String, ReviewRating) -> Unit,
     onOpenCitation: (Citation) -> Unit,
 ) {
     var cardIndex by rememberSaveable { mutableIntStateOf(0) }
-    var showAnswer by rememberSaveable { mutableStateOf(false) }
+    var reviewEventId by rememberSaveable { mutableStateOf<String?>(null) }
+    val cards = state.cards
     val currentIndex = cardIndex.coerceAtMost(cards.lastIndex)
     val card = cards.getOrNull(currentIndex)
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -84,26 +98,87 @@ private fun FlashcardContent(
         return
     }
 
+    val eventId = reviewEventId
+    val isSaving = reviewSubmission?.status == ReviewSubmissionStatus.SAVING
     Text(stringResource(R.string.flashcard_position, currentIndex + 1, cards.size))
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text(card.question, style = MaterialTheme.typography.titleLarge)
-            if (showAnswer) Text(card.answer)
+            if (eventId != null) Text(card.answer)
         }
     }
-    Button(onClick = { showAnswer = !showAnswer }) {
-        Text(stringResource(if (showAnswer) R.string.hide_answer else R.string.show_answer))
+    Button(
+        onClick = { reviewEventId = if (eventId == null) UUID.randomUUID().toString() else null },
+        enabled = !isSaving,
+    ) {
+        Text(stringResource(if (eventId == null) R.string.show_answer else R.string.hide_answer))
     }
+    if (eventId != null) {
+        val status = reviewSubmission?.takeIf { it.eventId == eventId }?.status
+        ReviewControls(status, !isSaving && status != ReviewSubmissionStatus.SAVED) { rating ->
+            onRate(card.cardId, eventId, rating)
+        }
+    }
+    state.progressByCardId[card.cardId]?.let { ReviewProgressSummary(it) }
     if (cards.size > 1) {
-        OutlinedButton(onClick = {
-            showAnswer = false
-            cardIndex = (currentIndex + 1) % cards.size
-        }) {
+        OutlinedButton(
+            onClick = {
+                reviewEventId = null
+                cardIndex = (currentIndex + 1) % cards.size
+            },
+            enabled = !isSaving,
+        ) {
             Text(stringResource(R.string.next_card))
         }
     }
     card.citation?.let { CitationLink(it, onOpenCitation) }
 }
+
+@Composable
+private fun ReviewControls(
+    status: ReviewSubmissionStatus?,
+    enabled: Boolean,
+    onRate: (ReviewRating) -> Unit,
+) {
+    Text(stringResource(R.string.flashcard_rate_prompt), style = MaterialTheme.typography.titleMedium)
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        ReviewRating.entries.forEach { rating ->
+            OutlinedButton(onClick = { onRate(rating) }, enabled = enabled) {
+                Text(stringResource(rating.labelResource))
+            }
+        }
+    }
+    when (status) {
+        ReviewSubmissionStatus.SAVING -> Text(stringResource(R.string.flashcard_review_saving))
+        ReviewSubmissionStatus.SAVED -> Text(stringResource(R.string.flashcard_review_saved))
+        ReviewSubmissionStatus.FAILED -> Text(
+            stringResource(R.string.flashcard_review_error), color = MaterialTheme.colorScheme.error
+        )
+        null -> Unit
+    }
+}
+
+@Composable
+private fun ReviewProgressSummary(progress: ReviewProgress) {
+    val context = LocalContext.current
+    val nextReview = Date(progress.nextReviewAtMillis)
+    Text(stringResource(R.string.flashcard_last_rating, stringResource(progress.rating.labelResource)))
+    Text(
+        stringResource(
+            R.string.flashcard_next_review,
+            DateFormat.getMediumDateFormat(context).format(nextReview),
+            DateFormat.getTimeFormat(context).format(nextReview),
+        )
+    )
+}
+
+private val ReviewRating.labelResource: Int
+    get() = when (this) {
+        ReviewRating.AGAIN -> R.string.flashcard_rating_again
+        ReviewRating.HARD -> R.string.flashcard_rating_hard
+        ReviewRating.GOOD -> R.string.flashcard_rating_good
+        ReviewRating.EASY -> R.string.flashcard_rating_easy
+    }
 
 @Composable
 private fun FlashcardEditorDialog(editor: FlashcardEditorState, model: FlashcardViewModel) {

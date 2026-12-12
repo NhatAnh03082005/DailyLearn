@@ -27,6 +27,16 @@
     <string name="flashcard_load_failed">Could not load this deck.</string>
     <string name="flashcard_missing_content">Enter both a question and an answer.</string>
     <string name="flashcard_save_failed">Could not save the card. Please try again.</string>
+    <string name="flashcard_rate_prompt">How well did you recall it?</string>
+    <string name="flashcard_rating_again">Again</string>
+    <string name="flashcard_rating_hard">Hard</string>
+    <string name="flashcard_rating_good">Good</string>
+    <string name="flashcard_rating_easy">Easy</string>
+    <string name="flashcard_review_saving">Saving review…</string>
+    <string name="flashcard_review_saved">Review saved.</string>
+    <string name="flashcard_review_error">Could not save the review. Select a rating to try again.</string>
+    <string name="flashcard_last_rating">Last rating · %1$s</string>
+    <string name="flashcard_next_review">Next review · %1$s %2$s</string>
     <string name="show_answer">Show answer</string>
     <string name="hide_answer">Hide answer</string>
     <string name="next_card">Next card</string>

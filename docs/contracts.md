@@ -50,5 +50,7 @@ Lỗi trả `{"error":{"code":"QUOTA_EXCEEDED","message":"…"}}` với mã HTTP
 
 - Hạn mức mẫu chứa `workspaceId`, `aiRequestsRemaining` và `storageBytesUsed`. Khi nối thật, backend kiểm tra và ghi nhận tiêu thụ. Trạng thái hạn mức do app hiển thị theo kết quả backend.
 - Sự kiện học dùng `eventId`, `workspaceId`, `featureId`, `occurredAt` theo ISO 8601 và `topic`. Giữ nguyên `eventId` khi gửi lại để thống kê loại trùng.
+- F13 dùng ID của lượt đánh giá làm `eventId`. Lịch ôn và sự kiện được ghi cùng giao dịch vào Room. Mỗi lần thử lại lượt đó giữ nguyên ID. `occurredAt` là thời điểm UTC và `topic` là tên bộ thẻ.
+- F23 có thể đọc luồng sự kiện cục bộ bằng `LearningEventRepository(database.learningEventDao()).observeEvents(session)` từ cùng `DailyLearnDatabase`. Lọc `featureId == "F13"` để đếm lượt ôn theo tài khoản và workspace. Luồng này dùng dữ liệu trên thiết bị trong giai đoạn seminar.
 - Phiên thiết bị dùng `deviceId`, `deviceName` và `status`. Phần hạn mức/phiên mẫu dành cho Việt phát triển và kiểm thử độc lập.
 - Các adapter debug mô phỏng phản hồi để cả nhóm bắt đầu từ cùng hợp đồng. Chủ từng tính năng triển khai luồng của mình. Leader đối chiếu hợp đồng khi ghép dịch vụ thật.

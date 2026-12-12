@@ -91,7 +91,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             val context = LocalContext.current.applicationContext
             val model = viewModel {
                 FlashcardViewModel(
-                    repository = FlashcardRepository(DailyLearnDatabase.get(context).flashcardDao()),
+                    repository = FlashcardRepository(DailyLearnDatabase.get(context)),
                     deck = FlashcardDeck(fixture.session.userId, workspaceId, "demo-derivatives", "Đạo hàm"),
                     sampleCards = fixture.flashcards.map {
                         Flashcard(it.cardId, it.question, it.answer, it.citation)

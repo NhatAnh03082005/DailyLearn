@@ -27,6 +27,16 @@
     <string name="flashcard_load_failed">Không tải được bộ thẻ.</string>
     <string name="flashcard_missing_content">Hãy nhập cả câu hỏi và đáp án.</string>
     <string name="flashcard_save_failed">Không lưu được thẻ. Hãy thử lại.</string>
+    <string name="flashcard_rate_prompt">Bạn nhớ thẻ này đến mức nào?</string>
+    <string name="flashcard_rating_again">Nhớ lại</string>
+    <string name="flashcard_rating_hard">Khó</string>
+    <string name="flashcard_rating_good">Tốt</string>
+    <string name="flashcard_rating_easy">Dễ</string>
+    <string name="flashcard_review_saving">Đang lưu lượt ôn…</string>
+    <string name="flashcard_review_saved">Đã lưu lượt ôn.</string>
+    <string name="flashcard_review_error">Không lưu được lượt ôn. Chọn mức đánh giá để thử lại.</string>
+    <string name="flashcard_last_rating">Mức gần nhất · %1$s</string>
+    <string name="flashcard_next_review">Lần ôn tới · %1$s %2$s</string>
     <string name="show_answer">Xem đáp án</string>
     <string name="hide_answer">Ẩn đáp án</string>
     <string name="next_card">Thẻ tiếp theo</string>

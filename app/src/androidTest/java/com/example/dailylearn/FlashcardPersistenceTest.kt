@@ -27,7 +27,7 @@ class FlashcardPersistenceTest {
         var database = Room.databaseBuilder(context, DailyLearnDatabase::class.java, databaseName).build()
 
         try {
-            val repository = FlashcardRepository(database.flashcardDao())
+            val repository = FlashcardRepository(database)
             repository.initializeDeck(deck, seedCards)
             repository.saveCard(deck, seedCard.cardId, seedCard.question, "  2 times x  ")
             repository.saveCard(deck, null, "  Derivative of a constant?  ", "  Zero  ")
@@ -35,7 +35,7 @@ class FlashcardPersistenceTest {
 
             database.close()
             database = Room.databaseBuilder(context, DailyLearnDatabase::class.java, databaseName).build()
-            val reopened = FlashcardRepository(database.flashcardDao())
+            val reopened = FlashcardRepository(database)
             reopened.initializeDeck(deck, seedCards)
             val cards = reopened.observeCards(deck).first()
 

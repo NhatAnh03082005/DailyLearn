@@ -6,15 +6,23 @@ import com.example.dailylearn.feature.flashcard.data.FlashcardRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 internal sealed interface FlashcardUiState {
     data object Loading : FlashcardUiState
-    data class Ready(val cards: List<Flashcard>) : FlashcardUiState
+    data class Ready(
+        val cards: List<Flashcard>,
+        val progressByCardId: Map<String, ReviewProgress>,
+    ) : FlashcardUiState
     data object LoadFailed : FlashcardUiState
 }
 
 internal enum class FlashcardEditorError { MISSING_CONTENT, SAVE_FAILED }
+
+internal enum class ReviewSubmissionStatus { SAVING, SAVED, FAILED }
+
+internal data class ReviewSubmission(val eventId: String, val status: ReviewSubmissionStatus)
 
 internal data class FlashcardEditorState(
     val cardId: String? = null,
@@ -33,6 +41,8 @@ internal class FlashcardViewModel(
     val state = mutableState.asStateFlow()
     private val mutableEditor = MutableStateFlow<FlashcardEditorState?>(null)
     val editor = mutableEditor.asStateFlow()
+    private val mutableReviewSubmission = MutableStateFlow<ReviewSubmission?>(null)
+    val reviewSubmission = mutableReviewSubmission.asStateFlow()
 
     init {
         observeDeck()
@@ -47,7 +57,9 @@ internal class FlashcardViewModel(
     private fun observeDeck() = viewModelScope.launch {
         try {
             repository.initializeDeck(deck, sampleCards)
-            repository.observeCards(deck).collect { mutableState.value = FlashcardUiState.Ready(it) }
+            combine(repository.observeCards(deck), repository.observeReviewProgress(deck)) { cards, progress ->
+                FlashcardUiState.Ready(cards, progress)
+            }.collect { mutableState.value = it }
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {
@@ -93,6 +105,27 @@ internal class FlashcardViewModel(
                 throw cancellation
             } catch (_: Exception) {
                 mutableEditor.value = draft.copy(error = FlashcardEditorError.SAVE_FAILED)
+            }
+        }
+    }
+
+    fun rateCard(cardId: String, eventId: String, rating: ReviewRating) {
+        val previous = mutableReviewSubmission.value
+        if (previous?.status == ReviewSubmissionStatus.SAVING ||
+            previous == ReviewSubmission(eventId, ReviewSubmissionStatus.SAVED)
+        ) {
+            return
+        }
+        mutableReviewSubmission.value = ReviewSubmission(eventId, ReviewSubmissionStatus.SAVING)
+
+        viewModelScope.launch {
+            try {
+                repository.recordReview(deck, cardId, eventId, rating, System.currentTimeMillis())
+                mutableReviewSubmission.value = ReviewSubmission(eventId, ReviewSubmissionStatus.SAVED)
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                mutableReviewSubmission.value = ReviewSubmission(eventId, ReviewSubmissionStatus.FAILED)
             }
         }
     }
