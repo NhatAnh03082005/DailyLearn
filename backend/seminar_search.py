@@ -19,7 +19,7 @@ import numpy as np
 from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
-from embeddings import MultilingualEncoder
+from embeddings import MODEL_REVISION, MultilingualEncoder
 from summary_service import SummaryInputError, SummaryModel, SummaryService, SummaryUnavailable
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "seminar"
@@ -29,6 +29,8 @@ PAGE_LABEL = re.compile(r"(?:trang|page)\s+\d+\s*/\s*\d+", re.IGNORECASE)
 MAX_PDF_BYTES = 10 * 1024 * 1024
 MAX_PDF_PAGES = 100
 UPLOAD_ID = re.compile(r"upload-[0-9a-f]{64}")
+# Change the extraction revision when passage boundaries or normalization change.
+INDEX_REVISION = f"pdf-lines-v1:{MODEL_REVISION}"
 
 class VersionConflict(Exception):
     pass
@@ -120,9 +122,12 @@ class SeminarIndex:
                 connection.execute("""
                     CREATE TABLE IF NOT EXISTS upload_versions (
                         id TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, pdf BLOB NOT NULL,
-                        indexed INTEGER NOT NULL, PRIMARY KEY (id, version)
+                        indexed INTEGER NOT NULL, index_revision TEXT, PRIMARY KEY (id, version)
                     )
                 """)
+                version_columns = {row[1] for row in connection.execute("PRAGMA table_info(upload_versions)")}
+                if "index_revision" not in version_columns:
+                    connection.execute("ALTER TABLE upload_versions ADD COLUMN index_revision TEXT")
                 connection.execute("""
                     INSERT OR IGNORE INTO upload_versions (id, version, name, pdf, indexed)
                     SELECT uploads.id, 1, uploads.name, uploads.pdf,
@@ -134,9 +139,9 @@ class SeminarIndex:
             except Exception:
                 connection.execute("ROLLBACK")
                 raise
-            for document_id, version, name, contents, indexed in connection.execute("""
+            for document_id, version, name, contents, indexed, revision in connection.execute("""
                 SELECT uploads.id, upload_versions.version, upload_versions.name, upload_versions.pdf,
-                    upload_versions.indexed
+                    upload_versions.indexed, upload_versions.index_revision
                 FROM uploads JOIN upload_versions
                 ON uploads.id = upload_versions.id AND uploads.current_version = upload_versions.version
                 ORDER BY uploads.rowid
@@ -146,6 +151,8 @@ class SeminarIndex:
                     self.documents[document_id] = self.unindexed_document(metadata, contents)
                 elif indexed == 2:
                     self.documents[document_id] = self.unindexed_document(metadata, contents, "FAILED")
+                elif revision != INDEX_REVISION:
+                    self.documents[document_id] = self.unindexed_document(metadata, contents, "STALE")
                 else:
                     try:
                         self.documents[document_id] = IndexedDocument(metadata, contents, encoder)
@@ -233,8 +240,9 @@ class SeminarIndex:
                 raise VersionConflict(document_id)
             try:
                 with closing(self.connect()) as connection:
-                    connection.execute("UPDATE upload_versions SET indexed = 1 WHERE id = ? AND version = ?",
-                                       (document_id, document.metadata["documentVersion"]))
+                    connection.execute("""
+                        UPDATE upload_versions SET indexed = 1, index_revision = ? WHERE id = ? AND version = ?
+                    """, (INDEX_REVISION, document_id, document.metadata["documentVersion"]))
             except Exception:
                 self.documents[document_id] = self.unindexed_document(document.metadata, contents, "FAILED")
                 raise
@@ -260,8 +268,10 @@ class SeminarIndex:
                 try:
                     connection.execute("INSERT INTO uploads (id, name, pdf, current_version) VALUES (?, ?, ?, 1)",
                                        (document_id, file_name, contents))
-                    connection.execute("INSERT INTO upload_versions VALUES (?, 1, ?, ?, 1)",
-                                       (document_id, file_name, contents))
+                    connection.execute("""
+                        INSERT INTO upload_versions (id, version, name, pdf, indexed, index_revision)
+                        VALUES (?, 1, ?, ?, 1, ?)
+                    """, (document_id, file_name, contents, INDEX_REVISION))
                     connection.execute("COMMIT")
                 except Exception:
                     connection.execute("ROLLBACK")
@@ -287,8 +297,10 @@ class SeminarIndex:
                 replacement = IndexedDocument(self.upload_metadata(document_id, file_name, next_version), contents, self.encoder)
                 connection.execute("BEGIN IMMEDIATE")
                 try:
-                    connection.execute("INSERT INTO upload_versions VALUES (?, ?, ?, ?, 1)",
-                                       (document_id, next_version, file_name, contents))
+                    connection.execute("""
+                        INSERT INTO upload_versions (id, version, name, pdf, indexed, index_revision)
+                        VALUES (?, ?, ?, ?, 1, ?)
+                    """, (document_id, next_version, file_name, contents, INDEX_REVISION))
                     connection.execute("UPDATE uploads SET name = ?, pdf = ?, current_version = ? WHERE id = ?",
                                        (file_name, contents, next_version, document_id))
                     connection.execute("COMMIT")

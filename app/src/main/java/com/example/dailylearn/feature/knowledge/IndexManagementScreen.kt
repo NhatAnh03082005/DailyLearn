@@ -58,7 +58,7 @@ internal fun IndexManagementScreen(
                     Text(document.fileName, style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.document_details, document.documentVersion, document.pageCount))
                     Text(stringResource(document.indexStatus.label()))
-                    if (document.indexStatus == IndexStatus.READY) {
+                    if (document.indexStatus == IndexStatus.READY || document.indexStatus == IndexStatus.STALE) {
                         TextButton(enabled = !busy, onClick = { onSetIndexed(document, false) }) {
                             Text(stringResource(R.string.index_remove))
                         }
@@ -78,4 +78,5 @@ private fun IndexStatus.label(): Int = when (this) {
     IndexStatus.INDEXING -> R.string.index_processing
     IndexStatus.READY -> R.string.index_ready
     IndexStatus.FAILED -> R.string.index_failed
+    IndexStatus.STALE -> R.string.index_stale
 }

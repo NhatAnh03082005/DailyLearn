@@ -81,6 +81,25 @@ class IndexLifecycleTest(unittest.TestCase):
             self.assertEqual([], index.search("quy tắc lũy thừa", [document_id]))
             self.assertEqual("PENDING", SeminarIndex(FIXTURES, self.encoder, path).uploads()[0]["indexStatus"])
 
+    def test_outdated_index_preserves_the_pdf_and_can_be_rebuilt(self):
+        with TemporaryDirectory() as directory:
+            path = Path(directory) / "uploads.db"
+            contents = (FIXTURES / "derivatives.pdf").read_bytes()
+            index = SeminarIndex(FIXTURES, self.encoder, path)
+            document_id = index.upload("copy.pdf", contents)["documentId"]
+            with closing(sqlite3.connect(path)) as connection:
+                connection.execute("UPDATE upload_versions SET index_revision = ? WHERE id = ?", ("old", document_id))
+                connection.commit()
+
+            reopened = SeminarIndex(FIXTURES, self.encoder, path)
+            self.assertEqual("STALE", reopened.uploads()[0]["indexStatus"])
+            self.assertEqual([], reopened.search("quy tắc lũy thừa", [document_id]))
+            self.assertEqual(contents, reopened.uploaded_pdf(document_id, 1))
+            self.assertEqual("READY", reopened.reindex(document_id, 1)["indexStatus"])
+            current = SeminarIndex(FIXTURES, self.encoder, path)
+            self.assertEqual("READY", current.uploads()[0]["indexStatus"])
+            self.assertEqual(2, current.search("quy tắc lũy thừa", [document_id])[0]["pageNumber"])
+
     def test_bad_stored_pdf_does_not_prevent_other_documents_loading(self):
         with TemporaryDirectory() as directory:
             path = Path(directory) / "uploads.db"

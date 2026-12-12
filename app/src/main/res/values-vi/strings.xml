@@ -9,6 +9,7 @@
     <string name="index_rebuild">Lập lại chỉ mục</string>
     <string name="index_processing">Đang lập chỉ mục…</string>
     <string name="index_failed">Lập chỉ mục thất bại</string>
+    <string name="index_stale">Chỉ mục lỗi thời</string>
     <string name="index_management">Điều phối chỉ mục</string>
     <string name="index_filter">Lọc theo trạng thái</string>
     <string name="index_all">Tất cả</string>

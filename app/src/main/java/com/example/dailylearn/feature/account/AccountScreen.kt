@@ -77,10 +77,11 @@ internal fun AccountScreen(
                                     IndexStatus.PENDING -> R.string.index_removed
                                     IndexStatus.INDEXING -> R.string.index_processing
                                     IndexStatus.FAILED -> R.string.index_failed
+                                    IndexStatus.STALE -> R.string.index_stale
                                 }
                             )
                         )
-                        if (document.indexStatus == IndexStatus.READY) {
+                        if (document.indexStatus == IndexStatus.READY || document.indexStatus == IndexStatus.STALE) {
                             TextButton(
                                 enabled = !refreshing && !uploading,
                                 onClick = { onSetIndexed(document, false) },

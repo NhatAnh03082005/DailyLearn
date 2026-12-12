@@ -9,6 +9,7 @@
     <string name="index_rebuild">Rebuild index</string>
     <string name="index_processing">Indexing…</string>
     <string name="index_failed">Index failed</string>
+    <string name="index_stale">Index out of date</string>
     <string name="index_management">Index management</string>
     <string name="index_filter">Filter by status</string>
     <string name="index_all">All</string>

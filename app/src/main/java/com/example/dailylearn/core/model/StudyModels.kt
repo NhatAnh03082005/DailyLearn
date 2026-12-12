@@ -9,7 +9,7 @@ data class StudySession(
 
 enum class UploadStatus { QUEUED, UPLOADING, UPLOADED, FAILED }
 
-enum class IndexStatus { PENDING, INDEXING, READY, FAILED }
+enum class IndexStatus { PENDING, INDEXING, READY, FAILED, STALE }
 
 data class DocumentMetadata(
     val documentId: String,
