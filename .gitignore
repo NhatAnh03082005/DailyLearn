@@ -16,3 +16,5 @@ firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
 local.properties
+__pycache__/
+/backend/.seminar-data/

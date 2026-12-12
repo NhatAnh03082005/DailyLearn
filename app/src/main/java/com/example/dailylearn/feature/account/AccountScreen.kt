@@ -3,6 +3,8 @@ package com.example.dailylearn.feature.account
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -11,28 +13,54 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.dailylearn.R
+import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.core.ui.FeatureScreen
+import com.example.dailylearn.core.ui.StudyError
 
 @Composable
 internal fun AccountScreen(
     session: StudySession,
-    document: DocumentMetadata,
-    onOpenDocument: () -> Unit,
+    documents: List<DocumentMetadata>,
+    onOpenDocument: (DocumentMetadata) -> Unit,
     onBack: () -> Unit,
+    onUpload: (() -> Unit)? = null,
+    onRefresh: (() -> Unit)? = null,
+    refreshing: Boolean = false,
+    uploading: Boolean = false,
+    error: ErrorCode? = null,
 ) {
     FeatureScreen(stringResource(R.string.feature_account), onBack) {
         Text(session.workspaceName, style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.demo_session, session.displayName))
-        ElevatedCard {
-            Column(Modifier.padding(16.dp)) {
-                Text(document.fileName, style = MaterialTheme.typography.titleMedium)
-                Text(
-                    stringResource(R.string.document_details, document.documentVersion, document.pageCount)
-                )
-                TextButton(onClick = onOpenDocument) {
-                    Text(stringResource(R.string.open_pdf))
+        if (onUpload != null) {
+            Button(onClick = onUpload, enabled = !refreshing && !uploading) {
+                Text(stringResource(R.string.upload_pdf))
+            }
+        }
+        if (uploading) Text(stringResource(R.string.upload_pdf_indexing))
+        if (refreshing || uploading) CircularProgressIndicator()
+        if (error != null) {
+            if (error == ErrorCode.INVALID_INPUT) {
+                Text(stringResource(R.string.upload_pdf_invalid), color = MaterialTheme.colorScheme.error)
+            } else {
+                StudyError(error)
+                if (onRefresh != null) {
+                    TextButton(onClick = onRefresh) { Text(stringResource(R.string.upload_pdf_refresh)) }
+                }
+            }
+        }
+        documents.forEach { document ->
+            ElevatedCard {
+                Column(Modifier.padding(16.dp)) {
+                    Text(document.fileName, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.document_details, document.documentVersion, document.pageCount)
+                    )
+                    TextButton(onClick = { onOpenDocument(document) }) {
+                        Text(stringResource(R.string.open_pdf))
+                    }
                 }
             }
         }

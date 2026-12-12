@@ -1,4 +1,8 @@
 <resources>
+    <string name="upload_pdf">Upload PDF</string>
+    <string name="upload_pdf_indexing">Uploading and indexing PDF…</string>
+    <string name="upload_pdf_invalid">Choose a PDF with selectable text, up to 10 MiB and 100 pages.</string>
+    <string name="upload_pdf_refresh">Refresh library</string>
     <string name="app_name">DailyLearn</string>
     <string name="back">Back</string>
     <string name="fixture_mode">Debug · sample data</string>
