@@ -68,6 +68,8 @@ Các endpoint sau chỉ dùng cho workspace mẫu trên backend loopback. PDF c�
 
 Chỉ phiên bản tài liệu hiện tại được truy xuất và lập lại chỉ mục. Các bản PDF trước vẫn đọc được qua đường dẫn phiên bản để mở nguồn đã lưu. Yêu cầu thay đổi chỉ mục của phiên bản cũ trả `CONFLICT`.
 
+Trong khi lập lại chỉ mục, metadata trả `INDEXING` và tìm kiếm không trả đoạn của tài liệu đó. Nếu xử lý thất bại, trạng thái `FAILED` được lưu và có thể thử lập lại. Nếu một yêu cầu gỡ chỉ mục hoặc thay phiên bản xảy ra trong lúc xử lý, kết quả cũ không được khôi phục đè lên trạng thái mới.
+
 Trong backend seminar, `POST /v1/summary` dùng một tài liệu đã lập chỉ mục, tối đa 500 đoạn và 48.000 ký tự. Backend gửi đoạn nguồn tới dịch vụ mô hình được cấu hình qua `AI_BASE_URL`, `AI_MODEL` và `AI_API_KEY`, sau đó kiểm tra mã nguồn do mô hình trả về trước khi tạo trích dẫn. Khi mô hình chưa cấu hình hoặc trả kết quả không hợp lệ, API trả `UNAVAILABLE`. Endpoint seminar dùng workspace mẫu cục bộ. Bản tích hợp cần kiểm tra Firebase ID token và quyền tài liệu theo hợp đồng chung.
 
 ### Hạn mức, sự kiện học và phiên thiết bị

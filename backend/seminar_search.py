@@ -142,10 +142,18 @@ class SeminarIndex:
                 ORDER BY uploads.rowid
             """):
                 metadata = self.upload_metadata(document_id, name, version)
-                if not indexed:
+                if indexed == 0:
                     self.documents[document_id] = self.unindexed_document(metadata, contents)
+                elif indexed == 2:
+                    self.documents[document_id] = self.unindexed_document(metadata, contents, "FAILED")
                 else:
-                    self.documents[document_id] = IndexedDocument(metadata, contents, encoder)
+                    try:
+                        self.documents[document_id] = IndexedDocument(metadata, contents, encoder)
+                    except Exception:
+                        logging.exception("Could not restore an uploaded document index")
+                        connection.execute("UPDATE upload_versions SET indexed = 2 WHERE id = ? AND version = ?",
+                                           (document_id, version))
+                        self.documents[document_id] = self.unindexed_document(metadata, contents, "FAILED")
 
     def connect(self):
         return sqlite3.connect(self.database, isolation_level=None)
@@ -162,9 +170,15 @@ class SeminarIndex:
             "indexStatus": "READY",
         }
 
-    def unindexed_document(self, metadata: dict, contents: bytes):
+    def unindexed_document(self, metadata: dict, contents: bytes, status: str = "PENDING"):
         document = object.__new__(IndexedDocument)
-        document.metadata = {**metadata, "pageCount": len(PdfReader(BytesIO(contents)).pages), "indexStatus": "PENDING"}
+        page_count = metadata.get("pageCount")
+        if page_count is None:
+            try:
+                page_count = len(PdfReader(BytesIO(contents)).pages)
+            except (ValueError, OSError, PyPdfError, RecursionError):
+                page_count = 0
+        document.metadata = {**metadata, "pageCount": page_count, "indexStatus": status}
         document.passages = []
         document.embeddings = None
         return document
@@ -193,13 +207,37 @@ class SeminarIndex:
                 raise KeyError(document_id)
             if version is not None and document.metadata["documentVersion"] != version:
                 raise VersionConflict(document_id)
+            if document.metadata["indexStatus"] == "INDEXING":
+                raise VersionConflict(document_id)
             with closing(self.connect()) as connection:
                 row = connection.execute("SELECT pdf FROM uploads WHERE id = ?", (document_id,)).fetchone()
                 if row is None:
                     raise KeyError(document_id)
-                replacement = IndexedDocument({**document.metadata, "indexStatus": "READY"}, row[0], self.encoder)
-                connection.execute("UPDATE upload_versions SET indexed = 1 WHERE id = ? AND version = ?",
-                                   (document_id, document.metadata["documentVersion"]))
+            contents = row[0]
+            working = self.unindexed_document(document.metadata, contents, "INDEXING")
+            self.documents[document_id] = working
+        try:
+            replacement = IndexedDocument({**document.metadata, "indexStatus": "READY"}, contents, self.encoder)
+        except Exception:
+            with self.lock:
+                if self.documents.get(document_id) is working:
+                    try:
+                        with closing(self.connect()) as connection:
+                            connection.execute("UPDATE upload_versions SET indexed = 2 WHERE id = ? AND version = ?",
+                                               (document_id, document.metadata["documentVersion"]))
+                    finally:
+                        self.documents[document_id] = self.unindexed_document(document.metadata, contents, "FAILED")
+            raise
+        with self.lock:
+            if self.documents.get(document_id) is not working:
+                raise VersionConflict(document_id)
+            try:
+                with closing(self.connect()) as connection:
+                    connection.execute("UPDATE upload_versions SET indexed = 1 WHERE id = ? AND version = ?",
+                                       (document_id, document.metadata["documentVersion"]))
+            except Exception:
+                self.documents[document_id] = self.unindexed_document(document.metadata, contents, "FAILED")
+                raise
             self.documents[document_id] = replacement
             return replacement.metadata
 
