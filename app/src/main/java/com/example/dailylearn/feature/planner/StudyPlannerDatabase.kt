@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Dao
 import androidx.room.Database
 import androidx.room.Entity
+import androidx.room.ColumnInfo
 import androidx.room.Index
 import androidx.room.Insert
 import androidx.room.PrimaryKey
@@ -29,6 +30,9 @@ internal data class StudyTask(
     val scheduledDateUtcMillis: Long,
     val completed: Boolean = false,
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    @ColumnInfo(defaultValue = "1") val priority: Int = 1,
+    @ColumnInfo(defaultValue = "30") val durationMinutes: Int = 30,
+    val deadlineUtcMillis: Long? = null,
 )
 
 @Dao
@@ -37,13 +41,20 @@ internal abstract class StudyTaskDao {
         """
         SELECT * FROM study_tasks
         WHERE userId = :userId AND workspaceId = :workspaceId
-        ORDER BY completed, scheduledDateUtcMillis, id DESC
+        ORDER BY completed, scheduledDateUtcMillis, priority DESC, id DESC
         """
     )
     abstract fun observeTasks(userId: String, workspaceId: String): Flow<List<StudyTask>>
 
     @Insert
     abstract suspend fun insert(task: StudyTask): Long
+
+    @Query("""
+        UPDATE study_tasks SET scheduledDateUtcMillis = :date
+        WHERE id = :taskId AND userId = :userId AND workspaceId = :workspaceId AND completed = 0
+        AND (deadlineUtcMillis IS NULL OR :date <= deadlineUtcMillis)
+    """)
+    abstract suspend fun reschedule(taskId: Long, userId: String, workspaceId: String, date: Long): Int
 
     @Query("SELECT * FROM study_tasks WHERE id = :taskId AND userId = :userId AND workspaceId = :workspaceId")
     protected abstract suspend fun findTask(taskId: Long, userId: String, workspaceId: String): StudyTask?
@@ -102,7 +113,7 @@ internal data class PlannerCompletionEvent(
     val topic: String,
 )
 
-@Database(entities = [StudyTask::class, PlannerCompletionEvent::class], version = 2)
+@Database(entities = [StudyTask::class, PlannerCompletionEvent::class], version = 3)
 internal abstract class StudyPlannerDatabase : RoomDatabase() {
     abstract fun tasks(): StudyTaskDao
 
@@ -120,12 +131,19 @@ internal abstract class StudyPlannerDatabase : RoomDatabase() {
                 db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS index_planner_completion_events_taskId ON planner_completion_events (taskId)")
             }
         }
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE study_tasks ADD COLUMN priority INTEGER NOT NULL DEFAULT 1")
+                db.execSQL("ALTER TABLE study_tasks ADD COLUMN durationMinutes INTEGER NOT NULL DEFAULT 30")
+                db.execSQL("ALTER TABLE study_tasks ADD COLUMN deadlineUtcMillis INTEGER")
+            }
+        }
         @Volatile private var instance: StudyPlannerDatabase? = null
 
         fun get(context: Context): StudyPlannerDatabase = instance ?: synchronized(this) {
             instance ?: Room.databaseBuilder(
                 context.applicationContext, StudyPlannerDatabase::class.java, "study-planner.db"
-            ).addMigrations(MIGRATION_1_2).build().also { instance = it }
+            ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { instance = it }
         }
     }
 }

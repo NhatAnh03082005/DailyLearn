@@ -83,17 +83,31 @@ class StudyPlannerDatabaseTest {
                 database.version = 1
             }
             val database = Room.databaseBuilder(context, StudyPlannerDatabase::class.java, name)
-                .addMigrations(StudyPlannerDatabase.MIGRATION_1_2).build()
+                .addMigrations(StudyPlannerDatabase.MIGRATION_1_2, StudyPlannerDatabase.MIGRATION_2_3).build()
             try {
                 val dao = database.tasks()
                 val task = dao.observeTasks("student", "math").first().single()
                 assertEquals("Legacy task", task.title)
+                assertEquals(1, task.priority)
+                assertEquals(30, task.durationMinutes)
+                assertEquals(null, task.deadlineUtcMillis)
+                val dated = dao.insert(StudyTask(
+                    "student", "math", "Deadline task", 100, priority = 2,
+                    durationMinutes = 45, deadlineUtcMillis = 200,
+                ))
+                assertEquals(0, dao.reschedule(dated, "student", "math", 201))
+                assertEquals(0, dao.reschedule(dated, "student", "physics", 150))
+                assertEquals(1, dao.reschedule(dated, "student", "math", 150))
+                val saved = dao.observeTasks("student", "math").first().first { it.id == dated }
+                assertEquals(150, saved.scheduledDateUtcMillis)
+                assertEquals(2, saved.priority)
+                assertEquals(45, saved.durationMinutes)
                 val outcomes = coroutineScope {
                     (1..2).map { async { dao.markComplete(task.id, "student", "math") } }.awaitAll()
                 }
                 assertEquals(listOf(0, 1), outcomes.sorted())
                 assertEquals(task.id, dao.observeEvents("student", "math").first().single().taskId)
-                assertTrue(dao.observeTasks("student", "math").first().single().completed)
+                assertTrue(dao.observeTasks("student", "math").first().first { it.id == task.id }.completed)
             } finally {
                 database.close()
             }

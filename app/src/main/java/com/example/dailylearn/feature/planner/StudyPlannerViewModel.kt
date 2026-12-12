@@ -14,13 +14,18 @@ internal data class StudyPlannerState(
     val tasks: List<StudyTask> = emptyList(),
     val title: String = "",
     val dateUtcMillis: Long? = null,
+    val deadlineUtcMillis: Long? = null,
+    val priority: Int = 1,
+    val duration: String = "30",
     val loading: Boolean = true,
     val saving: Boolean = false,
     val loadFailed: Boolean = false,
     val saveFailed: Boolean = false,
 ) {
     val canWrite: Boolean get() = !loading && !saving && !loadFailed
-    val canAdd: Boolean get() = canWrite && title.isNotBlank() && dateUtcMillis != null
+    val canAdd: Boolean get() = canWrite && title.isNotBlank() && dateUtcMillis != null &&
+        duration.toIntOrNull()?.let { it in 1..1440 } == true &&
+        (deadlineUtcMillis == null || dateUtcMillis <= deadlineUtcMillis)
 }
 
 internal class StudyPlannerViewModel(
@@ -59,18 +64,45 @@ internal class StudyPlannerViewModel(
         mutableState.update { it.copy(dateUtcMillis = dateUtcMillis) }
     }
 
+    fun setDeadline(dateUtcMillis: Long?) {
+        mutableState.update { it.copy(deadlineUtcMillis = dateUtcMillis) }
+    }
+
+    fun setPriority(priority: Int) {
+        mutableState.update { it.copy(priority = priority) }
+    }
+
+    fun setDuration(duration: String) {
+        if (duration.length <= 4 && duration.all(Char::isDigit)) {
+            mutableState.update { it.copy(duration = duration) }
+        }
+    }
+
     fun addTask() {
         val draft = state.value
         val date = draft.dateUtcMillis ?: return
         if (!draft.canAdd) return
         write {
-            dao.insert(StudyTask(session.userId, session.workspaceId, draft.title.trim(), date))
-            mutableState.update { it.copy(title = "", dateUtcMillis = null) }
+            dao.insert(
+                StudyTask(
+                    session.userId, session.workspaceId, draft.title.trim(), date,
+                    priority = draft.priority,
+                    durationMinutes = draft.duration.toInt(),
+                    deadlineUtcMillis = draft.deadlineUtcMillis,
+                )
+            )
+            mutableState.update {
+                it.copy(title = "", dateUtcMillis = null, deadlineUtcMillis = null, priority = 1, duration = "30")
+            }
         }
     }
 
     fun completeTask(taskId: Long) = write {
         check(dao.markComplete(taskId, session.userId, session.workspaceId) == 1)
+    }
+
+    fun rescheduleTask(taskId: Long, dateUtcMillis: Long) = write {
+        check(dao.reschedule(taskId, session.userId, session.workspaceId, dateUtcMillis) == 1)
     }
 
     private fun write(action: suspend () -> Unit) {
