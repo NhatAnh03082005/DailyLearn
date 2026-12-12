@@ -5,8 +5,8 @@ import re
 from urllib.request import Request, build_opener, ProxyHandler
 import uuid
 
-from .solve_firebase import FirebaseSolveAccess
-from .solve_service import DocumentScope, SolveError, SolveService
+from .solve_firebase import FirebaseSolveAccess, build_firebase_solve_service
+from .solve_service import DocumentScope, SolveError
 
 
 def expect_error(code, action):
@@ -89,7 +89,10 @@ def run():
     def must_not_run(*_):
         raise AssertionError("Retrieval or quota invoked without a model.")
 
-    service = SolveService(access.verify_token, access.authorize, must_not_run, must_not_run, None)
+    service = build_firebase_solve_service(
+        app, firestore_client, search_scoped=must_not_run, reserve_request=must_not_run,
+        gemini_live_authorized=False,
+    )
     body = {"workspaceId": workspace_id, "documentIds": [document_id], "question": "Derivative of x²?"}
     expect_error("UNAVAILABLE", lambda: service.solve(f"Bearer {first_token}", body))
     expect_error("FORBIDDEN", lambda: service.solve(f"Bearer {other_token}", body))

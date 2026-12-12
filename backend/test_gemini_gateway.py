@@ -2,6 +2,7 @@ import asyncio
 from collections import deque
 from contextlib import aclosing
 from dataclasses import replace
+from http.client import HTTPConnection
 from pathlib import Path
 import json
 import random
@@ -17,6 +18,7 @@ from .gemini_solve import GeminiSolveProvider
 from .gemini_transport import GeminiTransport, http_failure
 from .gemini_types import Chunk, Failure, GatewayError, GenerationRequest, ImageInput, Usage
 from .solve_service import DocumentScope, ProviderNotConfigured, SolveService
+from .test_solve import serve
 
 
 MODELS = ("gemini-4-hydrogen", "gemini-3.8-flash", "gemini-3.6-flash", "gemini-3.5-flash-lite")
@@ -430,3 +432,29 @@ class SolveIntegrationTest(unittest.TestCase):
                                unexpected, unexpected, GeminiSolveProvider(gateway))
         with self.assertRaises(ProviderNotConfigured):
             service.solve("Bearer test", {"workspaceId": "math", "documentIds": ["pdf"], "question": "2+2?"})
+
+    def test_http_exposes_safe_configuration_error_and_retry_after(self):
+        body = json.dumps({"workspaceId": "math", "documentIds": [], "question": "2+2?"})
+        cases = (({}, Scripted(), 503, "UNAVAILABLE", None),
+                 ({"GEMINI_API_KEYS": KEYS}, Scripted([GatewayError(Failure.QUOTA, 3.2)]),
+                  429, "QUOTA_EXCEEDED", "4"))
+        for env, provider, status, code, delay in cases:
+            gateway = GeminiGateway(parse_settings(env), provider, live_authorized=True)
+            service = SolveService(lambda _: "student", lambda *_: {}, lambda *_: [], lambda *_: None,
+                                   GeminiSolveProvider(gateway))
+            with serve(service) as port:
+                connection = HTTPConnection("127.0.0.1", port, timeout=3)
+                try:
+                    connection.request("POST", "/v1/solve", body, {
+                        "Authorization": "Bearer test", "Content-Type": "application/json",
+                    })
+                    response = connection.getresponse()
+                    self.assertEqual(response.status, status)
+                    self.assertEqual(response.getheader("Retry-After"), delay)
+                    error = json.loads(response.read())["error"]
+                    self.assertEqual(error["code"], code)
+                    self.assertNotIn("synthetic", error["message"])
+                    if status == 503:
+                        self.assertIn("GEMINI_API_KEYS", error["message"])
+                finally:
+                    connection.close()
