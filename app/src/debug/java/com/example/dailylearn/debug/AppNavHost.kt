@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -29,6 +30,9 @@ import com.example.dailylearn.feature.assistant.AssistantScreen
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
+import com.example.dailylearn.feature.planner.StudyPlannerDatabase
+import com.example.dailylearn.feature.planner.StudyPlannerScreen
+import com.example.dailylearn.feature.planner.StudyPlannerViewModel
 
 private enum class Feature(val route: String, @get:StringRes val label: Int) {
     ACCOUNT("account", R.string.feature_account),
@@ -78,8 +82,16 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         composable(Feature.KNOWLEDGE.route) {
             val model = viewModel { KnowledgeViewModel(gateway) }
             KnowledgeScreen(
-                model, SearchRequest(workspaceId, documents, fixture.searchQuery), openCitation, back
+                model, SearchRequest(workspaceId, documents, fixture.searchQuery), openCitation, back,
+                onOpenPlanner = { nav.navigate("study-planner") },
             )
+        }
+        composable("study-planner") {
+            val context = LocalContext.current
+            val model = viewModel {
+                StudyPlannerViewModel(StudyPlannerDatabase.get(context).tasks(), fixture.session)
+            }
+            StudyPlannerScreen(model, back)
         }
         composable(Feature.FLASHCARD.route) {
             FlashcardScreen(fixture.flashcards, openCitation, back)

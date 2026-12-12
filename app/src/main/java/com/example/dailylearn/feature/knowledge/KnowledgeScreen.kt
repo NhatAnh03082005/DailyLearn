@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,10 +32,14 @@ internal fun KnowledgeScreen(
     initialRequest: SearchRequest,
     onOpenCitation: (Citation) -> Unit,
     onBack: () -> Unit,
+    onOpenPlanner: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf(initialRequest.query) }
     FeatureScreen(stringResource(R.string.feature_knowledge), onBack) {
+        OutlinedButton(onClick = onOpenPlanner) {
+            Text(stringResource(R.string.planner_title))
+        }
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },

@@ -37,6 +37,16 @@ Mỗi người tạo nhánh từ cùng bản nền. Trong bảng này, đường
 - Tách nhánh theo mã F. PR ghi cách chạy lại, đầu vào và kết quả mong đợi. Dùng bản debug để tự thử, dùng bản tích hợp với dữ liệu thật khi nghiệm thu tính năng.
 - Theo đề xuất cuối kỳ, dùng Coroutines/StateFlow cho UI, Room cho dữ liệu ngoại tuyến, WorkManager cho việc nền bền vững, RxJava/RxKotlin ở luồng tra cứu F08, và luồng nền có quản lý cho xử lý nhiều ảnh F05. Cài SDK khi bắt đầu luồng sử dụng tương ứng.
 
+## F09 · Kế hoạch học tập
+
+Trong bản debug, mở **Tìm kiếm tri thức → Kế hoạch học tập**. Nhập tên việc học, chọn ngày và nhấn **Thêm việc học**. Nhấn **Đánh dấu hoàn thành**, đóng ứng dụng rồi mở lại màn hình để kiểm tra ngày và trạng thái. Room lưu việc học trên thiết bị theo người dùng và không gian học tập của phiên hiện tại.
+
+Chạy ca kiểm thử F09 trên thiết bị hoặc máy ảo.
+
+```powershell
+.\gradlew.bat :app:connectedDebugAndroidTest "-Pandroid.testInstrumentationRunnerArguments.class=com.example.dailylearn.StudyPlannerFlowTest,com.example.dailylearn.StudyPlannerDatabaseTest"
+```
+
 ## Dữ liệu seminar
 
 Tất cả nằm trong [fixtures/seminar](fixtures/seminar). Bản debug lấy trực tiếp từ thư mục này để Android, backend và các bài kiểm thử dùng cùng một nguồn.
