@@ -4,6 +4,7 @@ import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasAnySibling
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.performClick
@@ -26,12 +27,12 @@ class KnowledgeCollectionFlowTest {
             click(R.string.feature_knowledge)
             click(R.string.search)
             clickWithin(R.string.collection_add, "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1).")
-            awaitText(R.string.collection_note).performTextReplacement(title)
+            awaitInput(R.string.collection_note).performTextReplacement(title)
             click(R.string.collection_save)
             click(R.string.collection_title)
             awaitNode(hasText(title)).performScrollTo().assertIsDisplayed()
             clickWithin(R.string.collection_edit, title)
-            awaitText(R.string.collection_note).performTextReplacement(revised)
+            awaitInput(R.string.collection_note).performTextReplacement(revised)
             click(R.string.collection_save)
             awaitNode(hasText(revised)).performScrollTo().assertIsDisplayed()
         }
@@ -58,7 +59,7 @@ class KnowledgeCollectionFlowTest {
             click(R.string.feature_account)
             clickWithin(R.string.open_pdf, "derivatives.pdf")
             click(R.string.collection_add)
-            awaitText(R.string.collection_note).performTextReplacement("Reader $suffix")
+            awaitInput(R.string.collection_note).performTextReplacement("Reader $suffix")
             click(R.string.collection_save)
             click(R.string.back)
             click(R.string.back)
@@ -66,14 +67,14 @@ class KnowledgeCollectionFlowTest {
             click(R.string.feature_assessment)
             click(R.string.solve_exercise)
             click(R.string.collection_add)
-            awaitText(R.string.collection_note).performTextReplacement("Solver $suffix")
+            awaitInput(R.string.collection_note).performTextReplacement("Solver $suffix")
             click(R.string.collection_save)
             click(R.string.back)
 
             click(R.string.feature_assistant)
             click(R.string.chat_send)
             click(R.string.collection_add)
-            awaitText(R.string.collection_note).performTextReplacement("Chat $suffix")
+            awaitInput(R.string.collection_note).performTextReplacement("Chat $suffix")
             click(R.string.collection_save)
             click(R.string.back)
 
@@ -98,12 +99,14 @@ class KnowledgeCollectionFlowTest {
             click(R.string.feature_knowledge)
             click(R.string.collection_title)
             click(R.string.collection_bookmarks)
-            val search = awaitText(R.string.collection_search).performScrollTo()
+            val search = awaitInput(R.string.collection_search).performScrollTo()
             search.performTextReplacement("missing-source.pdf")
             awaitText(R.string.collection_no_matches).performScrollTo().assertIsDisplayed()
             search.performTextReplacement("DERIVATIVES.PDF")
             val source = label(R.string.collection_source, "derivatives.pdf", 1, 1)
-            awaitNode(hasText(source)).performScrollTo().assertIsDisplayed()
+            val results = app.onAllNodes(hasText(source))
+            app.waitUntil(20_000) { results.fetchSemanticsNodes().isNotEmpty() }
+            results[0].performScrollTo().assertIsDisplayed()
         }
     }
 
@@ -120,6 +123,8 @@ class KnowledgeCollectionFlowTest {
     }
 
     private fun awaitText(resource: Int) = awaitNode(hasText(label(resource)))
+
+    private fun awaitInput(resource: Int) = awaitNode(hasText(label(resource)) and hasSetTextAction())
 
     private fun awaitNode(matcher: SemanticsMatcher) = app.onNode(matcher).also {
         app.waitUntil(20_000) { app.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
