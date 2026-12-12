@@ -20,6 +20,7 @@ from pypdf import PdfReader
 from pypdf.errors import PyPdfError
 
 from embeddings import MultilingualEncoder
+from summary_service import SummaryInputError, SummaryModel, SummaryService, SummaryUnavailable
 
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "seminar"
 # Tuned on the seminar PDF's exact queries, paraphrases, and unrelated queries.
@@ -208,7 +209,7 @@ class SeminarIndex:
             return [citation for _, citation in hits[:5]]
 
 
-def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
+def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRequestHandler]:
     class SearchHandler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup()
@@ -222,6 +223,9 @@ def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
                 return
             if url.path == "/v1/documents":
                 self.upload(parse_qs(url.query))
+                return
+            if url.path == "/v1/summary":
+                self.summarize()
                 return
             if self.path != "/v1/search":
                 self.respond(404, {"error": {"code": "NOT_FOUND", "message": "Unknown endpoint."}})
@@ -272,6 +276,39 @@ def search_handler(index: SeminarIndex) -> type[BaseHTTPRequestHandler]:
                 return
 
             self.respond(200, citations)
+
+        def summarize(self):
+            try:
+                size = int(self.headers.get("Content-Length", ""))
+                if not 0 < size <= 16_384:
+                    raise ValueError("Invalid request size.")
+                body = json.loads(self.rfile.read(size).decode("utf-8"))
+                if not isinstance(body, dict):
+                    raise ValueError("Invalid request.")
+                workspace = body.get("workspaceId")
+                document_id = body.get("documentId")
+                if not isinstance(workspace, str) or not workspace.strip() or not isinstance(document_id, str) or not document_id.strip():
+                    raise ValueError("Missing source.")
+                if summary_service is None:
+                    raise SummaryUnavailable("Model is not configured.")
+                summary = summary_service.generate(
+                    workspace, document_id, body.get("documentVersion"),
+                    body.get("length"), body.get("language"),
+                )
+            except PermissionError:
+                self.forbidden()
+                return
+            except (ValueError, OSError, RecursionError, SummaryInputError):
+                self.invalid_input()
+                return
+            except SummaryUnavailable:
+                self.respond(503, {"error": {"code": "UNAVAILABLE", "message": "Summary service is unavailable."}})
+                return
+            except Exception:
+                logging.exception("Summary request failed")
+                self.respond(503, {"error": {"code": "UNAVAILABLE", "message": "Summary service is unavailable."}})
+                return
+            self.respond(200, summary)
 
         def do_DELETE(self):
             url = urlsplit(self.path)
@@ -363,7 +400,8 @@ if __name__ == "__main__":
     print("Loading the semantic search model and indexing the sample PDF.", flush=True)
     database = Path(os.environ.get("SEMINAR_DATABASE", Path(__file__).resolve().parent / ".seminar-data" / "uploads.sqlite3"))
     index = SeminarIndex(FIXTURES, MultilingualEncoder(), database)
+    summary_service = SummaryService(index, SummaryModel.from_environment())
     port = int(os.environ.get("PORT", "8081"))
-    with ThreadingHTTPServer(("127.0.0.1", port), search_handler(index)) as server:
+    with ThreadingHTTPServer(("127.0.0.1", port), search_handler(index, summary_service)) as server:
         print(f"Search is listening on http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()

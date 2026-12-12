@@ -21,6 +21,7 @@ Backend dùng `Authorization: Bearer <Firebase ID token>`. Các request gửi `w
 | Phương thức | Đầu vào bổ sung | Kết quả |
 | --- | --- | --- |
 | `POST /v1/search` | `query` | Mảng trích dẫn. Mảng rỗng biểu thị truy vấn hợp lệ chưa tìm thấy đoạn. |
+| `POST /v1/summary` | `documentId`, `documentVersion`, `length` (`short` hoặc `medium`), `language` (`vi` hoặc `en`). | `documentId`, `documentVersion` và `segments`. Mỗi phần có `text` và mảng `citations` đầy đủ. |
 | `POST /v1/solve` | `question` | `steps` là mảng chuỗi có thứ tự, `answer` và `citations`. Dùng mảng rỗng khi lời giải không sử dụng tài liệu. |
 | `POST /v1/chat` | `message`, `conversationId` tùy chọn | SSE. Sự kiện `text_delta` gửi `{"text":"…"}`. Sự kiện `completed` gửi `{"conversationId":"…","citations":[…]}`. Client hủy bằng cách đóng stream. |
 
@@ -61,6 +62,8 @@ Các endpoint sau chỉ dùng cho workspace mẫu trên backend loopback. PDF c�
 | `POST /v1/documents/{documentId}/versions/1/index` | Query `workspaceId`. | Lập lại chỉ mục từ PDF đã lưu và trả metadata với `indexStatus: READY`. |
 
 `POST /v1/search` nhận mã PDF mới trong `documentIds`. Các PDF đã tải được lưu trong `backend/.seminar-data/`. Có thể dùng `SEMINAR_DATABASE` để đặt vị trí tệp SQLite.
+
+Trong backend seminar, `POST /v1/summary` dùng một tài liệu đã lập chỉ mục, tối đa 500 đoạn và 48.000 ký tự. Backend gửi đoạn nguồn tới dịch vụ mô hình được cấu hình qua `AI_BASE_URL`, `AI_MODEL` và `AI_API_KEY`, sau đó kiểm tra mã nguồn do mô hình trả về trước khi tạo trích dẫn. Khi mô hình chưa cấu hình hoặc trả kết quả không hợp lệ, API trả `UNAVAILABLE`. Endpoint seminar dùng workspace mẫu cục bộ. Bản tích hợp cần kiểm tra Firebase ID token và quyền tài liệu theo hợp đồng chung.
 
 ### Hạn mức, sự kiện học và phiên thiết bị
 
