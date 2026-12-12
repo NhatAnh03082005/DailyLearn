@@ -59,6 +59,7 @@ Các endpoint sau chỉ dùng cho workspace mẫu trên backend loopback. PDF c�
 | `POST /v1/documents` | Query `workspaceId`, `fileName`. Body là tệp với `Content-Type: application/pdf`. | Metadata tài liệu với `uploadStatus: UPLOADED` và `indexStatus: READY`. |
 | `GET /v1/documents` | Query `workspaceId`. | Mảng metadata của các PDF đã tải trong workspace mẫu. |
 | `GET /v1/documents/{documentId}/versions/{version}/pdf` | Query `workspaceId`. | Nội dung PDF của đúng mã tài liệu và phiên bản. |
+| `GET /v1/documents/{documentId}/versions/{version}` | Query `workspaceId`. | Metadata của đúng phiên bản để mở trang nguồn. Bản cũ có trạng thái chỉ mục `PENDING`. |
 | `PUT /v1/documents/{documentId}/versions/{expectedVersion}` | Query `workspaceId`, `fileName`. Body là PDF mới với `Content-Type: application/pdf`. | Lưu phiên bản tiếp theo và lập chỉ mục. Khi phiên bản đã thay đổi trả `CONFLICT`. Thử lại cùng nội dung của lần thay vừa thành công trả metadata hiện tại. |
 | `DELETE /v1/documents/{documentId}/versions/{version}/index` | Query `workspaceId`. | Gỡ chỉ mục phiên bản hiện tại, giữ PDF và trả metadata với `indexStatus: PENDING`. |
 | `POST /v1/documents/{documentId}/versions/{version}/index` | Query `workspaceId`. | Lập lại chỉ mục từ PDF hiện tại và trả metadata với `indexStatus: READY`. |

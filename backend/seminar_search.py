@@ -271,6 +271,23 @@ class SeminarIndex:
             row = connection.execute("SELECT pdf FROM upload_versions WHERE id = ? AND version = ?", (document_id, version)).fetchone()
         return row[0] if row else None
 
+    def version_metadata(self, document_id: str, version: int) -> dict | None:
+        with self.lock:
+            current = self.documents.get(document_id)
+            if current is None or not UPLOAD_ID.fullmatch(document_id):
+                return None
+            with closing(self.connect()) as connection:
+                row = connection.execute(
+                    "SELECT name, pdf FROM upload_versions WHERE id = ? AND version = ?",
+                    (document_id, version),
+                ).fetchone()
+            if row is None:
+                return None
+            if current.metadata["documentVersion"] == version:
+                return current.metadata
+            name, contents = row
+            return self.unindexed_document(self.upload_metadata(document_id, name, version), contents).metadata
+
     def search(self, query: str, document_ids: list[str]) -> list[dict]:
         with self.lock:
             documents = [self.documents[document_id] for document_id in dict.fromkeys(document_ids)]
@@ -420,6 +437,14 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
                 return
             if url.path == "/v1/documents":
                 self.respond(200, index.uploads())
+                return
+            metadata_match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/([1-9][0-9]{0,8})", url.path)
+            if metadata_match:
+                metadata = index.version_metadata(metadata_match[1], int(metadata_match[2]))
+                if metadata is None:
+                    self.respond(404, {"error": {"code": "NOT_FOUND", "message": "PDF version not found."}})
+                else:
+                    self.respond(200, metadata)
                 return
             match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/([1-9][0-9]{0,8})/pdf", url.path)
             pdf = index.uploaded_pdf(match[1], int(match[2])) if match else None

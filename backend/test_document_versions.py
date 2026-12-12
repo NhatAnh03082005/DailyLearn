@@ -125,6 +125,12 @@ class DocumentVersionsTest(unittest.TestCase):
                     self.assertEqual(2, json.load(response)["documentVersion"])
                 with urlopen(base + "/1/pdf?workspaceId=demo-math", timeout=10) as response:
                     self.assertEqual(original, response.read())
+                with urlopen(base + "/1?workspaceId=demo-math", timeout=10) as response:
+                    previous = json.load(response)
+                    self.assertEqual((1, "original.pdf", "PENDING"),
+                                     (previous["documentVersion"], previous["fileName"], previous["indexStatus"]))
+                with urlopen(base + "/2?workspaceId=demo-math", timeout=10) as response:
+                    self.assertEqual(2, json.load(response)["documentVersion"])
                 with self.assertRaises(HTTPError) as conflict:
                     urlopen(Request(base + "/1/index?workspaceId=demo-math", method="DELETE"), timeout=10)
                 self.assertEqual(409, conflict.exception.code)
