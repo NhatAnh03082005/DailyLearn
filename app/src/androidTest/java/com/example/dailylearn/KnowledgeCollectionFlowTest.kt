@@ -25,7 +25,7 @@ class KnowledgeCollectionFlowTest {
         ActivityScenario.launch(MainActivity::class.java).use {
             click(R.string.feature_knowledge)
             click(R.string.search)
-            click(R.string.collection_add)
+            clickWithin(R.string.collection_add, "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1).")
             awaitText(R.string.collection_note).performTextReplacement(title)
             click(R.string.collection_save)
             click(R.string.collection_title)
@@ -56,7 +56,7 @@ class KnowledgeCollectionFlowTest {
         val suffix = UUID.randomUUID().toString().take(8)
         ActivityScenario.launch(MainActivity::class.java).use {
             click(R.string.feature_account)
-            click(R.string.open_pdf)
+            clickWithin(R.string.open_pdf, "derivatives.pdf")
             click(R.string.collection_add)
             awaitText(R.string.collection_note).performTextReplacement("Reader $suffix")
             click(R.string.collection_save)
