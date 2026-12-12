@@ -47,17 +47,7 @@ internal class SeminarFixture(
                     workspaceId = session.getString("workspaceId"),
                     workspaceName = session.getString("workspaceName"),
                 ),
-                document = DocumentMetadata(
-                    documentId = document.getString("documentId"),
-                    workspaceId = document.getString("workspaceId"),
-                    documentVersion = document.getInt("documentVersion"),
-                    fileName = document.getString("fileName"),
-                    mimeType = document.getString("mimeType"),
-                    storagePath = document.getString("storagePath"),
-                    pageCount = document.getInt("pageCount"),
-                    uploadStatus = UploadStatus.valueOf(document.getString("uploadStatus")),
-                    indexStatus = IndexStatus.valueOf(document.getString("indexStatus")),
-                ),
+                document = document.documentMetadata(),
                 searchQuery = search.getString("query"),
                 searchAliases = search.getJSONArray("aliases").strings(),
                 searchResult = search.getJSONObject("result").citation(),
@@ -86,12 +76,24 @@ internal class SeminarFixture(
     }
 }
 
-private fun JSONObject.citation() = Citation(
+internal fun JSONObject.citation() = Citation(
     documentId = getString("documentId"),
     documentVersion = getInt("documentVersion"),
     pageNumber = getInt("pageNumber"),
     chunkId = getString("chunkId"),
     excerpt = getString("excerpt"),
+)
+
+internal fun JSONObject.documentMetadata() = DocumentMetadata(
+    documentId = getString("documentId"),
+    workspaceId = getString("workspaceId"),
+    documentVersion = getInt("documentVersion"),
+    fileName = getString("fileName"),
+    mimeType = getString("mimeType"),
+    storagePath = getString("storagePath"),
+    pageCount = getInt("pageCount"),
+    uploadStatus = UploadStatus.valueOf(getString("uploadStatus")),
+    indexStatus = IndexStatus.valueOf(getString("indexStatus")),
 )
 
 private fun JSONArray.strings() = List(length()) { getString(it) }

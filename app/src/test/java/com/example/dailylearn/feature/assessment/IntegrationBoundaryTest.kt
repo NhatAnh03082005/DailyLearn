@@ -2,6 +2,7 @@ package com.example.dailylearn.feature.assessment
 
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.model.LearningEvent
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.IndexStatus

@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.assessment
 
+import com.example.dailylearn.core.model.LearningEvent
 import org.json.JSONObject
 
 internal class SolveEventOutbox(private val storage: AssessmentStorage) {

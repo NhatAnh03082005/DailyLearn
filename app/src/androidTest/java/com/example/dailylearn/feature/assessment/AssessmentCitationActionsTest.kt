@@ -33,7 +33,7 @@ class AssessmentCitationActionsTest {
         }
         ui.onNodeWithText(ui.activity.getString(R.string.solve_exercise)).performClick()
         ui.onNodeWithText(ui.activity.getString(R.string.open_source_page, 2)).performClick()
-        ui.onNodeWithText(ui.activity.getString(R.string.assessment_save_source)).performClick()
+        ui.onNodeWithText(ui.activity.getString(R.string.collection_add)).performClick()
         ui.runOnIdle {
             assertEquals(listOf(source), opened)
             assertEquals(listOf(source), saved)

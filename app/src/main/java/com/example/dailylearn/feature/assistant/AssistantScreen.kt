@@ -8,6 +8,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +39,7 @@ internal fun AssistantScreen(
     initialRequest: ChatRequest,
     onOpenCitation: (Citation) -> Unit,
     onBack: () -> Unit,
+    onSaveCitation: (Citation) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     var message by rememberSaveable { mutableStateOf(initialRequest.message) }
@@ -88,6 +90,9 @@ internal fun AssistantScreen(
         if (job != null && answer.isEmpty()) CircularProgressIndicator()
         if (answer.isNotEmpty()) Text(answer)
         error?.let { StudyError(it) }
-        citations.forEach { CitationLink(it, onOpenCitation) }
+        citations.forEach {
+            CitationLink(it, onOpenCitation)
+            TextButton(onClick = { onSaveCitation(it) }) { Text(stringResource(R.string.collection_add)) }
+        }
     }
 }

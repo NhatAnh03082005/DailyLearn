@@ -2,19 +2,12 @@ package com.example.dailylearn.feature.assessment
 
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.model.LearningEvent
 import com.example.dailylearn.core.model.StudySession
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
-
-internal data class LearningEvent(
-    val eventId: String,
-    val workspaceId: String,
-    val featureId: String,
-    val occurredAt: String,
-    val topic: String,
-)
 
 internal fun interface LearningEventSink {
     // The authenticated adapter must deduplicate by eventId and verify the active account.

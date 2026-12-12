@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.assessment
 
+import com.example.dailylearn.core.model.LearningEvent
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.dailylearn.core.data.ErrorCode

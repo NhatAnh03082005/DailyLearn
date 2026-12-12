@@ -92,7 +92,7 @@ internal fun AssessmentScreen(
                 CitationLink(citation, onOpenCitation)
                 onSaveCitation?.let { save ->
                     TextButton(onClick = { save(citation) }) {
-                        Text(stringResource(R.string.assessment_save_source))
+                        Text(stringResource(R.string.collection_add))
                     }
                 }
             }

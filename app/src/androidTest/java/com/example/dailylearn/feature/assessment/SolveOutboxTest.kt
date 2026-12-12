@@ -3,6 +3,7 @@ package com.example.dailylearn.feature.assessment
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dailylearn.core.data.Solution
 import com.example.dailylearn.core.data.SolveRequest
+import com.example.dailylearn.core.model.LearningEvent
 import com.example.dailylearn.core.model.StudySession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers

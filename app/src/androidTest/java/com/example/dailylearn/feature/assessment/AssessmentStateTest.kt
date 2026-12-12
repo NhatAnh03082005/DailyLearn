@@ -4,6 +4,7 @@ import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.Solution
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.model.LearningEvent
 import com.example.dailylearn.core.model.StudySession
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers

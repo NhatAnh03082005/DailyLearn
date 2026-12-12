@@ -9,7 +9,7 @@ data class StudySession(
 
 enum class UploadStatus { QUEUED, UPLOADING, UPLOADED, FAILED }
 
-enum class IndexStatus { PENDING, INDEXING, READY, FAILED }
+enum class IndexStatus { PENDING, INDEXING, READY, FAILED, STALE }
 
 data class DocumentMetadata(
     val documentId: String,
@@ -30,6 +30,11 @@ data class Citation(
     val chunkId: String,
     val excerpt: String,
 )
+
+fun DocumentMetadata.canResolve(citation: Citation): Boolean =
+    documentId == citation.documentId && citation.documentVersion in 1..documentVersion &&
+        citation.pageNumber > 0 &&
+        (citation.documentVersion < documentVersion || citation.pageNumber <= pageCount)
 
 data class ReviewCard(
     val cardId: String,

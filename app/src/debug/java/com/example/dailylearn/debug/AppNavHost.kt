@@ -1,54 +1,64 @@
 package com.example.dailylearn.debug
 
-import android.graphics.BitmapFactory
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.dailylearn.BuildConfig
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ChatRequest
 import com.example.dailylearn.core.data.SearchRequest
-import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.model.Citation
+import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.feature.account.AccountScreen
-import com.example.dailylearn.feature.assessment.AssessmentScreen
-import com.example.dailylearn.feature.assessment.AssessmentStorage
-import com.example.dailylearn.feature.assessment.GenerationPreview
-import com.example.dailylearn.feature.assessment.ImageSolvePreview
-import com.example.dailylearn.feature.assessment.LocalQuestionBankRepository
-import com.example.dailylearn.feature.assessment.LocalQuizRepository
-import com.example.dailylearn.feature.assessment.MistakeReviewPreview
-import com.example.dailylearn.feature.assessment.Question
-import com.example.dailylearn.feature.assessment.QuestionDraft
-import com.example.dailylearn.feature.assessment.QuestionBankScreen
-import com.example.dailylearn.feature.assessment.QuizScreen
 import com.example.dailylearn.feature.assistant.AssistantScreen
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
+import com.example.dailylearn.feature.knowledge.KnowledgeTreePreviewScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
-import java.io.IOException
+import com.example.dailylearn.feature.knowledge.SummaryPreviewScreen
+import com.example.dailylearn.feature.knowledge.SummaryScreen
+import com.example.dailylearn.feature.knowledge.SummaryDatabase
+import com.example.dailylearn.feature.knowledge.SummaryViewModel
+import com.example.dailylearn.feature.knowledge.SearchHistoryDatabase
+import com.example.dailylearn.feature.knowledge.KnowledgeCollectionDatabase
+import com.example.dailylearn.feature.knowledge.KnowledgeCollectionScreen
+import com.example.dailylearn.feature.knowledge.KnowledgeCollectionViewModel
+import com.example.dailylearn.feature.knowledge.KnowledgeNoteDialog
+import com.example.dailylearn.feature.knowledge.KnowledgeTreeDatabase
+import com.example.dailylearn.feature.knowledge.KnowledgeTreeScreen
+import com.example.dailylearn.feature.knowledge.KnowledgeTreeViewModel
+import com.example.dailylearn.feature.knowledge.KnowledgeTreeMapScreen
+import com.example.dailylearn.feature.knowledge.IndexManagementScreen
+import com.example.dailylearn.feature.planner.StudyPlannerDatabase
+import com.example.dailylearn.feature.planner.StudyPlannerScreen
+import com.example.dailylearn.feature.planner.StudyPlannerViewModel
 
 private enum class Feature(val route: String, @get:StringRes val label: Int) {
     ACCOUNT("account", R.string.feature_account),
@@ -62,21 +72,48 @@ private enum class Feature(val route: String, @get:StringRes val label: Int) {
 internal fun AppNavHost(fixture: SeminarFixture) {
     val nav = rememberNavController()
     val gateway = remember(fixture) { FixtureGateway(fixture) }
-    val context = LocalContext.current
-    val assessmentStorage = remember(context, fixture.session) {
-        AssessmentStorage(context.noBackupFilesDir, fixture.session, seminarMode = true)
-    }
-    val questionBank = remember(assessmentStorage) { LocalQuestionBankRepository(assessmentStorage) }
-    val quiz = remember(assessmentStorage) { LocalQuizRepository(assessmentStorage) }
+    val repository = remember { SeminarSearchRepository() }
+    val knowledgeRepository = if (BuildConfig.SEMINAR_SEARCH) repository else gateway
     val workspaceId = fixture.session.workspaceId
-    val documents = listOf(fixture.document.documentId)
+    val library = viewModel { SeminarLibraryViewModel(workspaceId, repository) }
+    val libraryState by library.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val collection = viewModel {
+        KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
+    }
+    var replacingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var replacingVersion by rememberSaveable { mutableIntStateOf(0) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        val targetId = replacingId
+        val version = replacingVersion
+        replacingId = null
+        replacingVersion = 0
+        if (uri != null) {
+            if (targetId == null) {
+                library.upload(context, uri)
+            } else {
+                val document = library.state.value.documents.firstOrNull {
+                    it.documentId == targetId && it.documentVersion == version
+                }
+                if (document == null) library.reportVersionConflict() else library.upload(context, uri, document)
+            }
+        }
+    }
+    LaunchedEffect(library) {
+        if (BuildConfig.SEMINAR_SEARCH) library.refresh()
+    }
     val back: () -> Unit = { nav.popBackStack() }
+    fun openSource(document: DocumentMetadata, page: Int) {
+        nav.navigate("source/${Uri.encode(document.documentId)}/${document.documentVersion}/$page")
+    }
     val openCitation: (Citation) -> Unit = { citation ->
-        if (citation.documentId == fixture.document.documentId &&
-            citation.documentVersion == fixture.document.documentVersion &&
-            citation.pageNumber in 1..fixture.document.pageCount
+        val document = (listOf(fixture.document) + libraryState.documents).firstOrNull {
+            it.documentId == citation.documentId && citation.documentVersion in 1..it.documentVersion
+        }
+        if (document != null && citation.pageNumber > 0 &&
+            (citation.documentVersion < document.documentVersion || citation.pageNumber <= document.pageCount)
         ) {
-            nav.navigate("source/${citation.pageNumber}")
+            nav.navigate("source/${Uri.encode(citation.documentId)}/${citation.documentVersion}/${citation.pageNumber}")
         }
     }
 
@@ -99,77 +136,149 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             }
         }
         composable(Feature.ACCOUNT.route) {
-            AccountScreen(fixture.session, fixture.document, { nav.navigate("source/1") }, back)
+            AccountScreen(
+                session = fixture.session,
+                documents = listOf(fixture.document) + libraryState.documents,
+                onOpenDocument = { openSource(it, 1) },
+                onBack = back,
+                onUpload = if (BuildConfig.SEMINAR_SEARCH) ({
+                    replacingId = null
+                    replacingVersion = 0
+                    picker.launch(arrayOf("application/pdf"))
+                }) else null,
+                onRefresh = if (BuildConfig.SEMINAR_SEARCH) library::refresh else null,
+                refreshing = libraryState.refreshing,
+                uploading = libraryState.uploading,
+                error = libraryState.error,
+                onSetIndexed = if (BuildConfig.SEMINAR_SEARCH) library::setIndexed else null,
+                onReplace = if (BuildConfig.SEMINAR_SEARCH) ({ document ->
+                    replacingId = document.documentId
+                    replacingVersion = document.documentVersion
+                    picker.launch(arrayOf("application/pdf"))
+                }) else null,
+            )
         }
         composable(Feature.KNOWLEDGE.route) {
-            val model = viewModel { KnowledgeViewModel(gateway) }
+            val model = viewModel {
+                KnowledgeViewModel(knowledgeRepository, SearchHistoryDatabase.get(context).history(), fixture.session)
+            }
+            val documents = listOf(fixture.document) + libraryState.documents
             KnowledgeScreen(
-                model, SearchRequest(workspaceId, documents, fixture.searchQuery), openCitation, back
+                model, SearchRequest(workspaceId, documents.map(DocumentMetadata::documentId), fixture.searchQuery),
+                documents, openCitation, back,
+                onOpenPlanner = { nav.navigate("study-planner") },
+                onOpenSummaryPreview = { nav.navigate("summary-preview") },
+                onOpenSummary = { nav.navigate("summary") },
+                onOpenTreePreview = { nav.navigate("knowledge-tree-preview") },
+                onOpenTree = { nav.navigate("knowledge-tree") },
+                onOpenCollection = { nav.navigate("knowledge-collection") },
+                onSaveCitation = collection::startSave,
+                onOpenIndexManagement = if (BuildConfig.SEMINAR_SEARCH) ({ nav.navigate("index-management") }) else null,
             )
+        }
+        composable("index-management") {
+            IndexManagementScreen(
+                libraryState.documents, libraryState.refreshing || libraryState.uploading, libraryState.error,
+                library::refresh, library::setIndexed, back,
+            )
+        }
+        composable("summary-preview") {
+            SummaryPreviewScreen(fixture.document.fileName, back)
+        }
+        composable("summary") {
+            val model = viewModel {
+                SummaryViewModel(repository, SummaryDatabase.get(context).summaries(), fixture.session)
+            }
+            SummaryScreen(
+                model, listOf(fixture.document) + libraryState.documents, openCitation,
+                collection::startSaveWithText, back,
+            )
+        }
+        composable("knowledge-collection") {
+            KnowledgeCollectionScreen(collection, listOf(fixture.document) + libraryState.documents, openCitation, back)
+        }
+        composable("knowledge-tree-preview") {
+            KnowledgeTreePreviewScreen(fixture.document.fileName, back)
+        }
+        composable("knowledge-tree") {
+            val tree = viewModel {
+                KnowledgeTreeViewModel(KnowledgeTreeDatabase.get(context).topics(), fixture.session)
+            }
+            val collectionState by collection.state.collectAsStateWithLifecycle()
+            KnowledgeTreeScreen(tree, listOf(fixture.document) + libraryState.documents, openCitation, back, collectionState.notes) {
+                nav.navigate("knowledge-tree-map")
+            }
+        }
+        composable("knowledge-tree-map") { entry ->
+            val parent = remember(entry) { nav.getBackStackEntry("knowledge-tree") }
+            val tree = viewModel<KnowledgeTreeViewModel>(viewModelStoreOwner = parent)
+            KnowledgeTreeMapScreen(tree, back)
+        }
+        composable("study-planner") {
+            val context = LocalContext.current
+            val model = viewModel {
+                StudyPlannerViewModel(StudyPlannerDatabase.get(context).tasks(), fixture.session, context)
+            }
+            StudyPlannerScreen(model, back)
         }
         composable(Feature.FLASHCARD.route) {
             FlashcardScreen(fixture.flashcards, openCitation, back)
         }
-        composable(Feature.ASSESSMENT.route) {
-            AssessmentScreen(
-                initialRequest = SolveRequest(workspaceId, documents, fixture.solveQuestion),
-                solve = gateway::solve,
-                onOpenCitation = openCitation,
-                onBack = back,
-                fixtureMode = true,
-            ) {
-                TextButton(onClick = { nav.navigate("assessment/bank") }) {
-                    Text(stringResource(R.string.assessment_bank))
-                }
-                TextButton(onClick = { nav.navigate("assessment/quiz") }) {
-                    Text(stringResource(R.string.assessment_quiz))
-                }
-                TextButton(onClick = { nav.navigate("assessment/generation") }) {
-                    Text(stringResource(R.string.assessment_generation))
-                }
-                TextButton(onClick = { nav.navigate("assessment/mistakes") }) {
-                    Text(stringResource(R.string.assessment_mistake_review))
-                }
-                TextButton(onClick = { nav.navigate("assessment/image") }) {
-                    Text(stringResource(R.string.assessment_image_solve))
-                }
+        assessmentRoutes(Feature.ASSESSMENT.route, fixture, gateway, openCitation, collection::startSave, back) {
+            nav.navigate(it)
+        }
+        composable(Feature.ASSISTANT.route) {
+            val documents = listOf(fixture.document.documentId)
+            AssistantScreen(
+                gateway, ChatRequest(workspaceId, documents, fixture.chatMessage), openCitation, back, collection::startSave
+            )
+        }
+        composable(
+            "source/{documentId}/{version}/{page}",
+            arguments = listOf(
+                navArgument("documentId") { type = NavType.StringType },
+                navArgument("version") { type = NavType.IntType },
+                navArgument("page") { type = NavType.IntType },
+            ),
+        ) {
+            val arguments = requireNotNull(it.arguments)
+            val page = arguments.getInt("page")
+            val documentId = arguments.getString("documentId").orEmpty()
+            val version = arguments.getInt("version")
+            val current = (listOf(fixture.document) + libraryState.documents).firstOrNull { item ->
+                item.documentId == documentId
             }
-        }
-        composable("assessment/bank") {
-            QuestionBankScreen(fixture.session, questionBank, back, localStorage = true)
-        }
-        composable("assessment/quiz") {
-            val topic = stringResource(R.string.assessment_calculus)
-            val sampleQuestions = remember(topic) {
-                listOf(
-                    Question("sample-power-2", 1, QuestionDraft("(x²)′ = ?", topic, listOf("x", "2x", "x²", "2"), 1)),
-                    Question("sample-power-3", 1, QuestionDraft("(x³)′ = ?", topic, listOf("3x²", "3x", "x³", "x"), 0)),
-                )
-            }
-            QuizScreen(fixture.session, questionBank, quiz, sampleQuestions, back)
-        }
-        composable("assessment/generation") { GenerationPreview(fixture.document.fileName, back) }
-        composable("assessment/mistakes") { MistakeReviewPreview(back) }
-        composable("assessment/image") {
-            val image by produceState<ImageBitmap?>(null, fixture.ocrAsset, context) {
-                value = withContext(Dispatchers.IO) {
-                    try {
-                        context.assets.open(fixture.ocrAsset).use { BitmapFactory.decodeStream(it)?.asImageBitmap() }
-                    } catch (_: IOException) {
-                        null
+            val metadata by produceState<Result<DocumentMetadata>?>(null, documentId, version, current, libraryState.refreshing) {
+                value = null
+                if (current == null && libraryState.refreshing) return@produceState
+                value = runCatching {
+                    when {
+                        current == null || version !in 1..current.documentVersion ->
+                            throw IllegalArgumentException("Source version unavailable")
+                        current.documentVersion == version -> current
+                        else -> repository.version(documentId, version, workspaceId)
                     }
                 }
             }
-            ImageSolvePreview(image, fixture.ocrText, back)
-        }
-        composable(Feature.ASSISTANT.route) {
-            AssistantScreen(
-                gateway, ChatRequest(workspaceId, documents, fixture.chatMessage), openCitation, back
-            )
-        }
-        composable("source/{page}", arguments = listOf(navArgument("page") { type = NavType.IntType })) {
-            val page = requireNotNull(it.arguments).getInt("page")
-            SourcePreview(fixture.pdfAsset, page, back)
+            val document = metadata?.getOrNull()?.takeIf { page in 1..it.pageCount }
+            SourcePreview(
+                document = document,
+                loading = metadata == null,
+                pageNumber = page,
+                onBack = back,
+                onSavePage = { item, sourcePage ->
+                    collection.startSave(Citation(item.documentId, item.documentVersion, sourcePage, "", ""))
+                },
+            ) { source, file ->
+                if (source == fixture.document) {
+                    context.assets.open(fixture.pdfAsset).use { input ->
+                        file.outputStream().use { input.copyTo(it) }
+                    }
+                } else {
+                    repository.download(source, file)
+                }
+            }
         }
     }
+    KnowledgeNoteDialog(collection)
 }
