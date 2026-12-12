@@ -30,6 +30,9 @@ MAX_PDF_BYTES = 10 * 1024 * 1024
 MAX_PDF_PAGES = 100
 UPLOAD_ID = re.compile(r"upload-[0-9a-f]{64}")
 
+class VersionConflict(Exception):
+    pass
+
 
 def normalize(text: str) -> str:
     return " ".join(re.findall(r"[^\W_]+", unicodedata.normalize("NFKC", text).casefold()))
@@ -105,14 +108,41 @@ class SeminarIndex:
 
         database.parent.mkdir(parents=True, exist_ok=True)
         with closing(self.connect()) as connection:
-            connection.execute(
-                "CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, name TEXT NOT NULL, pdf BLOB NOT NULL)"
-            )
-            connection.execute("CREATE TABLE IF NOT EXISTS removed_indexes (id TEXT PRIMARY KEY)")
-            removed = {row[0] for row in connection.execute("SELECT id FROM removed_indexes")}
-            for document_id, name, contents in connection.execute("SELECT id, name, pdf FROM uploads ORDER BY rowid"):
-                metadata = self.upload_metadata(document_id, name)
-                if document_id in removed:
+            connection.execute("BEGIN IMMEDIATE")
+            try:
+                connection.execute(
+                    "CREATE TABLE IF NOT EXISTS uploads (id TEXT PRIMARY KEY, name TEXT NOT NULL, pdf BLOB NOT NULL)"
+                )
+                columns = {row[1] for row in connection.execute("PRAGMA table_info(uploads)")}
+                if "current_version" not in columns:
+                    connection.execute("ALTER TABLE uploads ADD COLUMN current_version INTEGER NOT NULL DEFAULT 1")
+                connection.execute("CREATE TABLE IF NOT EXISTS removed_indexes (id TEXT PRIMARY KEY)")
+                connection.execute("""
+                    CREATE TABLE IF NOT EXISTS upload_versions (
+                        id TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, pdf BLOB NOT NULL,
+                        indexed INTEGER NOT NULL, PRIMARY KEY (id, version)
+                    )
+                """)
+                connection.execute("""
+                    INSERT OR IGNORE INTO upload_versions (id, version, name, pdf, indexed)
+                    SELECT uploads.id, 1, uploads.name, uploads.pdf,
+                        CASE WHEN removed_indexes.id IS NULL THEN 1 ELSE 0 END
+                    FROM uploads LEFT JOIN removed_indexes ON uploads.id = removed_indexes.id
+                    WHERE uploads.current_version = 1
+                """)
+                connection.execute("COMMIT")
+            except Exception:
+                connection.execute("ROLLBACK")
+                raise
+            for document_id, version, name, contents, indexed in connection.execute("""
+                SELECT uploads.id, upload_versions.version, upload_versions.name, upload_versions.pdf,
+                    upload_versions.indexed
+                FROM uploads JOIN upload_versions
+                ON uploads.id = upload_versions.id AND uploads.current_version = upload_versions.version
+                ORDER BY uploads.rowid
+            """):
+                metadata = self.upload_metadata(document_id, name, version)
+                if not indexed:
                     self.documents[document_id] = self.unindexed_document(metadata, contents)
                 else:
                     self.documents[document_id] = IndexedDocument(metadata, contents, encoder)
@@ -120,14 +150,14 @@ class SeminarIndex:
     def connect(self):
         return sqlite3.connect(self.database, isolation_level=None)
 
-    def upload_metadata(self, document_id: str, file_name: str) -> dict:
+    def upload_metadata(self, document_id: str, file_name: str, version: int = 1) -> dict:
         return {
             "documentId": document_id,
             "workspaceId": self.workspace_id,
-            "documentVersion": 1,
+            "documentVersion": version,
             "fileName": file_name,
             "mimeType": "application/pdf",
-            "storagePath": f"seminar/{self.workspace_id}/{document_id}/1",
+            "storagePath": f"seminar/{self.workspace_id}/{document_id}/{version}",
             "uploadStatus": "UPLOADED",
             "indexStatus": "READY",
         }
@@ -139,48 +169,96 @@ class SeminarIndex:
         document.embeddings = None
         return document
 
-    def remove_index(self, document_id: str) -> dict:
+    def remove_index(self, document_id: str, version: int | None = None) -> dict:
         with self.lock:
             document = self.documents.get(document_id)
             if document is None or not UPLOAD_ID.fullmatch(document_id):
                 raise KeyError(document_id)
+            if version is not None and document.metadata["documentVersion"] != version:
+                raise VersionConflict(document_id)
             with closing(self.connect()) as connection:
                 row = connection.execute("SELECT pdf FROM uploads WHERE id = ?", (document_id,)).fetchone()
                 if row is None:
                     raise KeyError(document_id)
                 replacement = self.unindexed_document(document.metadata, row[0])
-                connection.execute("INSERT OR IGNORE INTO removed_indexes VALUES (?)", (document_id,))
+                connection.execute("UPDATE upload_versions SET indexed = 0 WHERE id = ? AND version = ?",
+                                   (document_id, document.metadata["documentVersion"]))
             self.documents[document_id] = replacement
             return replacement.metadata
 
-    def reindex(self, document_id: str) -> dict:
+    def reindex(self, document_id: str, version: int | None = None) -> dict:
         with self.lock:
             document = self.documents.get(document_id)
             if document is None or not UPLOAD_ID.fullmatch(document_id):
                 raise KeyError(document_id)
+            if version is not None and document.metadata["documentVersion"] != version:
+                raise VersionConflict(document_id)
             with closing(self.connect()) as connection:
                 row = connection.execute("SELECT pdf FROM uploads WHERE id = ?", (document_id,)).fetchone()
                 if row is None:
                     raise KeyError(document_id)
                 replacement = IndexedDocument({**document.metadata, "indexStatus": "READY"}, row[0], self.encoder)
-                connection.execute("DELETE FROM removed_indexes WHERE id = ?", (document_id,))
+                connection.execute("UPDATE upload_versions SET indexed = 1 WHERE id = ? AND version = ?",
+                                   (document_id, document.metadata["documentVersion"]))
             self.documents[document_id] = replacement
             return replacement.metadata
 
     def upload(self, file_name: str, contents: bytes) -> dict:
-        document_id = f"upload-{sha256(contents).hexdigest()}"
         with self.lock:
-            existing = self.documents.get(document_id)
-        if existing is not None:
-            return existing.metadata
+            with closing(self.connect()) as connection:
+                for attempt in range(10_000):
+                    source = contents if attempt == 0 else f"duplicate:{attempt}:".encode() + contents
+                    document_id = f"upload-{sha256(source).hexdigest()}"
+                    existing = self.documents.get(document_id)
+                    if existing is None:
+                        break
+                    row = connection.execute("SELECT pdf FROM uploads WHERE id = ?", (document_id,)).fetchone()
+                    if row is not None and row[0] == contents:
+                        return existing.metadata
+                else:
+                    raise VersionConflict("Too many documents with the same original content.")
+                document = IndexedDocument(self.upload_metadata(document_id, file_name), contents, self.encoder)
+                connection.execute("BEGIN IMMEDIATE")
+                try:
+                    connection.execute("INSERT INTO uploads (id, name, pdf, current_version) VALUES (?, ?, ?, 1)",
+                                       (document_id, file_name, contents))
+                    connection.execute("INSERT INTO upload_versions VALUES (?, 1, ?, ?, 1)",
+                                       (document_id, file_name, contents))
+                    connection.execute("COMMIT")
+                except Exception:
+                    connection.execute("ROLLBACK")
+                    raise
+            self.documents[document_id] = document
+            return document.metadata
 
-        document = IndexedDocument(self.upload_metadata(document_id, file_name), contents, self.encoder)
+    def replace(self, document_id: str, expected_version: int, file_name: str, contents: bytes) -> dict:
         with self.lock:
-            if document_id not in self.documents:
-                with closing(self.connect()) as connection:
-                    connection.execute("INSERT INTO uploads VALUES (?, ?, ?)", (document_id, file_name, contents))
-                self.documents[document_id] = document
-            return self.documents[document_id].metadata
+            current = self.documents.get(document_id)
+            if current is None or not UPLOAD_ID.fullmatch(document_id):
+                raise KeyError(document_id)
+            with closing(self.connect()) as connection:
+                row = connection.execute("SELECT current_version, pdf FROM uploads WHERE id = ?", (document_id,)).fetchone()
+                if row is None:
+                    raise KeyError(document_id)
+                current_version, current_pdf = row
+                if current_pdf == contents and expected_version in (current_version, current_version - 1):
+                    return current.metadata
+                if expected_version != current_version:
+                    raise VersionConflict(document_id)
+                next_version = current_version + 1
+                replacement = IndexedDocument(self.upload_metadata(document_id, file_name, next_version), contents, self.encoder)
+                connection.execute("BEGIN IMMEDIATE")
+                try:
+                    connection.execute("INSERT INTO upload_versions VALUES (?, ?, ?, ?, 1)",
+                                       (document_id, next_version, file_name, contents))
+                    connection.execute("UPDATE uploads SET name = ?, pdf = ?, current_version = ? WHERE id = ?",
+                                       (file_name, contents, next_version, document_id))
+                    connection.execute("COMMIT")
+                except Exception:
+                    connection.execute("ROLLBACK")
+                    raise
+            self.documents[document_id] = replacement
+            return replacement.metadata
 
     def uploads(self) -> list[dict]:
         with self.lock:
@@ -188,9 +266,9 @@ class SeminarIndex:
                 document.metadata for key, document in self.documents.items() if UPLOAD_ID.fullmatch(key)
             ]
 
-    def uploaded_pdf(self, document_id: str) -> bytes | None:
+    def uploaded_pdf(self, document_id: str, version: int = 1) -> bytes | None:
         with closing(self.connect()) as connection:
-            row = connection.execute("SELECT pdf FROM uploads WHERE id = ?", (document_id,)).fetchone()
+            row = connection.execute("SELECT pdf FROM upload_versions WHERE id = ? AND version = ?", (document_id, version)).fetchone()
         return row[0] if row else None
 
     def search(self, query: str, document_ids: list[str]) -> list[dict]:
@@ -217,9 +295,9 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
 
         def do_POST(self):
             url = urlsplit(self.path)
-            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/1/index", url.path)
+            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/([1-9][0-9]{0,8})/index", url.path)
             if match:
-                self.update_index(match[1], parse_qs(url.query), remove=False)
+                self.update_index(match[1], int(match[2]), parse_qs(url.query), remove=False)
                 return
             if url.path == "/v1/documents":
                 self.upload(parse_qs(url.query))
@@ -312,17 +390,20 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
 
         def do_DELETE(self):
             url = urlsplit(self.path)
-            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/1/index", url.path)
+            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/([1-9][0-9]{0,8})/index", url.path)
             if match:
-                self.update_index(match[1], parse_qs(url.query), remove=True)
+                self.update_index(match[1], int(match[2]), parse_qs(url.query), remove=True)
             else:
                 self.respond(404, {"error": {"code": "NOT_FOUND", "message": "Index not found."}})
 
-        def update_index(self, document_id, params, *, remove):
+        def update_index(self, document_id, version, params, *, remove):
             if not self.check_workspace(params):
                 return
             try:
-                metadata = index.remove_index(document_id) if remove else index.reindex(document_id)
+                metadata = index.remove_index(document_id, version) if remove else index.reindex(document_id, version)
+            except VersionConflict:
+                self.conflict()
+                return
             except KeyError:
                 self.respond(404, {"error": {"code": "NOT_FOUND", "message": "Index not found."}})
                 return
@@ -340,14 +421,22 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
             if url.path == "/v1/documents":
                 self.respond(200, index.uploads())
                 return
-            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/1/pdf", url.path)
-            pdf = index.uploaded_pdf(match[1]) if match else None
+            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/([1-9][0-9]{0,8})/pdf", url.path)
+            pdf = index.uploaded_pdf(match[1], int(match[2])) if match else None
             if pdf is None:
                 self.respond(404, {"error": {"code": "NOT_FOUND", "message": "PDF version not found."}})
             else:
                 self.write_response(200, "application/pdf", pdf)
 
-        def upload(self, params):
+        def do_PUT(self):
+            url = urlsplit(self.path)
+            match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/([1-9][0-9]{0,8})", url.path)
+            if not match:
+                self.respond(404, {"error": {"code": "NOT_FOUND", "message": "Document not found."}})
+                return
+            self.upload(parse_qs(url.query), document_id=match[1], expected_version=int(match[2]))
+
+        def upload(self, params, document_id=None, expected_version=None):
             if not self.check_workspace(params):
                 return
             names = params.get("fileName", [])
@@ -360,7 +449,16 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
                 contents = self.rfile.read(size)
                 if len(contents) != size or not contents.startswith(b"%PDF-"):
                     raise ValueError("Invalid PDF.")
-                metadata = index.upload(names[0].strip(), contents)
+                if document_id is None:
+                    metadata = index.upload(names[0].strip(), contents)
+                else:
+                    metadata = index.replace(document_id, expected_version, names[0].strip(), contents)
+            except VersionConflict:
+                self.conflict()
+                return
+            except KeyError:
+                self.respond(404, {"error": {"code": "NOT_FOUND", "message": "Document not found."}})
+                return
             except (ValueError, OSError, PyPdfError, RecursionError):
                 self.invalid_input()
                 return
@@ -378,6 +476,9 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
 
         def forbidden(self):
             self.respond(403, {"error": {"code": "FORBIDDEN", "message": "Outside the seminar data scope."}})
+
+        def conflict(self):
+            self.respond(409, {"error": {"code": "CONFLICT", "message": "Document version changed. Refresh and retry."}})
 
         def invalid_input(self):
             self.respond(400, {"error": {"code": "INVALID_INPUT", "message": "Invalid search request."}})

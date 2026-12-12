@@ -46,22 +46,26 @@ Lỗi trả `{"error":{"code":"QUOTA_EXCEEDED","message":"…"}}` với mã HTTP
 | `OFFLINE` | Client xác định mất kết nối |
 | `QUOTA_EXCEEDED` | Backend từ chối vì vượt hạn mức |
 | `UNAVAILABLE` | Dịch vụ tạm lỗi |
+| `CONFLICT` | Phiên bản tài liệu đã thay đổi. Tải lại metadata trước khi thử lại. |
 
 ## Các luồng dùng chung khác
 
 ### Tải PDF trong bản seminar cục bộ
 
-Các endpoint sau chỉ dùng cho workspace mẫu trên backend loopback. PDF có lớp văn bản, tối đa 10 MiB và 100 trang. Mỗi nội dung PDF có một mã ổn định và phiên bản `1`. Tải lại cùng nội dung trả metadata của lần tải đầu. Backend trả thành công sau khi đã tạo chỉ mục và lưu PDF.
+Các endpoint sau chỉ dùng cho workspace mẫu trên backend loopback. PDF có lớp văn bản, tối đa 10 MiB và 100 trang. Tài liệu mới bắt đầu ở phiên bản `1`. Khi thay PDF, mã tài liệu giữ nguyên và phiên bản tăng. Tải lại cùng nội dung hiện tại trả metadata hiện tại. Backend trả thành công sau khi đã tạo chỉ mục và lưu PDF.
 
 | Phương thức | Đầu vào | Kết quả |
 | --- | --- | --- |
 | `POST /v1/documents` | Query `workspaceId`, `fileName`. Body là tệp với `Content-Type: application/pdf`. | Metadata tài liệu với `uploadStatus: UPLOADED` và `indexStatus: READY`. |
 | `GET /v1/documents` | Query `workspaceId`. | Mảng metadata của các PDF đã tải trong workspace mẫu. |
 | `GET /v1/documents/{documentId}/versions/{version}/pdf` | Query `workspaceId`. | Nội dung PDF của đúng mã tài liệu và phiên bản. |
-| `DELETE /v1/documents/{documentId}/versions/1/index` | Query `workspaceId`. | Gỡ chỉ mục, giữ PDF và trả metadata với `indexStatus: PENDING`. |
-| `POST /v1/documents/{documentId}/versions/1/index` | Query `workspaceId`. | Lập lại chỉ mục từ PDF đã lưu và trả metadata với `indexStatus: READY`. |
+| `PUT /v1/documents/{documentId}/versions/{expectedVersion}` | Query `workspaceId`, `fileName`. Body là PDF mới với `Content-Type: application/pdf`. | Lưu phiên bản tiếp theo và lập chỉ mục. Khi phiên bản đã thay đổi trả `CONFLICT`. Thử lại cùng nội dung của lần thay vừa thành công trả metadata hiện tại. |
+| `DELETE /v1/documents/{documentId}/versions/{version}/index` | Query `workspaceId`. | Gỡ chỉ mục phiên bản hiện tại, giữ PDF và trả metadata với `indexStatus: PENDING`. |
+| `POST /v1/documents/{documentId}/versions/{version}/index` | Query `workspaceId`. | Lập lại chỉ mục từ PDF hiện tại và trả metadata với `indexStatus: READY`. |
 
 `POST /v1/search` nhận mã PDF mới trong `documentIds`. Các PDF đã tải được lưu trong `backend/.seminar-data/`. Có thể dùng `SEMINAR_DATABASE` để đặt vị trí tệp SQLite.
+
+Chỉ phiên bản tài liệu hiện tại được truy xuất và lập lại chỉ mục. Các bản PDF trước vẫn đọc được qua đường dẫn phiên bản để mở nguồn đã lưu. Yêu cầu thay đổi chỉ mục của phiên bản cũ trả `CONFLICT`.
 
 Trong backend seminar, `POST /v1/summary` dùng một tài liệu đã lập chỉ mục, tối đa 500 đoạn và 48.000 ký tự. Backend gửi đoạn nguồn tới dịch vụ mô hình được cấu hình qua `AI_BASE_URL`, `AI_MODEL` và `AI_API_KEY`, sau đó kiểm tra mã nguồn do mô hình trả về trước khi tạo trích dẫn. Khi mô hình chưa cấu hình hoặc trả kết quả không hợp lệ, API trả `UNAVAILABLE`. Endpoint seminar dùng workspace mẫu cục bộ. Bản tích hợp cần kiểm tra Firebase ID token và quyền tài liệu theo hợp đồng chung.
 
