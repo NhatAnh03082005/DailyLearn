@@ -29,9 +29,11 @@ import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.AssessmentScreen
 import com.example.dailylearn.feature.assistant.AssistantScreen
 import com.example.dailylearn.feature.flashcard.Flashcard
+import com.example.dailylearn.feature.flashcard.FlashcardAiPreviewScreen
 import com.example.dailylearn.feature.flashcard.FlashcardDeck
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.flashcard.FlashcardViewModel
+import com.example.dailylearn.feature.flashcard.FlashcardVoicePreviewScreen
 import com.example.dailylearn.feature.flashcard.data.FlashcardPdfExporter
 import com.example.dailylearn.feature.flashcard.data.FlashcardRepository
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
@@ -44,6 +46,9 @@ private enum class Feature(val route: String, @get:StringRes val label: Int) {
     ASSESSMENT("assessment", R.string.feature_assessment),
     ASSISTANT("assistant", R.string.feature_assistant),
 }
+
+private const val FLASHCARD_AI_PREVIEW_ROUTE = "flashcard/ai-preview"
+private const val FLASHCARD_VOICE_PREVIEW_ROUTE = "flashcard/voice-preview"
 
 @Composable
 internal fun AppNavHost(fixture: SeminarFixture) {
@@ -100,7 +105,19 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                     },
                 )
             }
-            FlashcardScreen(model, openCitation, back)
+            FlashcardScreen(
+                model = model,
+                onOpenCitation = openCitation,
+                onOpenAiPreview = { nav.navigate(FLASHCARD_AI_PREVIEW_ROUTE) },
+                onOpenVoicePreview = { nav.navigate(FLASHCARD_VOICE_PREVIEW_ROUTE) },
+                onBack = back,
+            )
+        }
+        composable(FLASHCARD_AI_PREVIEW_ROUTE) {
+            FlashcardAiPreviewScreen(fixture.document.fileName, fixture.flashcards, back)
+        }
+        composable(FLASHCARD_VOICE_PREVIEW_ROUTE) {
+            FlashcardVoicePreviewScreen(fixture.flashcards.firstOrNull(), back)
         }
         composable(Feature.ASSESSMENT.route) {
             AssessmentScreen(

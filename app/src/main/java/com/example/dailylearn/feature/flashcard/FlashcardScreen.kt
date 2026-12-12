@@ -40,6 +40,8 @@ import java.util.UUID
 internal fun FlashcardScreen(
     model: FlashcardViewModel,
     onOpenCitation: (Citation) -> Unit,
+    onOpenAiPreview: () -> Unit,
+    onOpenVoicePreview: () -> Unit,
     onBack: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -79,6 +81,14 @@ internal fun FlashcardScreen(
                         }
                     },
                 )
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onOpenAiPreview) {
+                Text(stringResource(R.string.flashcard_ai_preview))
+            }
+            OutlinedButton(onClick = onOpenVoicePreview) {
+                Text(stringResource(R.string.flashcard_voice_preview))
             }
         }
     }

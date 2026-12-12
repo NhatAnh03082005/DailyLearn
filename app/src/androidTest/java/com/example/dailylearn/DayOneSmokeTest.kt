@@ -1,11 +1,14 @@
 package com.example.dailylearn
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
 import org.junit.Rule
 import org.junit.Test
@@ -57,6 +60,29 @@ class DayOneSmokeTest {
             .performTextReplacement("Đạo hàm cho biết điều gì?")
         click(R.string.chat_send)
         awaitText(label(R.string.open_source_page, 1)).assertIsDisplayed()
+    }
+
+    @Test
+    fun opensBothFlashcardPreviewsAndReturnsToDeck() {
+        click(R.string.feature_flashcard)
+        awaitText(label(R.string.flashcard_ai_preview)).performScrollTo().performClick()
+        awaitText(label(R.string.flashcard_preview_in_development)).assertIsDisplayed()
+        app.onNodeWithText(label(R.string.flashcard_ai_source)).assertIsDisplayed()
+        app.onNodeWithText("5").performScrollTo().performClick().assertIsSelected()
+        app.onNodeWithText(label(R.string.flashcard_ai_generate))
+            .performScrollTo()
+            .assertIsNotEnabled()
+        app.onNodeWithText(label(R.string.flashcard_ai_sample)).assertExists()
+        click(R.string.back)
+
+        awaitText(label(R.string.flashcard_voice_preview)).performScrollTo().performClick()
+        awaitText(label(R.string.flashcard_preview_in_development)).assertIsDisplayed()
+        app.onNodeWithText(label(R.string.flashcard_voice_listen)).assertIsNotEnabled()
+        app.onNodeWithText(label(R.string.flashcard_voice_record)).assertIsNotEnabled()
+        app.onNodeWithText(label(R.string.flashcard_voice_sample_transcript)).assertExists()
+        click(R.string.back)
+
+        awaitText(label(R.string.flashcard_add)).performScrollTo().assertIsDisplayed()
     }
 
     private fun assertPdfPage(page: Int) {
