@@ -14,6 +14,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.example.dailylearn.R
+import com.example.dailylearn.core.data.AiGateway
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.StudySession
@@ -35,17 +36,15 @@ import kotlinx.coroutines.withContext
 internal fun NavGraphBuilder.assessmentRoutes(
     route: String,
     fixture: SeminarFixture,
-    gateway: FixtureGateway,
+    gateway: AiGateway,
+    request: SolveRequest,
     onOpenCitation: (Citation) -> Unit,
     onSaveCitation: (Citation) -> Unit,
     onBack: () -> Unit,
     navigate: (String) -> Unit,
 ) {
     composable(route) {
-        AssessmentScreen(
-            gateway, SolveRequest(fixture.session.workspaceId, listOf(fixture.document.documentId), fixture.solveQuestion),
-            onOpenCitation, onBack, onSaveCitation,
-        ) {
+        AssessmentScreen(gateway, request, onOpenCitation, onBack, onSaveCitation) {
             listOf(
                 "assessment/bank" to R.string.assessment_bank,
                 "assessment/quiz" to R.string.assessment_quiz,

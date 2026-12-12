@@ -1,11 +1,13 @@
 """Firebase adapters for composition in the shared backend."""
 import os
 
-from .gemini_solve import build_gemini_provider
+from .gemini_config import ConfigurationError
+from .gemini_solve import GeminiSolveProvider, build_gemini_provider
 from .solve_service import DocumentScope, SolveError, SolveService
 
 
-def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserve_request, gemini_live_authorized=None):
+def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserve_request,
+                                 gemini_live_authorized=None, gemini_gateway=None):
     """Compose with the shared host's scoped index and atomic quota reservation."""
     auth_emulated = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
     firestore_emulated = bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
@@ -24,10 +26,17 @@ def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserv
         if result is not True:
             raise SolveError("UNAVAILABLE")
 
-    if gemini_live_authorized is None:
-        gemini_live_authorized = os.environ.get("DAILYLEARN_GEMINI_FREE_PROJECT_CONFIRMED") == "1"
-    return SolveService(access.verify_token, access.authorize, retrieve, admit,
-                        build_gemini_provider(live_authorized=gemini_live_authorized))
+    if gemini_gateway is not None:
+        if gemini_live_authorized is not None:
+            raise ValueError("Configure provider authorization when constructing the shared gateway.")
+        if not gemini_gateway.settings.free_only:
+            raise ConfigurationError("F20 requires AI_FREE_TIER_ONLY=true.")
+        provider = GeminiSolveProvider(gemini_gateway)
+    else:
+        if gemini_live_authorized is None:
+            gemini_live_authorized = os.environ.get("DAILYLEARN_GEMINI_FREE_PROJECT_CONFIRMED") == "1"
+        provider = build_gemini_provider(live_authorized=gemini_live_authorized)
+    return SolveService(access.verify_token, access.authorize, retrieve, admit, provider)
 
 
 class FirebaseSolveAccess:

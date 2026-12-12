@@ -29,6 +29,9 @@ F20 now uses the [shared Gemini gateway](gemini-gateway.md), with server-side
 the Gemini CLI wrapper; the wrapper loads the local environment before Firebase
 initialization. Embedded callers can pass `gemini_live_authorized=True` to
 `build_firebase_solve_service` after confirming the selected project is unbilled.
+If the host already owns a process-wide gateway for other features, pass it as
+`gemini_gateway=gateway` and configure authorization on that instance. F20
+requires a Free Tier gateway in either mode.
 An unconfigured gateway returns `UNAVAILABLE` before retrieval or quota use.
 Google quota exhaustion maps to `QUOTA_EXCEEDED` with a `Retry-After` header
 when available. The per-user quota reservation remains a separate host concern.

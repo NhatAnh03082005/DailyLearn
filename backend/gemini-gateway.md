@@ -116,8 +116,11 @@ Android, proxy và host.
 
 ## Điểm nối các tính năng
 
-Mỗi process dùng một `GeminiGateway` cho F07/F11/F16/F19/F20/F21. Chủ từng
-tính năng giữ prompt, phân quyền, quy tắc lưu dữ liệu và validation nghiệp vụ.
+Khởi tạo một `GeminiGateway` khi host khởi động rồi truyền cùng instance vào
+các adapter. Circuit, round robin và quota của gateway dùng chung trong process.
+Nếu host chạy nhiều process hoặc replica, chủ host cần cơ chế quota dùng chung
+của nhóm trước khi bật traffic thật. Chủ từng tính năng giữ prompt, phân quyền,
+quy tắc lưu dữ liệu và validation nghiệp vụ.
 
 ```python
 from contextlib import aclosing
@@ -125,7 +128,9 @@ from backend.gemini_config import backend_environment, parse_settings
 from backend.gemini_gateway import GeminiGateway
 from backend.gemini_types import GenerationRequest
 
-gateway = GeminiGateway(parse_settings(backend_environment()), live_authorized=confirmed_free_project)
+gateway = GeminiGateway(
+    parse_settings(backend_environment()), live_authorized=confirmed_free_project,
+)
 
 result = await gateway.generate(GenerationRequest("F16", prompt, schema=approved_schema))
 structured_output = result.value
@@ -135,6 +140,20 @@ async with aclosing(gateway.stream(GenerationRequest("F21", message))) as events
         if event.text:
             await write_chat_delta(event.text)
 ```
+
+| Tính năng | Cách nối trên backend | Kiểm tra trước khi trả hoặc lưu |
+| --- | --- | --- |
+| F07 tóm tắt tài liệu | `generate` với schema đã duyệt và đoạn nguồn được cấp quyền. | Tra ID nguồn do model chọn trong chính tập đoạn đã gửi và kiểm tra phiên bản. |
+| F11 gợi ý flashcard | `generate` với schema bản nháp thẻ và tài liệu được phép đọc. | Kiểm tra mặt trước/sau và nguồn. Người dùng duyệt trước khi lưu theo luồng hiện có. |
+| F16 gợi ý câu hỏi | `generate` với schema câu hỏi và phạm vi tài liệu đã chọn. | Kiểm tra lựa chọn, chỉ số đáp án và nguồn trước khi đưa bản nháp vào F17. |
+| F19 ôn lỗi sai | `generate` từ snapshot lượt làm F18 của người dùng. | Giữ điểm và đáp án gốc. Kiểm tra giải thích và mọi nguồn được đề xuất. |
+| F20 giải bài | Truyền `gemini_gateway=gateway` vào `build_firebase_solve_service` rồi dùng `handle_solve_post` cho `POST /v1/solve`. | Adapter giữ schema, xác minh Firebase, quyền tài liệu, quota và mapping lỗi HTTP. Chạy handler đồng bộ trong worker của host. |
+| F21 chat | `stream` cho text; `generate` khi luồng cần JSON hợp lệ hoàn chỉnh. | Lấy ngữ cảnh theo quyền và nối citation qua hợp đồng chat. Nếu đứt stream sau delta đầu, kết thúc theo hợp đồng của host. |
+
+Chủ host xác nhận dự án chưa bật billing và cấu hình `GEMINI_API_KEYS` trên
+backend. Với cùng instance dùng cho F20, giữ `AI_FREE_TIER_ONLY=true`. Chạy
+`python -m backend.gemini_cli check` để kiểm tra cấu hình local. Các tính năng
+ở bảng trên có điểm nối để chủ tính năng sử dụng; PR bàn giao chỉ nối F20.
 
 Đính kèm ảnh qua `ImageInput(mime_type, image_bytes)`. Adapter dùng
 `GatewayError.category` và `retry_after` để map về hợp đồng hiện có. F20 giữ

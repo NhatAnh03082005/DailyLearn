@@ -33,6 +33,7 @@ import com.example.dailylearn.BuildConfig
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ChatRequest
 import com.example.dailylearn.core.data.SearchRequest
+import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.ui.FeatureScreen
@@ -224,7 +225,11 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         composable(Feature.FLASHCARD.route) {
             FlashcardScreen(fixture.flashcards, openCitation, back)
         }
-        assessmentRoutes(Feature.ASSESSMENT.route, fixture, gateway, openCitation, collection::startSave, back) {
+        val assessmentRequest = SolveRequest(workspaceId, listOf(fixture.document.documentId), fixture.solveQuestion)
+        assessmentRoutes(
+            Feature.ASSESSMENT.route, fixture, gateway, assessmentRequest,
+            openCitation, collection::startSave, back,
+        ) {
             nav.navigate(it)
         }
         composable(Feature.ASSISTANT.route) {

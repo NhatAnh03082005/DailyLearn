@@ -18,6 +18,7 @@ from .gemini_gateway import GeminiGateway
 from .gemini_solve import GeminiSolveProvider
 from .gemini_transport import GeminiTransport, http_failure
 from .gemini_types import Chunk, Failure, GatewayError, GenerationRequest, ImageInput, Usage
+from .solve_firebase import build_firebase_solve_service
 from .solve_service import DocumentScope, ProviderNotConfigured, SolveService
 from .test_solve import serve
 
@@ -463,6 +464,27 @@ class TransportTest(unittest.IsolatedAsyncioTestCase):
 
 
 class SolveIntegrationTest(unittest.TestCase):
+    def test_firebase_host_can_share_gateway_and_its_quota_with_other_features(self):
+        fake = Scripted([Chunk('{"answer":"4","steps":["Add"],"sourceIds":[]}', done=True)])
+        gateway = GeminiGateway(parse_settings({"GEMINI_API_KEYS": KEYS}), fake, live_authorized=True)
+        with patch.dict("os.environ", {}, clear=True), patch("backend.solve_firebase.FirebaseSolveAccess") as auth:
+            auth.return_value.verify_token.return_value = "student"
+            auth.return_value.authorize.return_value = {}
+            service = build_firebase_solve_service(
+                None, None, search_scoped=lambda *_: [], reserve_request=lambda *_: True, gemini_gateway=gateway,
+            )
+        body = {"workspaceId": "math", "documentIds": [], "question": "2+2?"}
+        self.assertEqual(service.solve("Bearer test", body)["answer"], "4")
+        self.assertEqual(gateway.metrics()["attempts"], 1)
+
+    def test_firebase_host_rejects_a_paid_gateway(self):
+        gateway = GeminiGateway(parse_settings({"AI_FREE_TIER_ONLY": "false"}), Scripted())
+        with patch.dict("os.environ", {}, clear=True):
+            with self.assertRaisesRegex(ConfigurationError, "AI_FREE_TIER_ONLY=true"):
+                build_firebase_solve_service(
+                    None, None, search_scoped=lambda *_: [], reserve_request=lambda *_: True, gemini_gateway=gateway,
+                )
+
     def test_gemini_adapter_preserves_authorized_citation_and_app_admission(self):
         body = {"workspaceId": "math", "documentIds": ["pdf"], "question": "2 + 2?"}
         source = dict(documentId="pdf", documentVersion=1, pageNumber=2, chunkId="authorized", excerpt="Math facts")

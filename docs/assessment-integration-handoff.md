@@ -5,10 +5,11 @@
 | Phạm vi | Mức sẵn sàng | Điều kiện còn lại |
 | --- | --- | --- |
 | F17 và F18 | `LOCAL_READY` | APK debug lưu và đọc lại dữ liệu thật trên thiết bị. Leader xác nhận phương án lưu và nghiệm thu với phiên đã ghép. |
-| F20 Android và HTTP/model adapter | `LOCAL_READY` | Fixture có nhãn rõ. Host chung, chỉ mục theo UID, quota và provider còn chờ ghép. |
+| F20 Android và HTTP/model adapter | `F20_LOCAL_READY` | Fixture có nhãn rõ. Host chung, chỉ mục theo UID, quota và F23 còn chờ ghép. |
 | F20 Firebase Auth và metadata | `INTEGRATION_READY` | Adapter đã chạy với Auth và Firestore emulator. Chủ Auth/host cần nối session, cấu hình và đường dẫn nguồn của app tích hợp. |
 | F16, F19, F20 ảnh | `SEMINAR_READY` ở mức preview | Giữ nhãn song ngữ. Xử lý AI, phân tích và OCR đầy đủ thuộc mốc sau. |
-| F20 giải bằng provider, F23 và nghiệm thu APK nhóm | `BLOCKED` | Thiếu chứng cứ end-to-end với provider được duyệt, chỉ mục có phân quyền, quota và F23 thật. |
+| Shared Gemini gateway | `GATEWAY_IMPLEMENTATION_READY`, `REAL_PROVIDER_VERIFIED` | Ba model trả kết quả hợp lệ trong lượt Free Tier. Flash-Lite gặp lỗi tạm thời. |
+| APK nhóm và F23 | `BLOCKED` | Chờ bằng chứng end-to-end trên host chung với chỉ mục có phân quyền, quota và đích nhận F23 thật. |
 
 `INTEGRATION_READY` ở đây xác nhận điểm nối đã kiểm chứng, còn
 `SEMINAR_READY` cho ba mục preview chỉ xác nhận đúng phạm vi trình diễn.
@@ -16,8 +17,10 @@ Luồng thực trên APK tích hợp của nhóm hiện có **0/3** tiêu chí �
 
 ## Nhánh và thứ tự review
 
-Mốc `main` là `075f1a53e3c55b424d2d3aaa66e420c80b87e664`. Review lần lượt
-theo diff giữa nhánh với base ngay trước nó. Nhánh cuối chứa toàn bộ chuỗi.
+PR seminar từ `feat/shared-gemini-gateway` vào `main` chứa toàn bộ F16–F20,
+QA, bản sửa trước tích hợp và gateway. PR F06–F10 đã vào `main` tại `5ebb541`
+và là tổ tiên của nhánh Công. Các nhánh cũ trong bảng là mốc đọc lịch sử
+trong cùng PR. Reviewer có thể dùng `git log --oneline origin/main..HEAD`.
 
 | Thứ tự | Nhánh | Base review | Nội dung |
 | --- | --- | --- | --- |
@@ -27,20 +30,16 @@ theo diff giữa nhánh với base ngay trước nó. Nhánh cuối chứa toàn
 | 4 | `feat/f16-f19-preview` | `feat/f18-quiz` | `9323033` ba preview |
 | 5 | `qa/cong-seminar` | `feat/f16-f19-preview` | `3deefb9`, `f67d14e` hồi quy seminar |
 | 6 | `fix/assessment-preintegration` | `qa/cong-seminar` | Rà tích hợp, phân quyền, lưu sự kiện, callback F08 và bằng chứng mới |
+| 7 | `feat/shared-gemini-gateway` | `fix/assessment-preintegration` | Gateway, kiểm thử lỗi, nghiệm thu provider và đối chiếu main |
 
-Nếu nhóm tách PR, giữ quan hệ tổ tiên và ghép theo thứ tự này khi đã duyệt.
-Nếu nhóm chọn một PR tổng, lấy `fix/assessment-preintegration` so với
-`main` và dùng bảng trên làm các mốc review. Nếu squash từng PR, dựng diff
-của phần kế tiếp trên `main` mới và kiểm tra patch trùng trước khi ghép.
+`AssessmentRoutes` giữ phần điều hướng F16–F20. Host truyền callback mở PDF
+đúng phiên bản và `collection::startSave` của F08. Debug dùng cấu hình mạng
+của main với loopback và địa chỉ host Android Emulator. F20 dùng chung kiểu
+`core.model.LearningEvent` với nhánh nhóm.
 
-Tại đầu nhánh F06–F10 `7b40f29`, hai bên cùng sửa debug navigation,
-`SeminarFixture.kt`, chuỗi VI/EN, debug manifest và `AssessmentScreen.kt`.
-Giữ các route và chức năng hiện có của chủ tính năng. Chọn một
-`networkSecurityConfig` debug chứa các host emulator đã duyệt. F20 đã có
-overload nhận `AiGateway` và callback `onSaveCitation`; nối callback đó với
-`collection::startSave` của F08 ở host tích hợp. Dùng phần ViewModel F20 để
-hiển thị kết quả và callback hiện có của host để mở đúng phiên bản PDF.
-Review chung các thay đổi này trước khi lấy bằng chứng trên APK tích hợp.
+Nhánh `integration/f06-f13-verification` còn ngoài main ở `6b14428`. Khi ghép,
+giữ route Assessment và route flashcard/F12–F13, giữ test F08 khoanh đúng
+tài liệu từ nhánh của chủ F08, rồi chạy lại các test luồng F08, F12–F13 và F23.
 
 ## Lưu trữ và quyết định cần duyệt
 
@@ -79,6 +78,13 @@ quota reservation atomic và F23 callback xác thực cho
 nguyên payload và mã lỗi. Chủ host đặt hạn đọc request và giới hạn worker.
 Nếu client hủy sau khi backend đã gọi model, quota vẫn xử lý theo chính
 sách của chủ dịch vụ. [Chi tiết backend](../backend/solve-integration.md).
+
+| Thành viên | Việc cần đóng trước khi nghiệm thu APK nhóm |
+| --- | --- |
+| Huy | Nối phiên Firebase và ID token vào Android, duyệt đường dẫn metadata/quyền PDF, xác minh chọn và mở đúng phiên bản nguồn. |
+| Thịnh | Nối `POST /v1/solve` vào host chung, dùng chỉ mục lọc UID/workspace/version và giữ callback F08 lưu trích dẫn. |
+| Việt | Cấp quota reservation atomic theo UID/workspace và sink F23 có chống ghi trùng theo `eventId`. Xác nhận mốc phát sự kiện F18/F20. |
+| Leader | Duyệt Firestore/Room cho F17/F18, thứ tự ghép với F12/F13, rồi chốt ma trận P06 trên APK nhóm. |
 
 Khóa provider và ADC nằm ở backend. Firebase ID token phục vụ từng phiên app
 và backend dùng Admin SDK để xác minh, kể cả trạng thái thu hồi. Hai biến
