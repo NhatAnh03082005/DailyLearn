@@ -31,11 +31,7 @@ Mỗi người tạo nhánh từ cùng bản nền. Trong bảng này, đường
 
 ## Quy ước chung
 
-- Giao diện Compose giữ trạng thái hiển thị. ViewModel công bố trạng thái qua StateFlow và gọi repository hoặc lớp nghiệp vụ. Dùng `KnowledgeViewModel` làm ví dụ cho hủy truy vấn cũ, trạng thái tải và lỗi.
-- Giao tiếp giữa các phần qua ID, model và interface trong `core`. Leader duyệt thay đổi ở Navigation, Gradle, manifest, đường dẫn Firebase hoặc hợp đồng dùng chung. Thay đổi hợp đồng đi kèm dữ liệu mẫu cập nhật.
-- Chuỗi giao diện đặt trong `values/strings.xml` và `values-vi/strings.xml`. Tính năng khi nghiệm thu có trạng thái tải, trống, thành công, ngoại tuyến và lỗi cùng cách thử lại hoặc khôi phục thích hợp.
-- Tách nhánh theo mã F. PR ghi cách chạy lại, đầu vào và kết quả mong đợi. Dùng bản debug để tự thử, dùng bản tích hợp với dữ liệu thật khi nghiệm thu tính năng.
-- Theo đề xuất cuối kỳ, dùng Coroutines/StateFlow cho UI, Room cho dữ liệu ngoại tuyến, WorkManager cho việc nền bền vững, RxJava/RxKotlin ở luồng tra cứu F08, và luồng nền có quản lý cho xử lý nhiều ảnh F05. Cài SDK khi bắt đầu luồng sử dụng tương ứng.
+Cả nhóm dùng [Kiến trúc và quy ước phát triển DailyLearn](docs/Kien-truc-va-quy-uoc-DailyLearn.md) cho cấu trúc mã nguồn, cách đặt tên, tích hợp dữ liệu, kiểm thử và review PR.
 
 ## F09 · Kế hoạch học tập
 
