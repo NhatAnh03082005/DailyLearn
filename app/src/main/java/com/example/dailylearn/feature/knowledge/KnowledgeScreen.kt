@@ -11,6 +11,8 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,6 +40,8 @@ internal fun KnowledgeScreen(
     onOpenTreePreview: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    val history by model.history.collectAsStateWithLifecycle()
+    val historyError by model.historyError.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf(initialRequest.query) }
     FeatureScreen(stringResource(R.string.feature_knowledge), onBack) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -61,6 +65,9 @@ internal fun KnowledgeScreen(
         Button(onClick = { model.search(initialRequest.copy(query = query)) }) {
             Text(stringResource(R.string.search))
         }
+        if (historyError) {
+            Text(stringResource(R.string.search_history_error), color = MaterialTheme.colorScheme.error)
+        }
         when (val result = state) {
             SearchState.Idle -> Unit
             SearchState.Loading -> CircularProgressIndicator()
@@ -75,6 +82,15 @@ internal fun KnowledgeScreen(
                         }
                     }
                 }
+            }
+        }
+        if (history.isNotEmpty()) {
+            Text(stringResource(R.string.search_history), style = MaterialTheme.typography.titleMedium)
+            history.forEach { entry ->
+                TextButton(onClick = {
+                    query = entry.query
+                    model.search(initialRequest.copy(query = entry.query))
+                }) { Text(entry.query) }
             }
         }
     }

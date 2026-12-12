@@ -40,6 +40,7 @@ import com.example.dailylearn.feature.knowledge.KnowledgeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeTreePreviewScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
 import com.example.dailylearn.feature.knowledge.SummaryPreviewScreen
+import com.example.dailylearn.feature.knowledge.SearchHistoryDatabase
 import com.example.dailylearn.feature.planner.StudyPlannerDatabase
 import com.example.dailylearn.feature.planner.StudyPlannerScreen
 import com.example.dailylearn.feature.planner.StudyPlannerViewModel
@@ -113,7 +114,9 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             )
         }
         composable(Feature.KNOWLEDGE.route) {
-            val model = viewModel { KnowledgeViewModel(knowledgeRepository) }
+            val model = viewModel {
+                KnowledgeViewModel(knowledgeRepository, SearchHistoryDatabase.get(context).history(), fixture.session)
+            }
             val documents = (listOf(fixture.document) + libraryState.documents).map(DocumentMetadata::documentId)
             KnowledgeScreen(
                 model, SearchRequest(workspaceId, documents, fixture.searchQuery), openCitation, back,
