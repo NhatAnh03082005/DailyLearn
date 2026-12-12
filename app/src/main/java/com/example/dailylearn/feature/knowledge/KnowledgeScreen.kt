@@ -2,6 +2,7 @@ package com.example.dailylearn.feature.knowledge
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
@@ -33,12 +34,18 @@ internal fun KnowledgeScreen(
     onOpenCitation: (Citation) -> Unit,
     onBack: () -> Unit,
     onOpenPlanner: () -> Unit,
+    onOpenSummaryPreview: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var query by rememberSaveable { mutableStateOf(initialRequest.query) }
     FeatureScreen(stringResource(R.string.feature_knowledge), onBack) {
-        OutlinedButton(onClick = onOpenPlanner) {
-            Text(stringResource(R.string.planner_title))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onOpenPlanner) {
+                Text(stringResource(R.string.planner_title))
+            }
+            OutlinedButton(onClick = onOpenSummaryPreview) {
+                Text(stringResource(R.string.summary_preview_title))
+            }
         }
         OutlinedTextField(
             value = query,

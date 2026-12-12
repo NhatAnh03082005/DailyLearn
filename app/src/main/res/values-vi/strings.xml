@@ -5,6 +5,16 @@
     <string name="release_placeholder">Không gian học tập đang được chuẩn bị.</string>
     <string name="feature_account">Tài khoản và thư viện</string>
     <string name="feature_knowledge">Tìm kiếm tri thức</string>
+    <string name="summary_preview_title">Tóm tắt AI</string>
+    <string name="summary_preview_settings">Cấu hình tóm tắt</string>
+    <string name="summary_preview_document">Tài liệu nguồn</string>
+    <string name="summary_preview_length">Độ dài</string>
+    <string name="summary_preview_length_short">Ngắn</string>
+    <string name="summary_preview_generate">Tạo tóm tắt</string>
+    <string name="summary_preview_example">Tóm tắt mẫu</string>
+    <string name="summary_preview_definition">Đạo hàm đo tốc độ thay đổi tức thời của hàm số tại một điểm và cho biết hệ số góc của tiếp tuyến tại đó.</string>
+    <string name="summary_preview_rule">Theo quy tắc lũy thừa, d/dx(xⁿ) = n·xⁿ⁻¹. Đạo hàm của x² là 2x.</string>
+    <string name="summary_preview_source">%1$s · trang 1–2</string>
     <string name="planner_title">Kế hoạch học tập</string>
     <string name="planner_task_title">Tên việc học</string>
     <string name="planner_choose_date">Chọn ngày</string>

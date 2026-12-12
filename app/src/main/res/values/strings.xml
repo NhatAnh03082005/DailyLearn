@@ -5,6 +5,17 @@
     <string name="release_placeholder">The study workspace is being prepared.</string>
     <string name="feature_account">Account and library</string>
     <string name="feature_knowledge">Knowledge search</string>
+    <string name="knowledge_preview_status" translatable="false">Xem trước · Đang phát triển</string>
+    <string name="summary_preview_title">AI summary</string>
+    <string name="summary_preview_settings">Summary settings</string>
+    <string name="summary_preview_document">Source document</string>
+    <string name="summary_preview_length">Length</string>
+    <string name="summary_preview_length_short">Short</string>
+    <string name="summary_preview_generate">Generate summary</string>
+    <string name="summary_preview_example">Example summary</string>
+    <string name="summary_preview_definition">A derivative measures how quickly a function changes at a point. It is also the slope of the tangent line.</string>
+    <string name="summary_preview_rule">The power rule gives d/dx(xⁿ) = n·xⁿ⁻¹. For x², the derivative is 2x.</string>
+    <string name="summary_preview_source">%1$s · pages 1–2</string>
     <string name="planner_title">Study planner</string>
     <string name="planner_task_title">Task name</string>
     <string name="planner_choose_date">Choose date</string>
