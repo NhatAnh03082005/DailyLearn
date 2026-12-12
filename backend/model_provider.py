@@ -28,8 +28,14 @@ class JsonModelProvider:
 
     @classmethod
     def from_environment(cls):
-        config = [os.getenv(key, "").strip() for key in ("AI_BASE_URL", "AI_MODEL", "AI_API_KEY")]
-        return cls(*config) if all(config) else None
+        names = ("AI_BASE_URL", "AI_MODEL", "AI_API_KEY")
+        config = [os.getenv(key, "").strip() for key in names]
+        if not any(config):
+            return None
+        missing = [name for name, value in zip(names, config) if not value]
+        if missing:
+            raise ValueError("Missing model configuration: " + ", ".join(missing))
+        return cls(*config)
 
     def complete_json(self, instructions, data):
         payload = {
@@ -55,5 +61,5 @@ class JsonModelProvider:
             if not isinstance(result, dict):
                 raise ValueError("Expected a JSON object.")
             return result
-        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError, RecursionError):
             raise ModelUnavailable("Model request failed.") from None

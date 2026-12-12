@@ -26,24 +26,39 @@ def handle_solve_post(handler, service):
         length = int(lengths[0])
         if not 1 <= length <= 32_768 or handler.headers.get_content_type() != "application/json":
             raise ValueError
-        body = json.loads(handler.rfile.read(length))
-        headers = handler.headers.get_all("Authorization", [])
-        status, result = 200, service.solve(headers[0] if len(headers) == 1 else None, body)
+        raw = handler.rfile.read(length)
+        if len(raw) != length:
+            raise ValueError
+        body = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_fields)
     except (ValueError, OSError, RecursionError):
         handler.close_connection = True
         status, result = _error("INVALID_INPUT")
-    except SolveError as failure:
-        status, result = _error(failure.code)
-    except Exception:
-        status, result = _error("UNAVAILABLE")
+    else:
+        try:
+            headers = handler.headers.get_all("Authorization", [])
+            status, result = 200, service.solve(headers[0] if len(headers) == 1 else None, body)
+        except SolveError as failure:
+            status, result = _error(failure.code)
+        except Exception:
+            status, result = _error("UNAVAILABLE")
     payload = json.dumps(result, ensure_ascii=False).encode("utf-8")
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json; charset=utf-8")
     handler.send_header("Content-Length", str(len(payload)))
     handler.send_header("Cache-Control", "no-store")
     handler.end_headers()
-    handler.wfile.write(payload)
+    try:
+        handler.wfile.write(payload)
+    except (BrokenPipeError, ConnectionResetError):
+        handler.close_connection = True
     return True
+
+
+def _unique_fields(pairs):
+    fields = dict(pairs)
+    if len(fields) != len(pairs):
+        raise ValueError("Duplicate JSON field.")
+    return fields
 
 
 def _error(code):

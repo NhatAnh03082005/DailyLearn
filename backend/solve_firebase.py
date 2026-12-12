@@ -1,5 +1,32 @@
 """Firebase adapters for composition in the shared backend."""
-from .solve_service import DocumentScope, SolveError
+import os
+
+from .model_provider import JsonModelProvider
+from .solve_service import DocumentScope, SolveError, SolveService
+
+
+def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserve_request):
+    """Compose with the shared host's scoped index and atomic quota reservation."""
+    auth_emulated = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
+    firestore_emulated = bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
+    if auth_emulated != firestore_emulated or (auth_emulated and not app.project_id.startswith("demo-")):
+        raise ValueError("Use Auth and Firestore emulators together with a demo Firebase project.")
+    access = FirebaseSolveAccess(app, firestore_client)
+
+    def retrieve(uid, request, scope):
+        versions = {document_id: document.version for document_id, document in scope.items()}
+        return search_scoped(uid, request.workspace_id, request.question, versions)
+
+    def admit(uid, workspace_id):
+        result = reserve_request(uid, workspace_id)
+        if result is False:
+            raise SolveError("QUOTA_EXCEEDED")
+        if result is not True:
+            raise SolveError("UNAVAILABLE")
+
+    return SolveService(
+        access.verify_token, access.authorize, retrieve, admit, JsonModelProvider.from_environment(),
+    )
 
 
 class FirebaseSolveAccess:
@@ -12,7 +39,10 @@ class FirebaseSolveAccess:
 
         try:
             return auth.verify_id_token(token, app=self.app, check_revoked=True)["uid"]
-        except (auth.InvalidIdTokenError, auth.RevokedIdTokenError, auth.UserDisabledError, auth.UserNotFoundError):
+        except auth.CertificateFetchError:
+            raise SolveError("UNAVAILABLE") from None
+        except (auth.InvalidIdTokenError, auth.ExpiredIdTokenError, auth.RevokedIdTokenError,
+                auth.UserDisabledError, auth.UserNotFoundError):
             raise SolveError("UNAUTHENTICATED") from None
         except exceptions.FirebaseError:
             raise SolveError("UNAVAILABLE") from None
@@ -31,7 +61,8 @@ class FirebaseSolveAccess:
                 data = snapshot.to_dict()
                 version, pages = data.get("documentVersion"), data.get("pageCount")
                 if (data.get("documentId") != document_id or data.get("workspaceId") != workspace_id
-                        or data.get("indexStatus") != "READY" or type(version) is not int or version < 1
+                        or data.get("uploadStatus") != "UPLOADED" or data.get("indexStatus") != "READY"
+                        or type(version) is not int or version < 1
                         or type(pages) is not int or pages < 1):
                     raise SolveError("NOT_FOUND")
                 scope[document_id] = DocumentScope(version, pages)

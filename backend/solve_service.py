@@ -1,6 +1,7 @@
 """Authenticated F20 orchestration independent of HTTP and the retrieval implementation."""
 from dataclasses import dataclass
 import re
+from types import MappingProxyType
 
 from .model_provider import ModelUnavailable
 
@@ -15,11 +16,12 @@ _ID = re.compile(r"[^/\x00-\x1f\x7f]{1,128}\Z")
 
 
 def valid_id(value):
-    return isinstance(value, str) and value not in (".", "..") and bool(value.strip()) and bool(_ID.fullmatch(value))
+    return valid_text(value, 128) and value not in (".", "..") and bool(_ID.fullmatch(value))
 
 
 def valid_text(value, limit):
-    return isinstance(value, str) and bool(value.strip()) and len(value) <= limit
+    return (isinstance(value, str) and len(value) <= limit and bool(value.strip())
+            and not any(0xD800 <= ord(char) <= 0xDFFF for char in value))
 
 
 @dataclass(frozen=True)
@@ -71,12 +73,15 @@ class SolveService:
             raise SolveError("UNAVAILABLE")
         passages = {}
         if scope:
-            results = self.retrieve(uid, request, scope)
+            results = self.retrieve(uid, request, MappingProxyType(scope))
             for source in results[:12]:
                 self.validate_source(source, scope)
-                passages[source["chunkId"]] = {key: source[key] for key in (
+                citation = {key: source[key] for key in (
                     "documentId", "documentVersion", "pageNumber", "chunkId", "excerpt",
                 )}
+                previous = passages.setdefault(source["chunkId"], citation)
+                if previous != citation:
+                    raise SolveError("NOT_FOUND")
             self.check_scope(uid, request, scope)
         self.admit(uid, request.workspace_id)
         try:
