@@ -1,0 +1,33 @@
+app/src/androidTest/java/com/example/dailylearn/SummaryScreenTest.kt
+  s_100ab7bfcb075a::t_c7ad93f0ff391d 71
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.8",
+  "base_commit_sha": "b51e23deba494b9954ad2b25c4fa0c294256b728",
+  "prompts": {},
+  "sessions": {
+    "s_100ab7bfcb075a": {
+      "agent_id": {
+        "tool": "codex",
+        "id": "01a269d9-c62b-7293-902a-f4472c79db34",
+        "model": "gpt-6.2-sol"
+      },
+      "human_author": "Nguyen Hung Thinh <hungthinh.nguyen@ant-intl.com>"
+    }
+  },
+  "trace_turns": {
+    "t_0176cb8dc58300": 3,
+    "t_05b523dc8d0297": 3,
+    "t_44c96c98235264": 3,
+    "t_8ea6a1265e291b": 4,
+    "t_91ad08a073bb1a": 3,
+    "t_aaf4aaa7f9a732": 5,
+    "t_c7ad93f0ff391d": 5,
+    "t_dc5225e02d74c7": 3,
+    "t_dfbd9e5413165b": 3,
+    "t_e35cd9098181f2": 3,
+    "t_e69860106a6c37": 3,
+    "t_ee4609cb95c5d4": 3
+  }
+}
