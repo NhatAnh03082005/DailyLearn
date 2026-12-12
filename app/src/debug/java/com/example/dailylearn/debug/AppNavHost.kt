@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -21,12 +22,17 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ChatRequest
 import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
+import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.AssessmentScreen
 import com.example.dailylearn.feature.assistant.AssistantScreen
+import com.example.dailylearn.feature.flashcard.Flashcard
+import com.example.dailylearn.feature.flashcard.FlashcardDeck
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
+import com.example.dailylearn.feature.flashcard.FlashcardViewModel
+import com.example.dailylearn.feature.flashcard.data.FlashcardRepository
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
 
@@ -82,7 +88,17 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             )
         }
         composable(Feature.FLASHCARD.route) {
-            FlashcardScreen(fixture.flashcards, openCitation, back)
+            val context = LocalContext.current.applicationContext
+            val model = viewModel {
+                FlashcardViewModel(
+                    repository = FlashcardRepository(DailyLearnDatabase.get(context).flashcardDao()),
+                    deck = FlashcardDeck(fixture.session.userId, workspaceId, "demo-derivatives", "Đạo hàm"),
+                    sampleCards = fixture.flashcards.map {
+                        Flashcard(it.cardId, it.question, it.answer, it.citation)
+                    },
+                )
+            }
+            FlashcardScreen(model, openCitation, back)
         }
         composable(Feature.ASSESSMENT.route) {
             AssessmentScreen(

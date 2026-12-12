@@ -18,6 +18,15 @@
     <string name="search_empty">No matching sample passages.</string>
     <string name="flashcard_empty">There are no cards in this deck.</string>
     <string name="flashcard_position">Card %1$d of %2$d</string>
+    <string name="flashcard_add">Add card</string>
+    <string name="flashcard_edit">Edit card</string>
+    <string name="flashcard_question">Question</string>
+    <string name="flashcard_answer">Answer</string>
+    <string name="flashcard_save">Save card</string>
+    <string name="flashcard_retry">Try again</string>
+    <string name="flashcard_load_failed">Could not load this deck.</string>
+    <string name="flashcard_missing_content">Enter both a question and an answer.</string>
+    <string name="flashcard_save_failed">Could not save the card. Please try again.</string>
     <string name="show_answer">Show answer</string>
     <string name="hide_answer">Hide answer</string>
     <string name="next_card">Next card</string>

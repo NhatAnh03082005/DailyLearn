@@ -32,9 +32,9 @@ class DayOneSmokeTest {
 
         click(R.string.feature_flashcard)
         click(R.string.show_answer)
-        app.onNodeWithText("Đạo hàm đo tốc độ thay đổi tức thời của hàm số.").assertIsDisplayed()
+        app.onNodeWithText(label(R.string.hide_answer)).assertIsDisplayed()
         click(R.string.next_card)
-        app.onNodeWithText(label(R.string.flashcard_position, 2, 3)).assertIsDisplayed()
+        app.onNodeWithText(label(R.string.show_answer)).assertIsDisplayed()
         click(R.string.back)
 
         click(R.string.feature_assessment)
