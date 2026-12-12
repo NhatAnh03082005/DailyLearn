@@ -33,11 +33,15 @@ internal fun KnowledgeTreeScreen(
     documents: List<DocumentMetadata>,
     onOpenCitation: (Citation) -> Unit,
     onBack: () -> Unit,
+    onOpenMap: () -> Unit,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     FeatureScreen(stringResource(R.string.tree_title), onBack) {
         Button(enabled = !state.loading && !state.saving && !state.loadFailed, onClick = { model.create() }) {
             Text(stringResource(R.string.tree_add_root))
+        }
+        androidx.compose.material3.OutlinedButton(onClick = onOpenMap, enabled = state.topics.isNotEmpty()) {
+            Text(stringResource(R.string.tree_open_map))
         }
         if (state.loading || state.saving) CircularProgressIndicator()
         if (state.loadFailed) {

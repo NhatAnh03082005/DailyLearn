@@ -48,6 +48,7 @@ import com.example.dailylearn.feature.knowledge.KnowledgeNoteDialog
 import com.example.dailylearn.feature.knowledge.KnowledgeTreeDatabase
 import com.example.dailylearn.feature.knowledge.KnowledgeTreeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeTreeViewModel
+import com.example.dailylearn.feature.knowledge.KnowledgeTreeMapScreen
 import com.example.dailylearn.feature.planner.StudyPlannerDatabase
 import com.example.dailylearn.feature.planner.StudyPlannerScreen
 import com.example.dailylearn.feature.planner.StudyPlannerViewModel
@@ -153,7 +154,14 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             val tree = viewModel {
                 KnowledgeTreeViewModel(KnowledgeTreeDatabase.get(context).topics(), fixture.session)
             }
-            KnowledgeTreeScreen(tree, listOf(fixture.document) + libraryState.documents, openCitation, back)
+            KnowledgeTreeScreen(tree, listOf(fixture.document) + libraryState.documents, openCitation, back) {
+                nav.navigate("knowledge-tree-map")
+            }
+        }
+        composable("knowledge-tree-map") { entry ->
+            val parent = remember(entry) { nav.getBackStackEntry("knowledge-tree") }
+            val tree = viewModel<KnowledgeTreeViewModel>(viewModelStoreOwner = parent)
+            KnowledgeTreeMapScreen(tree, back)
         }
         composable("study-planner") {
             val context = LocalContext.current

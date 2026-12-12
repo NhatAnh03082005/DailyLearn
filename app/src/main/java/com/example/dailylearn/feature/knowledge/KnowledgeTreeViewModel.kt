@@ -95,6 +95,10 @@ internal class KnowledgeTreeViewModel(private val dao: KnowledgeTreeDao, private
         dao.move(topic.id, session.userId, session.workspaceId, direction)
     }
 
+    fun moveOnMap(topic: KnowledgeTopic, x: Float, y: Float) = write {
+        dao.moveOnMap(topic.id, session.userId, session.workspaceId, x, y)
+    }
+
     fun delete(topic: KnowledgeTopic) = write {
         if (!dao.deleteLeaf(topic.id, session.userId, session.workspaceId)) {
             mutableState.update { it.copy(deleteBlocked = true) }

@@ -50,6 +50,14 @@
     <string name="tree_load_error">Không tải được cây kiến thức.</string>
     <string name="tree_save_error">Không lưu được. Kiểm tra chủ đề tiên quyết rồi thử lại.</string>
     <string name="tree_delete_blocked">Hãy xóa chủ đề con trước khi xóa chủ đề tiên quyết.</string>
+    <string name="tree_open_map">Mở sơ đồ chủ đề</string>
+    <string name="tree_map_title">Sơ đồ chủ đề</string>
+    <string name="tree_map_hint">Kéo chủ đề hoặc chọn chủ đề rồi dùng các nút di chuyển.</string>
+    <string name="tree_map_selected">Đã chọn · %1$s</string>
+    <string name="tree_map_left">Sang trái</string>
+    <string name="tree_map_right">Sang phải</string>
+    <string name="tree_map_up">Lên</string>
+    <string name="tree_map_down">Xuống</string>
     <string name="planner_title">Kế hoạch học tập</string>
     <string name="planner_task_title">Tên việc học</string>
     <string name="planner_choose_date">Chọn ngày</string>

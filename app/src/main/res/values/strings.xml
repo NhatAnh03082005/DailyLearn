@@ -51,6 +51,14 @@
     <string name="tree_load_error">Couldn’t load the knowledge tree.</string>
     <string name="tree_save_error">Couldn’t save the change. Check the prerequisite and try again.</string>
     <string name="tree_delete_blocked">Remove child topics before deleting their prerequisite.</string>
+    <string name="tree_open_map">Open topic map</string>
+    <string name="tree_map_title">Topic map</string>
+    <string name="tree_map_hint">Drag a topic or select it and use the movement buttons.</string>
+    <string name="tree_map_selected">Selected · %1$s</string>
+    <string name="tree_map_left">Left</string>
+    <string name="tree_map_right">Right</string>
+    <string name="tree_map_up">Up</string>
+    <string name="tree_map_down">Down</string>
     <string name="planner_title">Study planner</string>
     <string name="planner_task_title">Task name</string>
     <string name="planner_choose_date">Choose date</string>
