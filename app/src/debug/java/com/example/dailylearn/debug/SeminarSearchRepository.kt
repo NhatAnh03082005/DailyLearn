@@ -1,18 +1,26 @@
 package com.example.dailylearn.debug
 
+import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.KnowledgeRepository
 import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.model.Citation
+import com.example.dailylearn.core.model.DocumentMetadata
 import io.reactivex.rxjava3.core.Single
 import io.reactivex.rxjava3.schedulers.Schedulers
+import java.io.File
 import java.io.IOException
+import java.io.InputStream
 import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.NoRouteToHostException
 import java.net.URI
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.rx3.await
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONException
 import org.json.JSONObject
@@ -22,29 +30,87 @@ internal class SeminarSearchRepository : KnowledgeRepository {
         Single.fromCallable {
             // Keep transport failures in the result if the caller cancels while I/O is running.
             try {
-                Result.success(fetch(request))
+                val body = JSONObject()
+                    .put("workspaceId", request.workspaceId)
+                    .put("documentIds", JSONArray(request.documentIds))
+                    .put("query", request.query)
+                    .toString().toByteArray(Charsets.UTF_8)
+                Result.success(request("/v1/search", configure = { connection ->
+                    connection.post("application/json; charset=utf-8", body.size.toLong())
+                    connection.outputStream.use { it.write(body) }
+                }) { response ->
+                    val results = JSONArray(response.readText())
+                    List(results.length()) { results.getJSONObject(it).citation() }
+                })
             } catch (failure: StudyDataException) {
                 Result.failure(failure)
             }
         }.subscribeOn(Schedulers.io()).await().getOrThrow()
 
-    private fun fetch(request: SearchRequest): List<Citation> {
-        val connection = URI.create("http://127.0.0.1:8081/v1/search")
+    suspend fun uploads(workspaceId: String): List<DocumentMetadata> = withContext(Dispatchers.IO) {
+        request(documentsPath(workspaceId)) { response ->
+            val documents = JSONArray(response.readText())
+            List(documents.length()) { documents.getJSONObject(it).documentMetadata() }
+        }
+    }
+
+    suspend fun upload(context: Context, workspaceId: String, uri: Uri): DocumentMetadata =
+        withContext(Dispatchers.IO) {
+            val file = File.createTempFile("upload-", ".pdf", context.cacheDir)
+            try {
+                val resolver = context.contentResolver
+                val fileName = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)
+                    ?.use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+                    ?: uri.lastPathSegment?.substringAfterLast('/') ?: "document.pdf"
+                val input = resolver.openInputStream(uri) ?: throw StudyDataException(ErrorCode.INVALID_INPUT)
+                input.use { source ->
+                    file.outputStream().use { destination ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var total = 0
+                        while (true) {
+                            val count = source.read(buffer)
+                            if (count == -1) break
+                            total += count
+                            if (total > MAX_PDF_BYTES) throw StudyDataException(ErrorCode.INVALID_INPUT)
+                            destination.write(buffer, 0, count)
+                        }
+                    }
+                }
+                val path = documentsPath(workspaceId) + "&fileName=" + Uri.encode(fileName)
+                request(path, readTimeout = 120_000, configure = { connection ->
+                    connection.post("application/pdf", file.length())
+                    file.inputStream().use { source -> connection.outputStream.use { source.copyTo(it) } }
+                }) { JSONObject(it.readText()).documentMetadata() }
+            } catch (_: IOException) {
+                throw StudyDataException(ErrorCode.UNAVAILABLE)
+            } catch (_: SecurityException) {
+                throw StudyDataException(ErrorCode.INVALID_INPUT)
+            } finally {
+                file.delete()
+            }
+        }
+
+    fun download(document: DocumentMetadata, destination: File) {
+        val path = "/v1/documents/${Uri.encode(document.documentId)}/versions/${document.documentVersion}/pdf" +
+            "?workspaceId=${Uri.encode(document.workspaceId)}"
+        request(path) { response -> destination.outputStream().use { response.copyTo(it) } }
+    }
+
+    private fun documentsPath(workspaceId: String) = "/v1/documents?workspaceId=${Uri.encode(workspaceId)}"
+
+    private fun <T> request(
+        path: String,
+        readTimeout: Int = 5_000,
+        configure: (HttpURLConnection) -> Unit = {},
+        read: (InputStream) -> T,
+    ): T {
+        val connection = URI.create("http://127.0.0.1:8081$path")
             .toURL().openConnection() as HttpURLConnection
         try {
-            val body = JSONObject()
-                .put("workspaceId", request.workspaceId)
-                .put("documentIds", JSONArray(request.documentIds))
-                .put("query", request.query)
-                .toString().toByteArray(Charsets.UTF_8)
-            connection.requestMethod = "POST"
             connection.instanceFollowRedirects = false
             connection.connectTimeout = 3_000
-            connection.readTimeout = 5_000
-            connection.doOutput = true
-            connection.setRequestProperty("Content-Type", "application/json; charset=utf-8")
-            connection.setFixedLengthStreamingMode(body.size)
-            connection.outputStream.use { it.write(body) }
+            connection.readTimeout = readTimeout
+            configure(connection)
 
             if (connection.responseCode != HttpURLConnection.HTTP_OK) {
                 val error = connection.errorStream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }
@@ -52,9 +118,7 @@ internal class SeminarSearchRepository : KnowledgeRepository {
                 throw StudyDataException(ErrorCode.entries.firstOrNull { it.name == code }
                     ?: ErrorCode.UNAVAILABLE)
             }
-            val data = connection.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-            val results = JSONArray(data)
-            return List(results.length()) { results.getJSONObject(it).citation() }
+            return connection.inputStream.use(read)
         } catch (_: ConnectException) {
             throw StudyDataException(ErrorCode.OFFLINE)
         } catch (_: NoRouteToHostException) {
@@ -63,8 +127,23 @@ internal class SeminarSearchRepository : KnowledgeRepository {
             throw StudyDataException(ErrorCode.UNAVAILABLE)
         } catch (_: JSONException) {
             throw StudyDataException(ErrorCode.UNAVAILABLE)
+        } catch (_: IllegalArgumentException) {
+            throw StudyDataException(ErrorCode.UNAVAILABLE)
         } finally {
             connection.disconnect()
         }
+    }
+
+    private fun HttpURLConnection.post(contentType: String, contentLength: Long) {
+        requestMethod = "POST"
+        doOutput = true
+        setRequestProperty("Content-Type", contentType)
+        setFixedLengthStreamingMode(contentLength)
+    }
+
+    private fun InputStream.readText() = bufferedReader(Charsets.UTF_8).readText()
+
+    private companion object {
+        const val MAX_PDF_BYTES = 10 * 1024 * 1024
     }
 }

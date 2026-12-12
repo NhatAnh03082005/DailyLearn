@@ -4,6 +4,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextReplacement
@@ -18,7 +19,7 @@ class DayOneSmokeTest {
     fun opensFiveFeaturesAndResolvesCitationToPdf() {
         click(R.string.feature_account)
         app.onNodeWithText("derivatives.pdf").assertIsDisplayed()
-        click(R.string.open_pdf)
+        app.onAllNodesWithText(label(R.string.open_pdf)).onFirst().performClick()
         assertPdfPage(1)
         click(R.string.back)
         click(R.string.back)

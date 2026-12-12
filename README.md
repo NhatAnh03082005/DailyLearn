@@ -58,7 +58,7 @@ python -B backend/seminar_search.py
 
 API đọc metadata từ `day-one.json` và tạo embedding cho các đoạn trích xuất trực tiếp từ `derivatives.pdf`. F08 xếp cụm từ trùng khớp lên trước, sau đó xếp các kết quả liên quan theo độ tương đồng cosine. Kết quả giữ nguyên mã tài liệu, phiên bản và số trang nguồn.
 
-Lần đầu chạy, API tải mô hình [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) bản ONNX lượng tử hóa (khoảng 120 MB, gồm bộ tách từ) vào bộ nhớ đệm Hugging Face. Các truy vấn chạy trên CPU máy phát triển, không cần khóa API. Dịch vụ chỉ lắng nghe tại `127.0.0.1:8081` và phục vụ PDF mẫu công khai.
+Lần đầu chạy, API tải mô hình [paraphrase-multilingual-MiniLM-L12-v2](https://huggingface.co/sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2) bản ONNX lượng tử hóa (khoảng 120 MB, gồm bộ tách từ) vào bộ nhớ đệm Hugging Face. Các truy vấn chạy trên CPU máy phát triển, không cần khóa API. Dịch vụ chỉ lắng nghe tại `127.0.0.1:8081` và dùng workspace seminar cục bộ.
 
 Khởi động máy ảo hoặc kết nối thiết bị qua ADB. Trong terminal thứ hai, chuyển tiếp cổng và cài bản debug dùng API.
 
@@ -70,7 +70,9 @@ adb reverse tcp:8081 tcp:8081
 
 Trong **Tìm kiếm tri thức**, truy vấn **quy tắc lũy thừa** hoặc **Cách lấy đạo hàm của biểu thức có số mũ?** trả công thức từ PDF. Nhấn **Mở nguồn · trang 2** để xem trang. Truy vấn **Tìm độ dốc đường cong tại một điểm** mở trang 1. Truy vấn **sinh học phân tử** trả danh sách trống. Giữ API chạy khi thử app. Bản debug mặc định vẫn dùng bộ giả lập để các nhánh khác có thể kiểm thử độc lập.
 
-Chạy `python -B -m unittest discover -s backend` để kiểm thử thứ hạng và trích dẫn trên PDF mẫu.
+Để thử PDF mới, vào **Tài khoản và thư viện**, nhấn **Tải PDF lên** và chọn tệp có lớp văn bản, tối đa 10 MiB và 100 trang. Khi tệp xuất hiện trong thư viện, tìm nội dung từ tệp trong **Tìm kiếm tri thức** rồi mở trang trích dẫn. Backend lưu PDF cục bộ và dựng lại chỉ mục khi khởi động lại. Chế độ seminar dùng chung workspace mẫu, còn tích hợp Firebase sử dụng hợp đồng xác thực riêng.
+
+Chạy `python -B -m unittest discover -s backend` để kiểm thử thứ hạng, chi tiết trích dẫn và dữ liệu sau khi khởi động lại. Khi chạy kiểm thử Android, đặt `SEMINAR_DATABASE` tới một tệp SQLite mới để bộ kiểm thử dùng dữ liệu riêng. Kiểm thử tạo PDF hai trang, trả tệp qua kết quả của bộ chọn tệp, gửi tệp tới backend và kiểm tra màu nền riêng của trang trích dẫn.
 
 ## Firebase và backend ở giai đoạn tích hợp
 

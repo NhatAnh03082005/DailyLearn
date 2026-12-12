@@ -1,0 +1,55 @@
+package com.example.dailylearn.debug
+
+import android.content.Context
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.dailylearn.core.data.ErrorCode
+import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.model.DocumentMetadata
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+
+internal data class SeminarLibraryState(
+    val documents: List<DocumentMetadata> = emptyList(),
+    val refreshing: Boolean = false,
+    val uploading: Boolean = false,
+    val error: ErrorCode? = null,
+)
+
+internal class SeminarLibraryViewModel(
+    private val workspaceId: String,
+    private val repository: SeminarSearchRepository,
+) : ViewModel() {
+    private val mutableState = MutableStateFlow(SeminarLibraryState())
+    val state = mutableState.asStateFlow()
+
+    fun refresh() {
+        val current = mutableState.value
+        if (current.refreshing || current.uploading) return
+        mutableState.value = current.copy(refreshing = true, error = null)
+        viewModelScope.launch {
+            try {
+                mutableState.value = SeminarLibraryState(documents = repository.uploads(workspaceId))
+            } catch (failure: StudyDataException) {
+                mutableState.value = current.copy(error = failure.code)
+            }
+        }
+    }
+
+    fun upload(context: Context, uri: Uri) {
+        val current = mutableState.value
+        if (current.refreshing || current.uploading) return
+        mutableState.value = current.copy(uploading = true, error = null)
+        viewModelScope.launch {
+            try {
+                val document = repository.upload(context.applicationContext, workspaceId, uri)
+                val documents = (current.documents + document).distinctBy(DocumentMetadata::documentId)
+                mutableState.value = SeminarLibraryState(documents = documents)
+            } catch (failure: StudyDataException) {
+                mutableState.value = current.copy(error = failure.code)
+            }
+        }
+    }
+}

@@ -1,5 +1,8 @@
 package com.example.dailylearn.debug
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -7,10 +10,14 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -23,6 +30,7 @@ import com.example.dailylearn.core.data.ChatRequest
 import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.model.Citation
+import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.AssessmentScreen
@@ -43,18 +51,28 @@ private enum class Feature(val route: String, @get:StringRes val label: Int) {
 internal fun AppNavHost(fixture: SeminarFixture) {
     val nav = rememberNavController()
     val gateway = remember(fixture) { FixtureGateway(fixture) }
-    val knowledgeRepository = remember(gateway) {
-        if (BuildConfig.SEMINAR_SEARCH) SeminarSearchRepository() else gateway
-    }
+    val repository = remember { SeminarSearchRepository() }
+    val knowledgeRepository = if (BuildConfig.SEMINAR_SEARCH) repository else gateway
     val workspaceId = fixture.session.workspaceId
-    val documents = listOf(fixture.document.documentId)
+    val library = viewModel { SeminarLibraryViewModel(workspaceId, repository) }
+    val libraryState by library.state.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) library.upload(context, uri)
+    }
+    LaunchedEffect(library) {
+        if (BuildConfig.SEMINAR_SEARCH) library.refresh()
+    }
     val back: () -> Unit = { nav.popBackStack() }
+    fun openSource(document: DocumentMetadata, page: Int) {
+        nav.navigate("source/${Uri.encode(document.documentId)}/${document.documentVersion}/$page")
+    }
     val openCitation: (Citation) -> Unit = { citation ->
-        if (citation.documentId == fixture.document.documentId &&
-            citation.documentVersion == fixture.document.documentVersion &&
-            citation.pageNumber in 1..fixture.document.pageCount
-        ) {
-            nav.navigate("source/${citation.pageNumber}")
+        val document = (listOf(fixture.document) + libraryState.documents).firstOrNull {
+            it.documentId == citation.documentId && it.documentVersion == citation.documentVersion
+        }
+        if (document != null && citation.pageNumber in 1..document.pageCount) {
+            openSource(document, citation.pageNumber)
         }
     }
 
@@ -77,10 +95,21 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             }
         }
         composable(Feature.ACCOUNT.route) {
-            AccountScreen(fixture.session, fixture.document, { nav.navigate("source/1") }, back)
+            AccountScreen(
+                session = fixture.session,
+                documents = listOf(fixture.document) + libraryState.documents,
+                onOpenDocument = { openSource(it, 1) },
+                onBack = back,
+                onUpload = if (BuildConfig.SEMINAR_SEARCH) ({ picker.launch(arrayOf("application/pdf")) }) else null,
+                onRefresh = if (BuildConfig.SEMINAR_SEARCH) library::refresh else null,
+                refreshing = libraryState.refreshing,
+                uploading = libraryState.uploading,
+                error = libraryState.error,
+            )
         }
         composable(Feature.KNOWLEDGE.route) {
             val model = viewModel { KnowledgeViewModel(knowledgeRepository) }
+            val documents = (listOf(fixture.document) + libraryState.documents).map(DocumentMetadata::documentId)
             KnowledgeScreen(
                 model, SearchRequest(workspaceId, documents, fixture.searchQuery), openCitation, back
             )
@@ -89,18 +118,45 @@ internal fun AppNavHost(fixture: SeminarFixture) {
             FlashcardScreen(fixture.flashcards, openCitation, back)
         }
         composable(Feature.ASSESSMENT.route) {
+            val documents = listOf(fixture.document.documentId)
             AssessmentScreen(
                 gateway, SolveRequest(workspaceId, documents, fixture.solveQuestion), openCitation, back
             )
         }
         composable(Feature.ASSISTANT.route) {
+            val documents = listOf(fixture.document.documentId)
             AssistantScreen(
                 gateway, ChatRequest(workspaceId, documents, fixture.chatMessage), openCitation, back
             )
         }
-        composable("source/{page}", arguments = listOf(navArgument("page") { type = NavType.IntType })) {
-            val page = requireNotNull(it.arguments).getInt("page")
-            SourcePreview(fixture.pdfAsset, page, back)
+        composable(
+            "source/{documentId}/{version}/{page}",
+            arguments = listOf(
+                navArgument("documentId") { type = NavType.StringType },
+                navArgument("version") { type = NavType.IntType },
+                navArgument("page") { type = NavType.IntType },
+            ),
+        ) {
+            val arguments = requireNotNull(it.arguments)
+            val page = arguments.getInt("page")
+            val document = (listOf(fixture.document) + libraryState.documents).firstOrNull { item ->
+                item.documentId == arguments.getString("documentId") &&
+                    item.documentVersion == arguments.getInt("version") && page in 1..item.pageCount
+            }
+            SourcePreview(
+                document = document,
+                loading = libraryState.refreshing,
+                pageNumber = page,
+                onBack = back,
+            ) { source, file ->
+                if (source == fixture.document) {
+                    context.assets.open(fixture.pdfAsset).use { input ->
+                        file.outputStream().use { input.copyTo(it) }
+                    }
+                } else {
+                    repository.download(source, file)
+                }
+            }
         }
     }
 }
