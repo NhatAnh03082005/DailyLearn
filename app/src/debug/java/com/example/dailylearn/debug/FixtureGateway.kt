@@ -43,12 +43,13 @@ internal class FixtureGateway(private val fixture: SeminarFixture) : KnowledgeRe
             delay(250)
             emit(ChatEvent.TextDelta(delta))
         }
-        emit(ChatEvent.Completed(fixture.conversationId, fixture.chatCitations))
+        emit(ChatEvent.Completed(request.conversationId ?: fixture.conversationId, fixture.chatCitations))
     }
 
     private fun checkScope(workspaceId: String, documentIds: List<String>) {
         if (workspaceId != fixture.session.workspaceId ||
-            documentIds != listOf(fixture.document.documentId)
+            documentIds.isEmpty() ||
+            documentIds.any { it != fixture.document.documentId }
         ) {
             throw StudyDataException(ErrorCode.FORBIDDEN)
         }

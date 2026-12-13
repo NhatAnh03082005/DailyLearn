@@ -31,14 +31,15 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.dailylearn.BuildConfig
 import com.example.dailylearn.R
-import com.example.dailylearn.core.data.ChatRequest
 import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.feature.account.AccountScreen
-import com.example.dailylearn.feature.assistant.AssistantScreen
+import com.example.dailylearn.feature.assessment.LearningEventSink
+import com.example.dailylearn.feature.assistant.AssistantDatabase
+import com.example.dailylearn.feature.assistant.AssistantLearningEventRepository
 import com.example.dailylearn.feature.flashcard.FlashcardScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeTreePreviewScreen
@@ -81,6 +82,15 @@ internal fun AppNavHost(fixture: SeminarFixture) {
     val context = LocalContext.current
     val collection = viewModel {
         KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
+    }
+    val assistantEventRepository = remember(context) {
+        AssistantLearningEventRepository(AssistantDatabase.get(context).learningEvents())
+    }
+    LaunchedEffect(assistantEventRepository, fixture) {
+        assistantEventRepository.record(fixture.session.userId, fixture.learningEvent)
+    }
+    val sharedEventSink = remember(assistantEventRepository) {
+        LearningEventSink { userId, event -> assistantEventRepository.record(userId, event) }
     }
     var replacingId by rememberSaveable { mutableStateOf<String?>(null) }
     var replacingVersion by rememberSaveable { mutableIntStateOf(0) }
@@ -228,16 +238,21 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         val assessmentRequest = SolveRequest(workspaceId, listOf(fixture.document.documentId), fixture.solveQuestion)
         assessmentRoutes(
             Feature.ASSESSMENT.route, fixture, gateway, assessmentRequest,
-            openCitation, collection::startSave, back,
+            openCitation, collection::startSave, back, eventSink = sharedEventSink,
         ) {
             nav.navigate(it)
         }
-        composable(Feature.ASSISTANT.route) {
-            val documents = listOf(fixture.document.documentId)
-            AssistantScreen(
-                gateway, ChatRequest(workspaceId, documents, fixture.chatMessage), openCitation, back, collection::startSave
-            )
-        }
+        assistantRoutes(
+            route = Feature.ASSISTANT.route,
+            fixture = fixture,
+            gateway = gateway,
+            documentsProvider = { listOf(fixture.document) + libraryState.documents },
+            eventRepository = assistantEventRepository,
+            onOpenCitation = openCitation,
+            onSaveCitation = collection::startSave,
+            onBack = back,
+            navigate = { nav.navigate(it) },
+        )
         composable(
             "source/{documentId}/{version}/{page}",
             arguments = listOf(

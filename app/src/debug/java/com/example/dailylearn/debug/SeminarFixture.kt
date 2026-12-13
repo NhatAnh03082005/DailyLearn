@@ -3,8 +3,12 @@ package com.example.dailylearn.debug
 import android.content.res.AssetManager
 import com.example.dailylearn.core.data.Solution
 import com.example.dailylearn.core.model.Citation
+import com.example.dailylearn.core.model.DeviceSession
+import com.example.dailylearn.core.model.DeviceSessionStatus
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.IndexStatus
+import com.example.dailylearn.core.model.LearningEvent
+import com.example.dailylearn.core.model.QuotaSnapshot
 import com.example.dailylearn.core.model.ReviewCard
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.core.model.UploadStatus
@@ -26,6 +30,9 @@ internal class SeminarFixture(
     val conversationId: String,
     val chatDeltas: List<String>,
     val chatCitations: List<Citation>,
+    val quota: QuotaSnapshot,
+    val learningEvent: LearningEvent,
+    val deviceSession: DeviceSession,
 ) {
     val pdfAsset: String get() = "seminar/${document.fileName}"
 
@@ -40,6 +47,9 @@ internal class SeminarFixture(
             val solve = root.getJSONObject("solve")
             val ocr = root.getJSONObject("ocr")
             val chat = root.getJSONObject("chat")
+            val quota = root.getJSONObject("quota")
+            val learningEvent = root.getJSONObject("learningEvent")
+            val deviceSession = root.getJSONObject("deviceSession")
             return SeminarFixture(
                 session = StudySession(
                     userId = session.getString("userId"),
@@ -71,6 +81,23 @@ internal class SeminarFixture(
                 conversationId = chat.getString("conversationId"),
                 chatDeltas = chat.getJSONArray("deltas").strings(),
                 chatCitations = chat.getJSONArray("citations").objects { it.citation() },
+                quota = QuotaSnapshot(
+                    workspaceId = quota.getString("workspaceId"),
+                    aiRequestsRemaining = quota.getInt("aiRequestsRemaining"),
+                    storageBytesUsed = quota.getLong("storageBytesUsed"),
+                ),
+                learningEvent = LearningEvent(
+                    eventId = learningEvent.getString("eventId"),
+                    workspaceId = learningEvent.getString("workspaceId"),
+                    featureId = learningEvent.getString("featureId"),
+                    occurredAt = learningEvent.getString("occurredAt"),
+                    topic = learningEvent.getString("topic"),
+                ),
+                deviceSession = DeviceSession(
+                    deviceId = deviceSession.getString("deviceId"),
+                    deviceName = deviceSession.getString("deviceName"),
+                    status = DeviceSessionStatus.valueOf(deviceSession.getString("status")),
+                ),
             )
         }
     }
