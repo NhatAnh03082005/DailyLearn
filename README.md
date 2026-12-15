@@ -90,6 +90,33 @@ Chọn **Mở sơ đồ chủ đề** để xem các quan hệ và kéo một ch
 
 Chọn **Lưu vào bộ sưu tập** ở kết quả tìm kiếm, trang PDF, lời giải hoặc chat. Nhập ghi chú hoặc để trống để lưu đoạn trích hay đánh dấu trang PDF. Mở **Tìm kiếm tri thức → Bộ sưu tập tri thức** để lọc theo loại, tìm theo văn bản hoặc tên tài liệu, sửa ghi chú và mở lại trang nguồn. Room lưu bản ghi theo tài khoản và không gian học tập, gồm mã tài liệu, phiên bản, số trang, đoạn trích và ghi chú. Khi phiên bản nguồn không còn trong thư viện, ứng dụng giữ nội dung đã lưu và báo nguồn không khả dụng.
 
+## F01–F05 · Tài khoản, thư viện, đọc và quét
+
+Mặc định, build debug giữ luồng dữ liệu mẫu để các nhóm khác chạy kiểm thử như cũ. Để dùng tài khoản thật trên Firebase Emulator Suite, chạy emulators rồi build với `-PfirebaseAuth=true`:
+
+```powershell
+firebase emulators:start --project demo-dailylearn --only auth,firestore,storage
+adb reverse tcp:9099 tcp:9099; adb reverse tcp:8080 tcp:8080; adb reverse tcp:9199 tcp:9199
+./gradlew :app:installDebug -PfirebaseAuth=true
+```
+
+Ứng dụng gọi emulators qua `127.0.0.1` nhờ `adb reverse`. Android 17 chặn ứng dụng nhắm SDK 37 gọi vào địa chỉ mạng nội bộ như `10.0.2.2` nếu chưa có quyền mạng cục bộ. Muốn dùng dự án Firebase thật, đặt `firebaseProjectId`, `firebaseApiKey`, `firebaseAppId` và `firebaseStorageBucket` trong `~/.gradle/gradle.properties`. Không đưa các giá trị này vào Git.
+
+Các màn hình chính:
+
+- **Đăng nhập, đăng ký, quên mật khẩu** (F01). Ứng dụng gửi email xác minh sau khi đăng ký và kiểm tra lại phiên khi mở. Phiên hết hạn đưa người dùng về màn hình đăng nhập.
+- **Hồ sơ và không gian học** (F03). Từ trang chủ, chọn **Hồ sơ và không gian học** để sửa tên, mục tiêu học, số phút mỗi ngày, tạo và chuyển không gian học. Mỗi tài khoản và mỗi không gian học có dữ liệu riêng.
+- **Tài khoản và thư viện** (F04). Màn hình cho phép tạo thư mục, tải PDF hoặc tệp văn bản lên, xem trạng thái tải lên, thay phiên bản, xem lịch sử phiên bản, chuyển vào thùng rác và khôi phục. WorkManager tải tệp lên Storage ở nền và thử lại khi mất mạng.
+- **Trình đọc** (F02). Trình đọc mở PDF hoặc văn bản, tìm trong tài liệu, nhớ trang đang đọc và đánh dấu trang. Vị trí đọc được đồng bộ giữa các máy theo thời điểm sửa mới nhất.
+- **Tải xuống ngoại tuyến** (F02). Màn hình liệt kê bản tải xuống theo không gian học. Bạn có thể thử lại hoặc xóa bản tải xuống, và tài liệu đã tải vẫn mở được khi không có mạng.
+- **Quét tài liệu** (F05). Bạn chụp hoặc chọn nhiều ảnh, chỉnh bốn góc để nắn phối cảnh, xoay, đổi thứ tự trang và tăng tương phản. ML Kit nhận dạng chữ ngoại tuyến. Sau khi sửa văn bản nhận dạng, lưu thành PDF có lớp chữ tìm kiếm được vào thư viện. Ảnh được xử lý bằng RxJava trên luồng tính toán.
+
+Kiểm thử của phần này nằm trong `feature/account`. Chạy kiểm thử đầu cuối trên emulators bằng lệnh sau. Nếu build không có `-PfirebaseAuth=true`, kiểm thử này được bỏ qua.
+
+```powershell
+./gradlew :app:connectedDebugAndroidTest -PfirebaseAuth=true "-Pandroid.testInstrumentationRunnerArguments.class=com.example.dailylearn.feature.account.FirebaseAccountFlowTest"
+```
+
 ## Dữ liệu seminar
 
 Tất cả nằm trong [fixtures/seminar](fixtures/seminar). Bản debug lấy trực tiếp từ thư mục này để Android, backend và các bài kiểm thử dùng cùng một nguồn.
@@ -139,4 +166,4 @@ Build debug chạy được trước khi có dự án Firebase hoặc khóa mô 
 firebase emulators:start --project demo-dailylearn --only auth,firestore,storage
 ```
 
-Máy Android Emulator dùng `10.0.2.2` để gọi dịch vụ trên máy phát triển. Auth dùng cổng 9099, Firestore 8080, Storage 9199. Backend demo dự kiến dùng cổng 8081 và có mẫu cấu hình tại [backend/.env.example](backend/.env.example). Adapter Firebase và backend chạy thật sẽ được nối vào các interface sau khi từng nhóm có luồng đầu tiên. Khóa mô hình nằm trong môi trường backend và file cấu hình cục bộ được loại khỏi Git.
+Máy Android Emulator dùng `10.0.2.2` để gọi dịch vụ trên máy phát triển. Với ứng dụng nhắm SDK 37 trên Android 17, hãy dùng `127.0.0.1` kèm `adb reverse` như mục F01–F05. Auth dùng cổng 9099, Firestore 8080, Storage 9199. Backend demo dự kiến dùng cổng 8081 và có mẫu cấu hình tại [backend/.env.example](backend/.env.example). Adapter Firebase và backend chạy thật sẽ được nối vào các interface sau khi từng nhóm có luồng đầu tiên. Khóa mô hình nằm trong môi trường backend và file cấu hình cục bộ được loại khỏi Git.

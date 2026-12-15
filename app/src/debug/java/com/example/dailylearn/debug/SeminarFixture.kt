@@ -29,6 +29,17 @@ internal class SeminarFixture(
 ) {
     val pdfAsset: String get() = "seminar/${document.fileName}"
 
+    /**
+     * Copy of the sample data for a signed-in account (F01/F03). The sample document joins the active workspace
+     * so the other features keep working, while their stored data is scoped by the real user and workspace.
+     */
+    fun rebasedOn(active: StudySession) = SeminarFixture(
+        session = active,
+        document = document.copy(workspaceId = active.workspaceId),
+        searchQuery, searchAliases, searchResult, flashcards, solveQuestion, solution, ocrAsset, ocrText,
+        chatMessage, conversationId, chatDeltas, chatCitations,
+    )
+
     companion object {
         fun load(assets: AssetManager): SeminarFixture {
             val root = JSONObject(

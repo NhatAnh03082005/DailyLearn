@@ -70,7 +70,7 @@ private enum class Feature(val route: String, @get:StringRes val label: Int) {
 }
 
 @Composable
-internal fun AppNavHost(fixture: SeminarFixture) {
+internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = null) {
     val nav = rememberNavController()
     val gateway = remember(fixture) { FixtureGateway(fixture) }
     val repository = remember { SeminarSearchRepository() }
@@ -122,6 +122,7 @@ internal fun AppNavHost(fixture: SeminarFixture) {
         composable("home") {
             FeatureScreen(stringResource(R.string.app_name)) {
                 Text(stringResource(R.string.fixture_mode), style = MaterialTheme.typography.titleMedium)
+                account?.HomeHeader { nav.navigate("account/profile") }
                 Feature.entries.forEach { item ->
                     ElevatedCard(
                         onClick = { nav.navigate(item.route) },
@@ -136,7 +137,8 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                 }
             }
         }
-        composable(Feature.ACCOUNT.route) {
+        // Seminar search index (F06) uploads; in the Firebase build it opens from the library.
+        val seminarAccount: @Composable () -> Unit = {
             AccountScreen(
                 session = fixture.session,
                 documents = listOf(fixture.document) + libraryState.documents,
@@ -157,6 +159,21 @@ internal fun AppNavHost(fixture: SeminarFixture) {
                     replacingVersion = document.documentVersion
                     picker.launch(arrayOf("application/pdf"))
                 }) else null,
+            )
+        }
+        if (account == null) {
+            composable(Feature.ACCOUNT.route) { seminarAccount() }
+        } else {
+            accountRoutes(
+                route = Feature.ACCOUNT.route,
+                account = account,
+                fixture = fixture,
+                nav = nav,
+                onBack = back,
+                onSaveSamplePage = { page ->
+                    collection.startSave(Citation(fixture.document.documentId, fixture.document.documentVersion, page, "", ""))
+                },
+                seminarAccount = if (BuildConfig.SEMINAR_SEARCH) seminarAccount else null,
             )
         }
         composable(Feature.KNOWLEDGE.route) {

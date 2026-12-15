@@ -18,14 +18,30 @@ android {
         versionName = "1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // F01-F05 Firebase settings. Without overrides the app targets the local Emulator Suite.
+        fun firebaseSetting(name: String, fallback: String) =
+            "\"" + (providers.gradleProperty(name).orNull ?: fallback) + "\""
+        buildConfigField("String", "FIREBASE_PROJECT_ID", firebaseSetting("firebaseProjectId", "demo-dailylearn"))
+        buildConfigField("String", "FIREBASE_API_KEY", firebaseSetting("firebaseApiKey", "demo-api-key"))
+        buildConfigField(
+            "String", "FIREBASE_APP_ID", firebaseSetting("firebaseAppId", "1:000000000000:android:0000000000000000")
+        )
+        buildConfigField(
+            "String", "FIREBASE_STORAGE_BUCKET", firebaseSetting("firebaseStorageBucket", "demo-dailylearn.appspot.com")
+        )
+        buildConfigField("String", "FIREBASE_EMULATOR_HOST", firebaseSetting("firebaseEmulatorHost", "127.0.0.1"))
     }
 
     buildTypes {
         debug {
             val seminarSearch = providers.gradleProperty("seminarSearch").orNull == "true"
             buildConfigField("boolean", "SEMINAR_SEARCH", seminarSearch.toString())
+            val firebaseAuth = providers.gradleProperty("firebaseAuth").orNull == "true"
+            buildConfigField("boolean", "FIREBASE_AUTH", firebaseAuth.toString())
         }
         release {
+            buildConfigField("boolean", "FIREBASE_AUTH", "true")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
@@ -61,10 +77,15 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.work.runtime)
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.storage)
+    implementation(libs.mlkit.text.recognition)
+    implementation(libs.kotlinx.coroutines.rx3)
+    implementation(libs.rxjava)
     ksp(libs.androidx.room.compiler)
     debugImplementation(libs.androidx.navigation.compose)
-    debugImplementation(libs.kotlinx.coroutines.rx3)
-    debugImplementation(libs.rxjava)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
