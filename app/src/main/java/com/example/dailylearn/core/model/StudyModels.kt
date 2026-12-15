@@ -42,3 +42,17 @@ data class ReviewCard(
     val answer: String,
     val citation: Citation,
 )
+
+data class QuotaSnapshot(
+    val workspaceId: String,
+    val aiRequestsRemaining: Int,
+    val storageBytesUsed: Long,
+)
+
+enum class DeviceSessionStatus { ACTIVE, REVOKED }
+
+data class DeviceSession(
+    val deviceId: String,
+    val deviceName: String,
+    val status: DeviceSessionStatus,
+)

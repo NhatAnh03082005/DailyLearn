@@ -22,6 +22,17 @@ from pypdf.errors import PyPdfError
 from embeddings import MODEL_REVISION, MultilingualEncoder
 from summary_service import SummaryInputError, SummaryModel, SummaryService, SummaryUnavailable
 
+try:
+    from .chat_http import handle_chat_post
+    from .chat_service import ChatDocumentScope, ChatHistoryStore, ChatService, GeminiChatAdapter
+    from .learning_events_service import LearningEventStore
+    from .quota_service import QuotaStore
+except ImportError:
+    from chat_http import handle_chat_post
+    from chat_service import ChatDocumentScope, ChatHistoryStore, ChatService, GeminiChatAdapter
+    from learning_events_service import LearningEventStore
+    from quota_service import QuotaStore
+
 FIXTURES = Path(__file__).resolve().parents[1] / "fixtures" / "seminar"
 # Tuned on the seminar PDF's exact queries, paraphrases, and unrelated queries.
 MIN_SEMANTIC_SCORE = 0.46
@@ -354,7 +365,14 @@ class SeminarIndex:
             return [citation for _, citation in hits[:5]]
 
 
-def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRequestHandler]:
+def search_handler(
+    index: SeminarIndex,
+    summary_service=None,
+    *,
+    chat_service=None,
+    quota_store: QuotaStore | None = None,
+    event_store: LearningEventStore | None = None,
+) -> type[BaseHTTPRequestHandler]:
     class SearchHandler(BaseHTTPRequestHandler):
         def setup(self):
             super().setup()
@@ -362,6 +380,15 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
 
         def do_POST(self):
             url = urlsplit(self.path)
+            if url.path == "/v1/chat":
+                if chat_service is None:
+                    self.respond(503, {"error": {"code": "UNAVAILABLE", "message": "Chat service is unavailable."}})
+                else:
+                    handle_chat_post(self, chat_service)
+                return
+            if url.path == "/v1/learning-events" and event_store is not None:
+                self.record_learning_event()
+                return
             match = re.fullmatch(r"/v1/documents/(upload-[0-9a-f]{64})/versions/([1-9][0-9]{0,8})/index", url.path)
             if match:
                 self.update_index(match[1], int(match[2]), parse_qs(url.query), remove=False)
@@ -485,6 +512,15 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
             params = parse_qs(url.query)
             if not self.check_workspace(params):
                 return
+            if url.path == "/v1/quota" and quota_store is not None:
+                self.respond(200, quota_store.get_quota("demo-student", index.workspace_id))
+                return
+            if url.path == "/v1/learning-events" and event_store is not None:
+                if params.get("summary") == ["true"]:
+                    self.respond(200, event_store.summarize("demo-student", index.workspace_id))
+                else:
+                    self.respond(200, event_store.list_events("demo-student", index.workspace_id))
+                return
             if url.path == "/v1/documents":
                 self.respond(200, index.uploads())
                 return
@@ -543,6 +579,21 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
                 return
             self.respond(200, metadata)
 
+        def record_learning_event(self):
+            try:
+                size = int(self.headers.get("Content-Length", ""))
+                if not 0 < size <= 16_384:
+                    raise ValueError("Invalid request size.")
+                body = json.loads(self.rfile.read(size).decode("utf-8"))
+                if not isinstance(body, dict) or body.get("workspaceId") != index.workspace_id:
+                    self.forbidden()
+                    return
+                created, stored = event_store.record_event("demo-student", body)
+            except (ValueError, OSError, RecursionError):
+                self.invalid_input()
+                return
+            self.respond(201 if created else 200, stored)
+
         def check_workspace(self, params) -> bool:
             if params.get("workspaceId") == [index.workspace_id]:
                 return True
@@ -572,12 +623,63 @@ def search_handler(index: SeminarIndex, summary_service=None) -> type[BaseHTTPRe
     return SearchHandler
 
 
+def build_seminar_chat_service(index: SeminarIndex, quota_store: QuotaStore, database: Path, *, live_authorized: bool = False):
+    import sys
+
+    repo_root = str(Path(__file__).resolve().parents[1])
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+    from backend.gemini_config import backend_environment, parse_settings
+    from backend.gemini_gateway import GeminiGateway
+
+    settings = parse_settings(backend_environment())
+    gateway = GeminiGateway(settings, live_authorized=live_authorized)
+    adapter = GeminiChatAdapter(gateway) if gateway.configured else None
+
+    def verify_token(_auth):
+        return "demo-student"
+
+    def authorize(_uid, workspace_id, document_ids):
+        if workspace_id != index.workspace_id:
+            return {}
+        with index.lock:
+            scope = {}
+            for doc_id in document_ids:
+                doc = index.documents.get(doc_id)
+                if doc is not None and doc.embeddings is not None:
+                    scope[doc_id] = ChatDocumentScope(doc.metadata["documentVersion"], doc.metadata["pageCount"])
+            return scope
+
+    def retrieve(_uid, request, _scope):
+        return index.search(request.message, list(request.document_ids))
+
+    return ChatService(
+        verify_token=verify_token,
+        authorize=authorize,
+        retrieve=retrieve,
+        admit=quota_store.reserve_request,
+        stream_model=adapter,
+        history_store=ChatHistoryStore(database),
+    )
+
+
 if __name__ == "__main__":
     print("Loading the semantic search model and indexing the sample PDF.", flush=True)
     database = Path(os.environ.get("SEMINAR_DATABASE", Path(__file__).resolve().parent / ".seminar-data" / "uploads.sqlite3"))
     index = SeminarIndex(FIXTURES, MultilingualEncoder(), database)
     summary_service = SummaryService(index, SummaryModel.from_environment())
+    quota_store = QuotaStore(database)
+    event_store = LearningEventStore(database)
+    live_authorized = os.environ.get("DAILYLEARN_GEMINI_FREE_PROJECT_CONFIRMED") == "1"
+    chat_service = build_seminar_chat_service(index, quota_store, database, live_authorized=live_authorized)
     port = int(os.environ.get("PORT", "8081"))
-    with ThreadingHTTPServer(("127.0.0.1", port), search_handler(index, summary_service)) as server:
+    handler = search_handler(
+        index,
+        summary_service,
+        chat_service=chat_service,
+        quota_store=quota_store,
+        event_store=event_store,
+    )
+    with ThreadingHTTPServer(("127.0.0.1", port), handler) as server:
         print(f"Search is listening on http://127.0.0.1:{server.server_port}", flush=True)
         server.serve_forever()

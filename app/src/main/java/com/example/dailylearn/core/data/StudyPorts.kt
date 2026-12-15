@@ -22,6 +22,7 @@ data class ChatRequest(
     val documentIds: List<String>,
     val message: String,
     val conversationId: String? = null,
+    val assistantInstructions: String? = null,
 )
 
 sealed interface ChatEvent {

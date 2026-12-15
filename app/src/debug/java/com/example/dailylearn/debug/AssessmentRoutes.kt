@@ -22,6 +22,7 @@ import com.example.dailylearn.feature.assessment.AssessmentScreen
 import com.example.dailylearn.feature.assessment.AssessmentStorage
 import com.example.dailylearn.feature.assessment.GenerationPreview
 import com.example.dailylearn.feature.assessment.ImageSolvePreview
+import com.example.dailylearn.feature.assessment.LearningEventSink
 import com.example.dailylearn.feature.assessment.LocalQuestionBankRepository
 import com.example.dailylearn.feature.assessment.LocalQuizRepository
 import com.example.dailylearn.feature.assessment.MistakeReviewPreview
@@ -29,6 +30,7 @@ import com.example.dailylearn.feature.assessment.Question
 import com.example.dailylearn.feature.assessment.QuestionBankScreen
 import com.example.dailylearn.feature.assessment.QuestionDraft
 import com.example.dailylearn.feature.assessment.QuizScreen
+import com.example.dailylearn.feature.assessment.SolveEventOutbox
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -41,10 +43,22 @@ internal fun NavGraphBuilder.assessmentRoutes(
     onOpenCitation: (Citation) -> Unit,
     onSaveCitation: (Citation) -> Unit,
     onBack: () -> Unit,
+    eventSink: LearningEventSink? = null,
     navigate: (String) -> Unit,
 ) {
     composable(route) {
-        AssessmentScreen(gateway, request, onOpenCitation, onBack, onSaveCitation) {
+        val outbox = if (eventSink != null) SolveEventOutbox(rememberAssessmentStorage(fixture.session)) else null
+        AssessmentScreen(
+            initialRequest = request,
+            solve = gateway::solve,
+            onOpenCitation = onOpenCitation,
+            onBack = onBack,
+            fixtureMode = true,
+            userId = if (eventSink != null) fixture.session.userId else null,
+            eventSink = eventSink,
+            eventOutbox = outbox,
+            onSaveCitation = onSaveCitation,
+        ) {
             listOf(
                 "assessment/bank" to R.string.assessment_bank,
                 "assessment/quiz" to R.string.assessment_quiz,
@@ -72,7 +86,7 @@ internal fun NavGraphBuilder.assessmentRoutes(
                 Question("sample-power-3", 1, QuestionDraft("(x³)′ = ?", topic, listOf("3x²", "3x", "x³", "x"), 0)),
             )
         }
-        QuizScreen(fixture.session, bank, quiz, samples, onBack)
+        QuizScreen(fixture.session, bank, quiz, samples, onBack, eventSink = eventSink)
     }
     composable("assessment/generation") { GenerationPreview(fixture.document.fileName, onBack) }
     composable("assessment/mistakes") { MistakeReviewPreview(onBack) }
