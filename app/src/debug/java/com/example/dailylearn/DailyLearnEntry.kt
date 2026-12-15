@@ -9,6 +9,7 @@ import androidx.compose.ui.res.stringResource
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
+import com.example.dailylearn.debug.AccountGate
 import com.example.dailylearn.debug.AppNavHost
 import com.example.dailylearn.debug.SeminarFixture
 import kotlinx.coroutines.Dispatchers
@@ -23,7 +24,7 @@ internal fun DailyLearnEntry() {
     val result = loaded
     val fixture = result?.getOrNull()
     if (fixture != null) {
-        AppNavHost(fixture)
+        if (BuildConfig.FIREBASE_AUTH) AccountGate(fixture) else AppNavHost(fixture)
     } else {
         FeatureScreen(stringResource(R.string.app_name)) {
             if (result == null) CircularProgressIndicator() else StudyError(ErrorCode.UNAVAILABLE)

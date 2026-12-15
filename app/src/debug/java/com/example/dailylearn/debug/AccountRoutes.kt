@@ -1,0 +1,236 @@
+package com.example.dailylearn.debug
+
+import android.net.Uri
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
+import com.example.dailylearn.R
+import com.example.dailylearn.core.data.ErrorCode
+import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.ui.FeatureScreen
+import com.example.dailylearn.core.ui.StudyError
+import com.example.dailylearn.feature.account.AccountServices
+import com.example.dailylearn.feature.account.firebase.toErrorCode
+import com.example.dailylearn.feature.account.library.DocumentImporter
+import com.example.dailylearn.feature.account.library.DocumentOrigin
+import com.example.dailylearn.feature.account.library.FileImporter
+import com.example.dailylearn.feature.account.library.LibraryLinks
+import com.example.dailylearn.feature.account.library.LibraryScreen
+import com.example.dailylearn.feature.account.library.LibraryValidation
+import com.example.dailylearn.feature.account.library.LibraryViewModel
+import com.example.dailylearn.feature.account.offline.OfflineDownloadsScreen
+import com.example.dailylearn.feature.account.offline.OfflineDownloadsViewModel
+import com.example.dailylearn.feature.account.profile.ProfileScreen
+import com.example.dailylearn.feature.account.profile.ProfileViewModel
+import com.example.dailylearn.feature.account.reader.LibraryReaderFiles
+import com.example.dailylearn.feature.account.reader.ReaderDocument
+import com.example.dailylearn.feature.account.reader.ReaderFile
+import com.example.dailylearn.feature.account.reader.ReaderScreen
+import com.example.dailylearn.feature.account.reader.ReaderViewModel
+import com.example.dailylearn.feature.account.reader.resolveReaderDocument
+import com.example.dailylearn.feature.account.scan.ImageCopier
+import com.example.dailylearn.feature.account.scan.MlKitPageTextRecognizer
+import com.example.dailylearn.feature.account.scan.ScanImageProcessor
+import com.example.dailylearn.feature.account.scan.ScanReviewScreen
+import com.example.dailylearn.feature.account.scan.ScanSaver
+import com.example.dailylearn.feature.account.scan.ScanScreen
+import com.example.dailylearn.feature.account.scan.ScanViewModel
+import com.example.dailylearn.feature.account.session.AccountSessionState
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/** Everything the navigation graph needs from the signed-in account (F01–F05). */
+internal class AccountIntegration(
+    private val readyState: State<AccountSessionState.Ready>,
+    val services: AccountServices,
+    val onSignOut: () -> Unit,
+) {
+    /** Latest account state; reading it inside a composable recomposes when the profile or workspaces change. */
+    val ready: AccountSessionState.Ready get() = readyState.value
+
+    @Composable
+    fun HomeHeader(onOpenProfile: () -> Unit) {
+        Column {
+            Text(
+                stringResource(R.string.home_signed_in, ready.session.displayName, ready.session.workspaceName),
+                style = MaterialTheme.typography.bodyLarge,
+            )
+            if (ready.isOffline) Text(stringResource(R.string.home_offline), color = MaterialTheme.colorScheme.error)
+            TextButton(onClick = onOpenProfile) { Text(stringResource(R.string.library_profile)) }
+        }
+    }
+}
+
+private const val MAX_SCAN_IMAGE_BYTES = 25L * 1024 * 1024
+
+internal fun NavGraphBuilder.accountRoutes(
+    route: String,
+    account: AccountIntegration,
+    fixture: SeminarFixture,
+    nav: NavHostController,
+    onBack: () -> Unit,
+    onSaveSamplePage: (Int) -> Unit,
+    seminarAccount: (@Composable () -> Unit)?,
+) {
+    val services = account.services
+    val session = account.ready.session
+    fun openReader(documentId: String, version: Int) =
+        nav.navigate("account/reader/${Uri.encode(documentId)}/$version")
+
+    composable(route) {
+        val context = LocalContext.current
+        val model = viewModel {
+            val importer = DocumentImporter(context)
+            LibraryViewModel(session, services.library, FileImporter(importer::import), services.offline)
+        }
+        LibraryScreen(
+            model = model,
+            workspaceName = account.ready.session.workspaceName,
+            displayName = account.ready.session.displayName,
+            isEmailVerified = account.ready.user.isEmailVerified,
+            sampleDocuments = listOf(fixture.document),
+            links = LibraryLinks(
+                onOpenProfile = { nav.navigate("account/profile") },
+                onOpenScan = { nav.navigate("account/scan") },
+                onOpenOffline = { nav.navigate("account/offline") },
+                onOpenSeminarIndex = seminarAccount?.let { { nav.navigate("account/seminar") } },
+            ),
+            onOpenDocument = ::openReader,
+            onOpenSample = { nav.navigate("account/sample") },
+            onBack = onBack,
+        )
+    }
+    composable("account/profile") {
+        val ready = account.ready
+        val model = viewModel { ProfileViewModel(ready.user.userId, ready.profile, services.auth, services.profiles) }
+        ProfileScreen(
+            model = model,
+            user = ready.user,
+            workspaces = ready.workspaces,
+            activeWorkspaceId = ready.session.workspaceId,
+            onSignOut = account.onSignOut,
+            onBack = onBack,
+        )
+    }
+    composable("account/offline") {
+        val model = viewModel { OfflineDownloadsViewModel(session, services.offline, services.library) }
+        OfflineDownloadsScreen(model, onOpen = { openReader(it.entry.documentId, it.entry.documentVersion) }, onBack = onBack)
+    }
+    composable("account/scan") {
+        ScanScreen(scanViewModel(account), onReview = { nav.navigate("account/scan/review") }, onBack = onBack)
+    }
+    composable("account/scan/review") { entry ->
+        val parent = remember(entry) { nav.getBackStackEntry("account/scan") }
+        val model = viewModel<ScanViewModel>(viewModelStoreOwner = parent)
+        ScanReviewScreen(model, onSaved = { nav.popBackStack(route, inclusive = false) }, onBack = onBack)
+    }
+    composable(
+        "account/reader/{documentId}/{version}",
+        arguments = listOf(
+            navArgument("documentId") { type = NavType.StringType },
+            navArgument("version") { type = NavType.IntType },
+        ),
+    ) { entry ->
+        val arguments = requireNotNull(entry.arguments)
+        val documentId = arguments.getString("documentId").orEmpty()
+        val version = arguments.getInt("version")
+        val resolved by produceState<Result<ReaderDocument>?>(null, documentId, version) {
+            value = runCatching { resolveReaderDocument(session, services.library, services.offline, documentId, version) }
+        }
+        val document = resolved?.getOrNull()
+        when {
+            resolved == null -> FeatureScreen(stringResource(R.string.reader_title), onBack) { CircularProgressIndicator() }
+            document == null -> FeatureScreen(stringResource(R.string.reader_title), onBack) {
+                StudyError(requireNotNull(resolved).exceptionOrNull()?.toErrorCode() ?: ErrorCode.UNAVAILABLE)
+            }
+            else -> {
+                val context = LocalContext.current
+                val model = viewModel(key = "reader-$documentId-$version") {
+                    ReaderViewModel(
+                        session, document, LibraryReaderFiles(context, session, services.library, services.offline),
+                        services.reader,
+                    )
+                }
+                ReaderScreen(stringResource(R.string.reader_version_title, document.fileName, version), model, onBack)
+            }
+        }
+    }
+    composable("account/sample") {
+        val context = LocalContext.current
+        val sample = fixture.document
+        val model = viewModel {
+            ReaderViewModel(
+                session,
+                ReaderDocument(sample.documentId, sample.documentVersion, sample.fileName, sample.mimeType),
+                { _ ->
+                    val file = File(context.cacheDir, "sample-${sample.documentId}-v${sample.documentVersion}.pdf")
+                    withContext(Dispatchers.IO) {
+                        if (!file.exists()) {
+                            context.assets.open(fixture.pdfAsset).use { input -> file.outputStream().use { input.copyTo(it) } }
+                        }
+                    }
+                    ReaderFile(file, isOfflineCopy = true)
+                },
+                services.reader,
+            )
+        }
+        ReaderScreen(sample.fileName, model, onBack, onSavePage = onSaveSamplePage)
+    }
+    if (seminarAccount != null) {
+        composable("account/seminar") { seminarAccount() }
+    }
+}
+
+@Composable
+private fun scanViewModel(account: AccountIntegration): ScanViewModel {
+    val context = LocalContext.current
+    val session = account.ready.session
+    return viewModel {
+        val appContext = context.applicationContext
+        ScanViewModel(
+            workDirectory = File(appContext.filesDir, "scan-sessions/${UUID.randomUUID()}"),
+            processor = ScanImageProcessor(),
+            recognizer = MlKitPageTextRecognizer(),
+            copier = ImageCopier { uri, destination ->
+                withContext(Dispatchers.IO) {
+                    val input = appContext.contentResolver.openInputStream(uri) ?: throw StudyDataException(ErrorCode.INVALID_INPUT)
+                    input.use { source ->
+                        destination.outputStream().use { target ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            var total = 0L
+                            while (true) {
+                                val count = source.read(buffer)
+                                if (count < 0) break
+                                total += count
+                                if (total > MAX_SCAN_IMAGE_BYTES) throw StudyDataException(ErrorCode.INVALID_INPUT)
+                                target.write(buffer, 0, count)
+                            }
+                        }
+                    }
+                }
+            },
+            saver = ScanSaver { pdf, name, ocrPages ->
+                val fileName = LibraryValidation.safeFileName(name, LibraryValidation.MIME_PDF)
+                val imported = DocumentImporter(appContext).importLocal(pdf, fileName, ocrPages)
+                account.services.library.enqueueUpload(session, imported, folderId = null, origin = DocumentOrigin.SCAN)
+            },
+        )
+    }
+}
