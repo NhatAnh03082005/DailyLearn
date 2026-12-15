@@ -58,6 +58,8 @@
     <string name="library_samples">Tài liệu mẫu</string>
     <string name="library_empty">Chưa có tài liệu. Hãy tải tệp lên hoặc quét trang để bắt đầu.</string>
     <string name="library_trash_empty">Thùng rác trống.</string>
+    <string name="library_open">Mở</string>
+    <string name="library_replace">Thay tệp</string>
     <string name="library_document_details">Phiên bản %1$d · %2$d trang · %3$s</string>
     <string name="library_scanned">Tài liệu quét có văn bản nhận dạng</string>
     <string name="library_in_folder">Thư mục · %1$s</string>
@@ -172,6 +174,7 @@
     <string name="scan_ocr_edited">Đã giữ phần bạn sửa.</string>
     <string name="scan_ocr_retry">Nhận dạng lại</string>
     <string name="scan_document_name">Tên tài liệu</string>
+    <string name="scan_default_name_prefix">Bản quét</string>
     <string name="scan_save">Lưu %1$d trang vào thư viện</string>
     <string name="scan_status_processing">Đang xử lý…</string>
     <string name="scan_status_ready">Sẵn sàng</string>

@@ -103,7 +103,7 @@ class ScanPipelineTest {
         }
         state = model.awaitState { !it.isBusy && it.canSave }
         assertTrue(state.pages.first().enhanceContrast)
-        main { model.onSave() }
+        main { model.onSave("Scan") }
         state = model.awaitState { it.savedDocumentId != null || it.error != null }
         assertEquals("doc-scan", state.savedDocumentId)
         assertEquals("Quy tắc lũy thừa", savedName)

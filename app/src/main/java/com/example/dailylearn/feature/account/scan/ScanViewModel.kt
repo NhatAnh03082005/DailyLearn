@@ -147,7 +147,8 @@ internal class ScanViewModel(
 
     fun onDocumentNameChanged(name: String) = mutableState.update { it.copy(documentName = name) }
 
-    fun onSave() {
+    /** [defaultNamePrefix] is the localized word used to name the scan when the user leaves the name blank. */
+    fun onSave(defaultNamePrefix: String) {
         val current = state.value
         if (!current.canSave) return
         mutableState.update { it.copy(isSaving = true, error = null) }
@@ -156,7 +157,7 @@ internal class ScanViewModel(
             try {
                 withContext(Dispatchers.IO) { ScanPdfWriter.write(current.pages, pdf) }
                 val name = current.documentName.trim().ifEmpty {
-                    ScanEdits.defaultName(SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.ROOT).format(Date()))
+                    ScanEdits.defaultName(defaultNamePrefix, SimpleDateFormat("yyyy-MM-dd HH.mm", Locale.ROOT).format(Date()))
                 }
                 val documentId = saver.save(pdf, name, current.pages.map { it.ocrText.trim() })
                 mutableState.update { it.copy(isSaving = false, savedDocumentId = documentId) }

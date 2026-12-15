@@ -3,11 +3,12 @@ package com.example.dailylearn.feature.account.scan
 import android.graphics.Bitmap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.drag
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -40,12 +41,11 @@ internal fun CornerEditor(
 ) {
     var draft by remember(image, corners) { mutableStateOf(corners) }
     var activeCorner by remember { mutableIntStateOf(-1) }
-    val latestDraft by rememberUpdatedState(draft)
+    val latestOnCornersChanged by rememberUpdatedState(onCornersChanged)
     val accent = Color(0xFF1E88E5)
     Box(
-        modifier
-            .fillMaxWidth()
-            .aspectRatio(image.width.toFloat() / image.height)
+        // Without a height limit from the caller this fills the width; with one, the page keeps its shape.
+        modifier.aspectRatio(image.width.toFloat() / image.height)
             .semantics { contentDescription = description }
     ) {
         Image(image.asImageBitmap(), contentDescription = null, contentScale = ContentScale.FillBounds,
@@ -53,29 +53,30 @@ internal fun CornerEditor(
         Canvas(
             Modifier
                 .fillMaxSize()
-                .pointerInput(image) {
-                    detectDragGestures(
-                        onDragStart = { start ->
-                            val points = latestDraft.points.map { Offset(it.x * size.width, it.y * size.height) }
-                            val nearest = points.indices.minBy { (points[it] - start).getDistance() }
-                            activeCorner = if ((points[nearest] - start).getDistance() < 72f * density) nearest else -1
-                        },
-                        onDragEnd = {
-                            if (activeCorner >= 0 && latestDraft.isValid) onCornersChanged(latestDraft)
-                            if (!latestDraft.isValid) draft = corners
-                            activeCorner = -1
-                        },
-                        onDragCancel = {
-                            draft = corners
-                            activeCorner = -1
-                        },
-                    ) { change, _ ->
-                        if (activeCorner < 0) return@detectDragGestures
-                        change.consume()
-                        draft = latestDraft.with(
-                            activeCorner,
-                            NormalizedPoint(change.position.x / size.width, change.position.y / size.height),
-                        )
+                // Restarted with the corners so the gesture always edits the draft that is on screen.
+                .pointerInput(image, corners) {
+                    // Only a touch that starts on a handle edits the page; other drags scroll the screen.
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        val points = draft.points.map { Offset(it.x * size.width, it.y * size.height) }
+                        val nearest = points.indices.minBy { (points[it] - down.position).getDistance() }
+                        if ((points[nearest] - down.position).getDistance() > HANDLE_TOUCH_RADIUS_DP * density) {
+                            return@awaitEachGesture
+                        }
+                        down.consume()
+                        activeCorner = nearest
+                        val completed = drag(down.id) { change ->
+                            change.consume()
+                            draft = draft.with(
+                                nearest,
+                                NormalizedPoint(
+                                    (change.position.x / size.width).coerceIn(0f, 1f),
+                                    (change.position.y / size.height).coerceIn(0f, 1f),
+                                ),
+                            )
+                        }
+                        if (completed && draft.isValid) latestOnCornersChanged(draft) else draft = corners
+                        activeCorner = -1
                     }
                 }
         ) {
@@ -93,3 +94,5 @@ internal fun CornerEditor(
         }
     }
 }
+
+private const val HANDLE_TOUCH_RADIUS_DP = 36f

@@ -295,7 +295,7 @@ private fun DocumentCard(
                     }
                 } else {
                     if (document.isReadable) {
-                        TextButton(onClick = onOpen) { Text(stringResource(R.string.open_pdf)) }
+                        TextButton(onClick = onOpen) { Text(stringResource(R.string.library_open)) }
                     }
                     if (status == UploadStatus.FAILED && failedLocally) {
                         TextButton(onClick = { model.onRetryUpload(document) }, enabled = !state.isWorking) {
@@ -317,7 +317,7 @@ private fun DocumentCard(
                     }
                     if (document.pendingVersion == null && metadata.uploadStatus == UploadStatus.UPLOADED) {
                         TextButton(onClick = onReplace, enabled = !state.isWorking) {
-                            Text(stringResource(R.string.document_replace))
+                            Text(stringResource(R.string.library_replace))
                         }
                     }
                     TextButton(onClick = { model.onToggleVersions(document) }) {

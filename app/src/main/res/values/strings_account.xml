@@ -58,6 +58,8 @@
     <string name="library_samples">Sample documents</string>
     <string name="library_empty">No documents here yet. Upload a file or scan pages to start.</string>
     <string name="library_trash_empty">Trash is empty.</string>
+    <string name="library_open">Open</string>
+    <string name="library_replace">Replace file</string>
     <string name="library_document_details">Version %1$d · Pages: %2$d · %3$s</string>
     <string name="library_scanned">Scanned document with recognised text</string>
     <string name="library_in_folder">Folder · %1$s</string>
@@ -172,6 +174,7 @@
     <string name="scan_ocr_edited">Your corrections are kept.</string>
     <string name="scan_ocr_retry">Recognise again</string>
     <string name="scan_document_name">Document name</string>
+    <string name="scan_default_name_prefix">Scan</string>
     <string name="scan_save">Save to library (%1$d)</string>
     <string name="scan_status_processing">Processing…</string>
     <string name="scan_status_ready">Ready</string>

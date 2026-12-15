@@ -92,7 +92,7 @@ internal fun OfflineDownloadsScreen(
                                 if (!item.isInActiveWorkspace) Text(stringResource(R.string.offline_other_workspace))
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                                     if (entry.status == OfflineStatus.READY && item.isInActiveWorkspace) {
-                                        TextButton(onClick = { onOpen(item) }) { Text(stringResource(R.string.open_pdf)) }
+                                        TextButton(onClick = { onOpen(item) }) { Text(stringResource(R.string.library_open)) }
                                     }
                                     if (entry.status == OfflineStatus.FAILED) {
                                         TextButton(onClick = { model.onRetry(item) }, enabled = !state.isWorking) {

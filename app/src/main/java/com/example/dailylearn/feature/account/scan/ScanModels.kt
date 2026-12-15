@@ -126,5 +126,5 @@ internal object ScanEdits {
     }
 
     /** Document name used when the user leaves it empty. */
-    fun defaultName(timestampLabel: String) = "Scan $timestampLabel.pdf"
+    fun defaultName(prefix: String, timestampLabel: String) = "$prefix $timestampLabel.pdf"
 }

@@ -7,6 +7,8 @@ import android.graphics.BitmapFactory
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -126,12 +128,16 @@ internal fun ScanReviewScreen(model: ScanViewModel, onSaved: (String) -> Unit, o
             if (preview == null) {
                 CircularProgressIndicator()
             } else {
-                CornerEditor(
-                    image = preview,
-                    corners = page.corners,
-                    description = stringResource(R.string.scan_corners_description, index + 1),
-                    onCornersChanged = model::onCornersChanged,
-                )
+                // Capped so a tall page leaves room for the controls and recognised text on a phone screen.
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CornerEditor(
+                        image = preview,
+                        corners = page.corners,
+                        description = stringResource(R.string.scan_corners_description, index + 1),
+                        onCornersChanged = model::onCornersChanged,
+                        modifier = Modifier.heightIn(max = 420.dp),
+                    )
+                }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 TextButton(onClick = { model.onRotate(false) }) { Text(stringResource(R.string.scan_rotate_left)) }
@@ -154,7 +160,11 @@ internal fun ScanReviewScreen(model: ScanViewModel, onSaved: (String) -> Unit, o
             }
             Text(stringResource(R.string.scan_result_title), style = MaterialTheme.typography.titleMedium)
             if (page.isProcessing) LinearProgressIndicator(Modifier.fillMaxWidth())
-            ProcessedImage(page, stringResource(R.string.scan_processed_description, index + 1), Modifier.fillMaxWidth())
+            ProcessedImage(
+                page,
+                stringResource(R.string.scan_processed_description, index + 1),
+                Modifier.fillMaxWidth().heightIn(max = 280.dp),
+            )
             Text(stringResource(R.string.scan_ocr_title), style = MaterialTheme.typography.titleMedium)
             when (page.ocrStatus) {
                 OcrStatus.PENDING, OcrStatus.RUNNING -> Row(verticalAlignment = Alignment.CenterVertically) {
@@ -187,7 +197,8 @@ internal fun ScanReviewScreen(model: ScanViewModel, onSaved: (String) -> Unit, o
         )
         state.error?.let { StudyError(it) }
         if (state.isSaving) LinearProgressIndicator(Modifier.fillMaxWidth())
-        Button(onClick = model::onSave, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
+        val defaultNamePrefix = stringResource(R.string.scan_default_name_prefix)
+        Button(onClick = { model.onSave(defaultNamePrefix) }, enabled = state.canSave, modifier = Modifier.fillMaxWidth()) {
             Text(stringResource(R.string.scan_save, state.pages.size))
         }
     }

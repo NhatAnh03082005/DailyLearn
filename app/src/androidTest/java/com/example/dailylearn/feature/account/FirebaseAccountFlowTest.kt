@@ -104,7 +104,7 @@ class FirebaseAccountFlowTest {
         }
 
         // F02: open the uploaded copy from Storage and turn the page.
-        compose.onAllNodes(hasText(label(R.string.open_pdf)) and hasClickAction())[1].scrollIntoView().performClick()
+        click(label(R.string.library_open))
         val firstPage = label(R.string.reader_page_of, 1, 2)
         compose.waitUntil(30_000) { compose.onAllNodesWithContentDescription(firstPage).fetchSemanticsNodes().isNotEmpty() }
         click(label(R.string.reader_next))
