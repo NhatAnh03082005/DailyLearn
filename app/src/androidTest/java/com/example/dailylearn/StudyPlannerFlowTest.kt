@@ -36,13 +36,9 @@ class StudyPlannerFlowTest {
         val dateLabel = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
             .apply { timeZone = utc }
             .format(date)
-        val calendarDay = android.icu.text.DateFormat.getInstanceForSkeleton("yMMMMEEEEd", locale)
-            .apply { timeZone = android.icu.util.TimeZone.getTimeZone("UTC") }
-            .format(date)
-        val later = Calendar.getInstance(utc).apply { time = date; set(Calendar.DAY_OF_MONTH, 20) }.time
         val rescheduled = Calendar.getInstance(utc).apply { time = date; set(Calendar.DAY_OF_MONTH, 16) }.time
-        val verboseFormat = android.icu.text.DateFormat.getInstanceForSkeleton("yMMMMEEEEd", locale)
-            .apply { timeZone = android.icu.util.TimeZone.getTimeZone("UTC") }
+        val deadline = Calendar.getInstance(utc).apply { time = date; set(Calendar.DAY_OF_MONTH, 20) }.time
+        val pickerFormat = DateFormat.getDateInstance(DateFormat.FULL, locale).apply { timeZone = utc }
         val updatedLabel = DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
             .apply { timeZone = utc }.format(rescheduled)
         val title = "Review derivatives ${UUID.randomUUID().toString().take(8)}"
@@ -53,20 +49,20 @@ class StudyPlannerFlowTest {
             awaitText(label(R.string.planner_task_title)).performTextReplacement(title)
             awaitText(label(R.string.planner_add_task)).assertIsNotEnabled()
             awaitText(label(R.string.planner_choose_date)).performClick()
-            awaitNode(hasText(calendarDay, substring = true) and hasClickAction()).performClick()
+            awaitNode(hasText(pickerFormat.format(date), substring = true) and hasClickAction()).performClick()
             awaitText(label(R.string.planner_confirm_date)).performClick()
             awaitNode(hasText(dateLabel) and hasClickAction()).assertIsDisplayed()
             awaitText(label(R.string.planner_priority_high)).performScrollTo().performClick()
             awaitText(label(R.string.planner_duration)).performScrollTo().performTextReplacement("45")
             awaitText(label(R.string.planner_choose_deadline)).performScrollTo().performClick()
-            awaitNode(hasText(verboseFormat.format(later), substring = true) and hasClickAction()).performClick()
+            awaitNode(hasText(pickerFormat.format(deadline), substring = true) and hasClickAction()).performClick()
             awaitText(label(R.string.planner_confirm_date)).performClick()
             awaitText(label(R.string.planner_add_task)).performScrollTo().performClick()
 
             awaitNode(hasText(title) and hasText(dateLabel)).performScrollTo().assertIsDisplayed()
             app.onNodeWithContentDescription(label(R.string.planner_reschedule_description, title))
                 .performScrollTo().performClick()
-            awaitNode(hasText(verboseFormat.format(rescheduled), substring = true) and hasClickAction()).performClick()
+            awaitNode(hasText(pickerFormat.format(rescheduled), substring = true) and hasClickAction()).performClick()
             awaitText(label(R.string.planner_confirm_date)).performClick()
             awaitNode(hasText(title) and hasText(updatedLabel)).performScrollTo().assertIsDisplayed()
             awaitNode(hasText(title) and hasText(label(R.string.planner_task_details, label(R.string.planner_priority_high), 45)))
