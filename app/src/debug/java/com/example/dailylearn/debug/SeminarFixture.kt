@@ -15,7 +15,7 @@ import com.example.dailylearn.core.model.UploadStatus
 import org.json.JSONArray
 import org.json.JSONObject
 
-internal class SeminarFixture(
+internal data class SeminarFixture(
     val session: StudySession,
     val document: DocumentMetadata,
     val searchQuery: String,
@@ -40,11 +40,11 @@ internal class SeminarFixture(
      * Copy of the sample data for a signed-in account (F01/F03). The sample document joins the active workspace
      * so the other features keep working, while their stored data is scoped by the real user and workspace.
      */
-    fun rebasedOn(active: StudySession) = SeminarFixture(
+    fun rebasedOn(active: StudySession) = copy(
         session = active,
         document = document.copy(workspaceId = active.workspaceId),
-        searchQuery, searchAliases, searchResult, flashcards, solveQuestion, solution, ocrAsset, ocrText,
-        chatMessage, conversationId, chatDeltas, chatCitations,
+        quota = quota.copy(workspaceId = active.workspaceId),
+        learningEvent = learningEvent.copy(workspaceId = active.workspaceId),
     )
 
     companion object {

@@ -97,8 +97,10 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
     val assistantEventRepository = remember(context) {
         AssistantLearningEventRepository(AssistantDatabase.get(context).learningEvents())
     }
-    LaunchedEffect(assistantEventRepository, fixture) {
-        assistantEventRepository.record(fixture.session.userId, fixture.learningEvent)
+    if (account == null) {
+        LaunchedEffect(assistantEventRepository, fixture) {
+            assistantEventRepository.record(fixture.session.userId, fixture.learningEvent)
+        }
     }
     val sharedEventSink = remember(assistantEventRepository) {
         LearningEventSink { userId, event -> assistantEventRepository.record(userId, event) }
