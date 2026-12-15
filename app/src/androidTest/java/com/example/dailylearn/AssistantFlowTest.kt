@@ -37,6 +37,27 @@ class AssistantFlowTest {
     }
 
     @Test
+    fun flashcardReviewUpdatesProgressCounters() {
+        click(R.string.feature_assistant)
+        click(R.string.assistant_progress_title)
+        val beforeCount = awaitCount(R.string.assistant_progress_flashcards_count, 1..50)
+        click(R.string.back)
+        click(R.string.back)
+
+        click(R.string.feature_flashcard)
+        click(R.string.show_answer)
+        click(R.string.flashcard_rating_good)
+        awaitText(label(R.string.flashcard_review_saved)).scrollIfNeeded().assertIsDisplayed()
+        click(R.string.back)
+
+        click(R.string.feature_assistant)
+        click(R.string.assistant_progress_title)
+        awaitText(label(R.string.assistant_progress_flashcards_count, beforeCount + 1))
+            .scrollIfNeeded()
+            .assertIsDisplayed()
+    }
+
+    @Test
     fun quizSubmissionUpdatesProgressCountersAcrossRestart() {
         click(R.string.feature_assistant)
         click(R.string.assistant_progress_title)
@@ -97,6 +118,17 @@ class AssistantFlowTest {
     }
 
     private fun label(resource: Int, vararg args: Any) = app.activity.getString(resource, *args)
+
+    private fun awaitCount(resource: Int, range: IntRange): Int {
+        var count: Int? = null
+        app.waitUntil(timeoutMillis = 5_000) {
+            count = range.firstOrNull { value ->
+                app.onAllNodesWithText(label(resource, value)).fetchSemanticsNodes().isNotEmpty()
+            }
+            count != null
+        }
+        return checkNotNull(count)
+    }
 
     private fun click(resource: Int, vararg args: Any) =
         awaitText(label(resource, *args)).scrollIfNeeded().performClick()
