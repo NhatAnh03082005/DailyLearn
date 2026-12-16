@@ -86,6 +86,33 @@ class FirebaseAccountFlowTest {
     }
 
     @Test
+    fun registersSignsInAgainAndSwitchesWorkspaceIndependentlyOfUpload() {
+        assumeTrue(BuildConfig.FIREBASE_AUTH)
+        start()
+        val suffix = UUID.randomUUID().toString().take(8)
+        val name = "DailyLearn QA $suffix"
+        val email = "qa-$suffix@example.test"
+        val workspace = "QA workspace $suffix"
+        register(name, email)
+        await(label(R.string.home_signed_in, name, "Ôn Toán"))
+
+        click(label(R.string.library_profile))
+        click(label(R.string.profile_workspace_create))
+        compose.onAllNodes(hasText(label(R.string.profile_workspace_name)))[0].performTextInput(workspace)
+        click(label(R.string.account_save))
+        click(label(R.string.profile_workspace_switch))
+        await(label(R.string.home_signed_in, name, workspace))
+
+        click(label(R.string.library_profile))
+        click(label(R.string.account_sign_out))
+        await(label(R.string.account_go_register))
+        compose.onNodeWithText(label(R.string.account_email)).performTextReplacement(email)
+        compose.onNodeWithText(label(R.string.account_password)).performTextInput("hocbai2026")
+        click(label(R.string.account_sign_in))
+        await(label(R.string.home_signed_in, name, workspace))
+    }
+
+    @Test
     fun registersUploadsReadsAndIsolatesAccountsAndWorkspaces() {
         assumeTrue(BuildConfig.FIREBASE_AUTH)
         start()

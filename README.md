@@ -6,6 +6,9 @@ Mục tiêu seminar là 15/25 chức năng có luồng cơ bản thao tác đư�
 
 ## Build và chạy
 
+- [Setup Android Studio, Firebase Emulator và chat Gemini](docs/Huong-dan-chay-DailyLearn-Android-Studio.md)
+- [Báo cáo kiểm thử F01–F25](docs/Bao-cao-kiem-thu-DailyLearn-main-2026-12-16.md) · [Nghiệm thu flashcard Ngày 8](docs/Ket-qua-kiem-thu-Ngay-8.md) · [Kịch bản tổng duyệt Ngày 9](docs/Kich-ban-seminar-Nhat-Anh.md)
+
 1. Mở thư mục `DailyLearn` bằng Android Studio. Cài Android SDK Platform 37.0, Platform Tools và Build Tools theo đề nghị của Android Studio. Cấu hình `local.properties` trên máy cá nhân bằng Android Studio hoặc đặt `ANDROID_HOME` tới SDK.
 2. Dùng Gradle Wrapper trong repo. Repo ghim Gradle 9.6.0, AGP 9.4.1 và Gradle daemon JDK 25. Wrapper có thể cấp JDK 25 khi máy có mạng. Nếu máy có sẵn JDK 25, cấu hình Gradle JDK trong Android Studio hoặc đặt `JAVA_HOME`.
 3. Build và chọn cấu hình `app` với biến thể `debug`. Chạy trên máy ảo hoặc thiết bị Android API 24 trở lên. Lần build đầu cần tải công cụ và thư viện qua mạng. Bản debug dùng tệp mẫu cục bộ khi app chạy.
