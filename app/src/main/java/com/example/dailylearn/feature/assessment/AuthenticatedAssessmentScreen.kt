@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.assessment
 
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,6 +28,12 @@ internal fun AuthenticatedAssessmentScreen(
     onBack: () -> Unit,
     allowEmulatorHttp: Boolean = false,
     onSaveCitation: ((Citation) -> Unit)? = null,
+    fromImage: Boolean = false,
+    requireIndexedSource: Boolean = true,
+    sourceInput: (@Composable (Boolean) -> Unit)? = null,
+    question: String = "",
+    onQuestionChanged: (String) -> Unit = {},
+    assessmentLinks: @Composable ColumnScope.() -> Unit = {},
 ) {
     require(selectedDocuments.all { it.workspaceId == owner.workspaceId })
     val latestSession by rememberUpdatedState(session)
@@ -53,13 +60,13 @@ internal fun AuthenticatedAssessmentScreen(
     fun canUseCitation(citation: Citation): Boolean {
         val active = latestSession.current()
         return active?.userId == owner.userId && active.workspaceId == owner.workspaceId &&
-            matchesSource(citation, latestDocuments)
+            matchesSource(citation, latestDocuments, requireIndexedSource)
     }
     AssessmentScreen(
-        initialRequest = SolveRequest(owner.workspaceId, selectedDocuments.map { it.documentId }, ""),
+        initialRequest = SolveRequest(owner.workspaceId, selectedDocuments.map { it.documentId }, question),
         solve = { request ->
             repository.solve(request).also { solution ->
-                if (!solution.citations.all { matchesSource(it, latestDocuments) }) {
+                if (!solution.citations.all { matchesSource(it, latestDocuments, requireIndexedSource) }) {
                     throw StudyDataException(ErrorCode.NOT_FOUND)
                 }
             }
@@ -76,11 +83,15 @@ internal fun AuthenticatedAssessmentScreen(
         onSaveCitation = onSaveCitation?.let { save ->
             { citation -> if (canUseCitation(citation)) save(citation) }
         },
+        questionInput = if (fromImage) {{ busy, edit -> AssessmentImageInput(busy, edit) }} else null,
+        sourceInput = sourceInput,
+        onQuestionChanged = onQuestionChanged,
+        assessmentLinks = assessmentLinks,
     )
 }
 
-internal fun matchesSource(citation: Citation, documents: List<DocumentMetadata>): Boolean = documents.any {
+internal fun matchesSource(citation: Citation, documents: List<DocumentMetadata>, requireIndexed: Boolean = true): Boolean = documents.any {
     it.documentId == citation.documentId && it.documentVersion == citation.documentVersion &&
-        it.uploadStatus == UploadStatus.UPLOADED && it.indexStatus == IndexStatus.READY &&
+        it.uploadStatus == UploadStatus.UPLOADED && (!requireIndexed || it.indexStatus == IndexStatus.READY) &&
         citation.pageNumber in 1..it.pageCount
 }
