@@ -1,5 +1,6 @@
 import json
 import unittest
+from types import SimpleNamespace
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,6 +11,8 @@ from urllib.request import Request, urlopen
 from embeddings import MultilingualEncoder
 from seminar_search import FIXTURES, SeminarIndex, search_handler
 from summary_service import SummaryModel, SummaryService, SummaryUnavailable
+from backend.gemini_summary import GeminiSummaryModel
+from backend.gemini_types import Failure, GatewayError
 
 
 class FakeModelHandler(BaseHTTPRequestHandler):
@@ -127,3 +130,38 @@ class SummaryTest(unittest.TestCase):
         with self.assertRaises(SummaryUnavailable):
             model.generate([{"sourceId": "source", "text": "text"}], "short", "en")
         self.assertFalse(self.provider.redirect_received)
+
+    def test_gemini_adapter_uses_indexed_sources_and_checks_references(self):
+        class Gateway:
+            async def generate(self, request):
+                self.request = request
+                source = json.loads(request.prompt)[0]
+                return SimpleNamespace(value={"segments": [{"text": "A cited summary", "sourceIds": [source["sourceId"]]}]})
+
+        gateway = Gateway()
+        result = SummaryService(self.index, GeminiSummaryModel(gateway)).generate(
+            "demo-math", "calculus-derivatives", 1, "short", "vi"
+        )
+        self.assertEqual("F07", gateway.request.feature)
+        self.assertIn("Vietnamese", gateway.request.instructions)
+        self.assertIsNotNone(gateway.request.schema)
+        self.assertEqual("calculus-derivatives", result["segments"][0]["citations"][0]["documentId"])
+
+        class InventedSource:
+            async def generate(self, request):
+                return SimpleNamespace(value={"segments": [{"text": "Unsupported", "sourceIds": ["invented"]}]})
+
+        with self.assertRaises(SummaryUnavailable):
+            SummaryService(self.index, GeminiSummaryModel(InventedSource())).generate(
+                "demo-math", "calculus-derivatives", 1, "short", "en"
+            )
+
+    def test_gemini_gateway_failure_is_unavailable(self):
+        class FailedGateway:
+            async def generate(self, request):
+                raise GatewayError(Failure.QUOTA)
+
+        with self.assertRaises(SummaryUnavailable):
+            SummaryService(self.index, GeminiSummaryModel(FailedGateway())).generate(
+                "demo-math", "calculus-derivatives", 1, "short", "en"
+            )

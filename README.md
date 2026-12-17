@@ -58,7 +58,9 @@ Trong bản debug tích hợp (`-PseminarSearch=true`), mở **Tìm kiếm tri t
 
 Chọn **Tạo học liệu** ở một đoạn đã có trích dẫn. Chọn **Thẻ ghi nhớ** hoặc **Câu hỏi trả lời ngắn**, viết câu hỏi và rà lại câu trả lời điền sẵn từ đoạn tóm tắt. **Lưu bản nháp JSON** tạo tệp ở vị trí người dùng chọn, kèm mã tài liệu, phiên bản, trang, đoạn và nội dung trích dẫn. F11/F16 có thể dùng bản nháp này làm đầu vào theo [hợp đồng tích hợp](docs/contracts.md).
 
-Backend cần một dịch vụ tương thích Chat Completions trả JSON. Đặt `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` trong môi trường của tiến trình backend trước khi chạy `python -B backend/seminar_search.py`. Ví dụ, `AI_BASE_URL` là URL gốc kết thúc bằng `/v1`. Phần văn bản tài liệu đã chọn được gửi tới dịch vụ đã cấu hình. Khi chưa cấu hình mô hình, ứng dụng hiển thị lỗi dịch vụ và các phiên bản đã lưu vẫn mở được.
+F07 dùng chung Gemini gateway với F21. Cài `backend/gemini-requirements.txt`, điền `GEMINI_API_KEYS` và cấu hình dự án trong `backend/.env`, rồi dùng `python -m backend.gemini_cli check`. Sau khi chủ dự án xác nhận dự án Gemini chưa bật billing, chạy `python -m backend.gemini_cli run --confirm-free-project backend/seminar_search.py`. Giữ `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` trống để dùng Gemini gateway. Phần văn bản tài liệu được gửi tới Gemini; chỉ sử dụng tài liệu phù hợp. Backend kiểm tra mã nguồn Gemini trả về, nhưng người dùng vẫn cần rà soát nội dung và trích dẫn. Khi mô hình chưa cấu hình hoặc không phản hồi, ứng dụng hiển thị lỗi dịch vụ và các phiên bản đã lưu vẫn mở được.
+
+Để dùng nhà cung cấp thử nghiệm tương thích Chat Completions thay cho Gemini, đặt đủ cả ba biến `AI_BASE_URL`, `AI_MODEL`, `AI_API_KEY` trong môi trường tiến trình backend trước khi chạy `python -B backend/seminar_search.py`. Cấu hình này được ưu tiên hơn Gemini và chỉ nên dùng khi chủ động thử nhà cung cấp đó.
 
 Để chạy kiểm thử F07 từ đầu đến cuối bằng mô hình giả lập cục bộ, mở ba terminal trong thư mục gốc.
 

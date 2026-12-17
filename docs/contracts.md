@@ -72,7 +72,7 @@ Trong khi lập lại chỉ mục, metadata trả `INDEXING` và tìm kiếm kh�
 
 Chỉ mục đã tạo với phiên bản trích xuất hoặc mô hình embedding khác có trạng thái `STALE`. Chỉ mục cũ chưa ghi phiên bản cũng mang trạng thái này. Lập lại chỉ mục dùng cấu hình hiện tại. PDF và số phiên bản tài liệu vẫn dùng được để mở trích dẫn đã lưu.
 
-Trong backend seminar, `POST /v1/summary` dùng một tài liệu đã lập chỉ mục, tối đa 500 đoạn và 48.000 ký tự. Backend gửi đoạn nguồn tới dịch vụ mô hình được cấu hình qua `AI_BASE_URL`, `AI_MODEL` và `AI_API_KEY`, sau đó kiểm tra mã nguồn do mô hình trả về trước khi tạo trích dẫn. Khi mô hình chưa cấu hình hoặc trả kết quả không hợp lệ, API trả `UNAVAILABLE`. Endpoint seminar dùng workspace mẫu cục bộ. Bản tích hợp cần kiểm tra Firebase ID token và quyền tài liệu theo hợp đồng chung.
+Trong backend seminar, `POST /v1/summary` dùng một tài liệu đã lập chỉ mục, tối đa 500 đoạn và 48.000 ký tự. Theo mặc định, backend gửi đoạn nguồn tới Gemini qua gateway dùng chung, sau đó kiểm tra mã nguồn do mô hình trả về trước khi tạo trích dẫn. Một nhà cung cấp thử nghiệm tương thích Chat Completions có thể được chọn bằng `AI_BASE_URL`, `AI_MODEL` và `AI_API_KEY` trong môi trường tiến trình. Khi mô hình chưa cấu hình hoặc trả kết quả không hợp lệ, API trả `UNAVAILABLE`. Endpoint seminar dùng workspace mẫu cục bộ. Bản tích hợp cần kiểm tra Firebase ID token và quyền tài liệu theo hợp đồng chung.
 
 F07 xuất một bản nháp học liệu JSON với `schemaVersion: 1`, `kind` là `FLASHCARD` hoặc `SHORT_ANSWER`, `question`, `answer` và mảng `citations` theo hợp đồng trên. Mỗi tệp gồm một câu hỏi và các nguồn của đoạn tóm tắt đã chọn. F11/F16 có thể đọc bản nháp rồi kiểm tra quyền tài liệu và duyệt lại nội dung trước khi lưu vào bộ thẻ hoặc đề.
 
