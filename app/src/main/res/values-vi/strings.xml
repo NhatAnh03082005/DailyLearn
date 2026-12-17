@@ -282,6 +282,14 @@
     <string name="assessment_sample_topic_detail">Quy tắc lũy thừa · Đúng 1 trên 2 câu.</string>
     <string name="assessment_practice_again">Luyện lại</string>
     <string name="assessment_choose_image">Chọn ảnh</string>
+    <string name="assessment_backend_unconfigured">Dịch vụ AI đang gián đoạn. Hãy kiểm tra kết nối rồi thử lại.</string>
+    <string name="assessment_solve_live">Giải bài</string>
+    <string name="assessment_choose_pdf">Chọn tài liệu PDF</string>
+    <string name="assessment_recognized_text">Văn bản nhận dạng</string>
+    <string name="assessment_selected_image">Ảnh đề bài đã chọn</string>
+    <string name="assessment_no_pdf">Chưa chọn PDF</string>
+    <string name="assessment_image_review">Kiểm tra và sửa nội dung nhận dạng trước khi gửi đề bài.</string>
+    <string name="assessment_image_error">Không đọc được đề từ ảnh này. Thử ảnh rõ hơn hoặc nhập đề bằng chữ.</string>
     <string name="assessment_sample_image">Ảnh mẫu về quy tắc lũy thừa</string>
     <string name="assessment_sample_ocr">Văn bản mẫu để kiểm tra</string>
     <string name="assessment_solve_from_image">Giải từ văn bản đã kiểm tra</string>

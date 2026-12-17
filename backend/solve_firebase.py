@@ -7,7 +7,7 @@ from .solve_service import DocumentScope, SolveError, SolveService
 
 
 def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserve_request,
-                                 gemini_live_authorized=None, gemini_gateway=None):
+                                 gemini_live_authorized=None, gemini_gateway=None, require_index=True):
     """Compose with the shared host's scoped index and atomic quota reservation."""
     auth_emulated = bool(os.environ.get("FIREBASE_AUTH_EMULATOR_HOST"))
     firestore_emulated = bool(os.environ.get("FIRESTORE_EMULATOR_HOST"))
@@ -15,7 +15,7 @@ def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserv
         raise ValueError("Use Auth and Firestore emulators together with a demo Firebase project.")
     if not app.project_id or firestore_client.project != app.project_id:
         raise ValueError("Firebase Auth and Firestore must use the same project.")
-    access = FirebaseSolveAccess(app, firestore_client)
+    access = FirebaseSolveAccess(app, firestore_client, require_index=require_index)
 
     def retrieve(uid, request, scope):
         versions = {document_id: document.version for document_id, document in scope.items()}
@@ -42,9 +42,10 @@ def build_firebase_solve_service(app, firestore_client, *, search_scoped, reserv
 
 
 class FirebaseSolveAccess:
-    def __init__(self, app, firestore_client):
+    def __init__(self, app, firestore_client, *, require_index=True):
         self.app = app
         self.firestore = firestore_client
+        self.require_index = require_index
 
     def verify_token(self, token):
         from firebase_admin import auth, exceptions
@@ -79,7 +80,8 @@ class FirebaseSolveAccess:
                 data = snapshot.to_dict()
                 version, pages = data.get("documentVersion"), data.get("pageCount")
                 if (data.get("documentId") != document_id or data.get("workspaceId") != workspace_id
-                        or data.get("uploadStatus") != "UPLOADED" or data.get("indexStatus") != "READY"
+                        or data.get("uploadStatus") != "UPLOADED" or data.get("deletedAtMillis") is not None
+                        or (self.require_index and data.get("indexStatus") != "READY")
                         or type(version) is not int or version < 1
                         or type(pages) is not int or pages < 1):
                     raise SolveError("NOT_FOUND")

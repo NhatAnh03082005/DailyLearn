@@ -33,6 +33,7 @@ import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
+import com.example.dailylearn.core.model.canResolve
 import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.LearningEventSink
 import com.example.dailylearn.feature.assistant.AssistantDatabase
@@ -65,6 +66,9 @@ import com.example.dailylearn.feature.knowledge.IndexManagementScreen
 import com.example.dailylearn.feature.planner.StudyPlannerDatabase
 import com.example.dailylearn.feature.planner.StudyPlannerScreen
 import com.example.dailylearn.feature.planner.StudyPlannerViewModel
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 
 private enum class Feature(val route: String) {
     ACCOUNT(StudyTab.FILES.route),
@@ -86,6 +90,12 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
     val workspaceId = fixture.session.workspaceId
     val library = viewModel { SeminarLibraryViewModel(workspaceId, repository) }
     val libraryState by library.state.collectAsStateWithLifecycle()
+    val accountDocuments by remember(account, fixture.session) {
+        account?.services?.library?.observeDocuments(fixture.session)
+            ?.map { entries -> entries.filter { !it.isDeleted && it.isReadable }.map { it.metadata } }
+            ?.catch { emit(emptyList()) }
+            ?: flowOf(emptyList())
+    }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
     val collection = viewModel {
         KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
@@ -127,13 +137,13 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         nav.navigate("source/${Uri.encode(document.documentId)}/${document.documentVersion}/$page")
     }
     val openCitation: (Citation) -> Unit = { citation ->
-        val document = (listOf(fixture.document) + libraryState.documents).firstOrNull {
-            it.documentId == citation.documentId && citation.documentVersion in 1..it.documentVersion
-        }
-        if (document != null && citation.pageNumber > 0 &&
-            (citation.documentVersion < document.documentVersion || citation.pageNumber <= document.pageCount)
-        ) {
-            nav.navigate("source/${Uri.encode(citation.documentId)}/${citation.documentVersion}/${citation.pageNumber}")
+        when {
+            (listOf(fixture.document) + libraryState.documents).any { it.canResolve(citation) } -> {
+                nav.navigate("source/${Uri.encode(citation.documentId)}/${citation.documentVersion}/${citation.pageNumber}")
+            }
+            accountDocuments.any { it.canResolve(citation) } -> {
+                nav.navigate(assessmentSourceRoute(citation))
+            }
         }
     }
 
@@ -220,7 +230,9 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             )
         }
         composable("knowledge-collection") {
-            KnowledgeCollectionScreen(collection, listOf(fixture.document) + libraryState.documents, openCitation, back)
+            KnowledgeCollectionScreen(
+                collection, listOf(fixture.document) + libraryState.documents + accountDocuments, openCitation, back,
+            )
         }
         composable("knowledge-tree-preview") {
             KnowledgeTreePreviewScreen(fixture.document.fileName, back)
@@ -230,7 +242,10 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
                 KnowledgeTreeViewModel(KnowledgeTreeDatabase.get(context).topics(), fixture.session)
             }
             val collectionState by collection.state.collectAsStateWithLifecycle()
-            KnowledgeTreeScreen(tree, listOf(fixture.document) + libraryState.documents, openCitation, back, collectionState.notes) {
+            KnowledgeTreeScreen(
+                tree, listOf(fixture.document) + libraryState.documents + accountDocuments,
+                openCitation, back, collectionState.notes,
+            ) {
                 nav.navigate("knowledge-tree-map")
             }
         }
@@ -275,7 +290,8 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         val assessmentRequest = SolveRequest(workspaceId, listOf(fixture.document.documentId), fixture.solveQuestion)
         assessmentRoutes(
             Feature.ASSESSMENT.route, fixture, gateway, assessmentRequest,
-            openCitation, collection::startSave, back, eventSink = sharedEventSink,
+            openCitation, collection::startSave, back, eventSink = sharedEventSink, account = account,
+            accountDocuments = { accountDocuments },
         ) {
             nav.navigate(it)
         }

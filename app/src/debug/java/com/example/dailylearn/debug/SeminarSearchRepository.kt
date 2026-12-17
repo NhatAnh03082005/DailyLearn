@@ -63,7 +63,7 @@ internal class SeminarSearchRepository : KnowledgeRepository, SummaryGateway {
         val body = JSONObject().put("workspaceId", workspaceId).put("documentId", documentId)
             .put("documentVersion", documentVersion).put("length", length).put("language", language)
             .toString().toByteArray(Charsets.UTF_8)
-        request("/v1/summary", readTimeout = 90_000, configure = { connection ->
+        request("/v1/summary", readTimeout = 120_000, configure = { connection ->
             connection.post("application/json; charset=utf-8", body.size.toLong())
             connection.outputStream.use { it.write(body) }
         }) { input ->

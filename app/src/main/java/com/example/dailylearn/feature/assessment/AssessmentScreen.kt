@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -53,22 +54,39 @@ internal fun AssessmentScreen(
     eventOutbox: SolveEventOutbox? = null,
     solverScope: String = "",
     onSaveCitation: ((Citation) -> Unit)? = null,
+    sourceInput: (@Composable (Boolean) -> Unit)? = null,
+    questionInput: (@Composable (Boolean, (String) -> Unit) -> Unit)? = null,
+    onQuestionChanged: (String) -> Unit = {},
     assessmentLinks: @Composable ColumnScope.() -> Unit = {},
 ) {
     val key = (listOf(userId.orEmpty(), initialRequest.workspaceId, fixtureMode.toString(), solverScope) +
         initialRequest.documentIds).joinToString("") { "${it.length}:$it" }
     val model = viewModel(key = key) { SolveViewModel(initialRequest, solve, eventSink, userId, eventOutbox) }
     val state by model.state.collectAsStateWithLifecycle()
+    LaunchedEffect(model) {
+        if (sourceInput != null) model.edit(initialRequest.question)
+    }
+    val edit: (String) -> Unit = { question ->
+        model.edit(question)
+        onQuestionChanged(question)
+    }
     DisposableEffect(model) {
         onDispose { model.cancel() }
     }
-    FeatureScreen(stringResource(R.string.feature_assessment), onBack) {
-        Text(stringResource(R.string.assessment_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+    val fromImage = questionInput != null
+    val title = if (fromImage) R.string.assessment_image_solve else R.string.feature_assessment
+    FeatureScreen(stringResource(title), onBack) {
+        if (!fromImage) {
+            Text(stringResource(R.string.assessment_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         if (fixtureMode) Text(stringResource(R.string.mock_ai_label))
+        questionInput?.invoke(state.loading, edit)
         OutlinedTextField(
             value = state.question,
-            onValueChange = model::edit,
-            label = { Text(stringResource(R.string.exercise_question)) },
+            onValueChange = edit,
+            label = {
+                Text(stringResource(if (fromImage) R.string.assessment_recognized_text else R.string.exercise_question))
+            },
             modifier = Modifier.fillMaxWidth(),
             isError = state.error == ErrorCode.INVALID_INPUT,
         )
@@ -77,7 +95,12 @@ internal fun AssessmentScreen(
             onClick = model::submit,
             modifier = Modifier.fillMaxWidth(),
         ) {
-            Text(stringResource(R.string.solve_exercise))
+            val action = when {
+                fromImage -> R.string.assessment_solve_from_image
+                fixtureMode -> R.string.solve_exercise
+                else -> R.string.assessment_solve_live
+            }
+            Text(stringResource(action))
         }
         if (state.loading) {
             CircularProgressIndicator()
@@ -105,6 +128,7 @@ internal fun AssessmentScreen(
         if (state.eventPending) {
             TextButton(onClick = model::retryEvent) { Text(stringResource(R.string.assessment_retry_event)) }
         }
+        sourceInput?.invoke(state.loading)
         assessmentLinks()
     }
 }

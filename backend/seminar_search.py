@@ -623,7 +623,7 @@ def search_handler(
     return SearchHandler
 
 
-def build_seminar_chat_service(index: SeminarIndex, quota_store: QuotaStore, database: Path, *, live_authorized: bool = False):
+def build_seminar_gateway(*, live_authorized: bool = False):
     import sys
 
     repo_root = str(Path(__file__).resolve().parents[1])
@@ -633,7 +633,10 @@ def build_seminar_chat_service(index: SeminarIndex, quota_store: QuotaStore, dat
     from backend.gemini_gateway import GeminiGateway
 
     settings = parse_settings(backend_environment())
-    gateway = GeminiGateway(settings, live_authorized=live_authorized)
+    return GeminiGateway(settings, live_authorized=live_authorized)
+
+
+def build_seminar_chat_service(index: SeminarIndex, quota_store: QuotaStore, database: Path, *, gateway):
     adapter = GeminiChatAdapter(gateway) if gateway.configured else None
 
     def verify_token(_auth):
@@ -667,11 +670,16 @@ if __name__ == "__main__":
     print("Loading the semantic search model and indexing the sample PDF.", flush=True)
     database = Path(os.environ.get("SEMINAR_DATABASE", Path(__file__).resolve().parent / ".seminar-data" / "uploads.sqlite3"))
     index = SeminarIndex(FIXTURES, MultilingualEncoder(), database)
-    summary_service = SummaryService(index, SummaryModel.from_environment())
     quota_store = QuotaStore(database)
     event_store = LearningEventStore(database)
     live_authorized = os.environ.get("DAILYLEARN_GEMINI_FREE_PROJECT_CONFIRMED") == "1"
-    chat_service = build_seminar_chat_service(index, quota_store, database, live_authorized=live_authorized)
+    gateway = build_seminar_gateway(live_authorized=live_authorized)
+    from backend.gemini_summary import GeminiSummaryModel
+
+    # Keep the explicitly configured local test model available for deterministic tests.
+    summary_model = SummaryModel.from_environment() or GeminiSummaryModel(gateway)
+    summary_service = SummaryService(index, summary_model)
+    chat_service = build_seminar_chat_service(index, quota_store, database, gateway=gateway)
     port = int(os.environ.get("PORT", "8081"))
     handler = search_handler(
         index,
