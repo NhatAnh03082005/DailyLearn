@@ -2,10 +2,10 @@ package com.example.dailylearn.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val Purple80 = Color(0xFFD0BCFF)
-val PurpleGrey80 = Color(0xFFCCC2DC)
-val Pink80 = Color(0xFFEFB8C8)
-
-val Purple40 = Color(0xFF6650a4)
-val PurpleGrey40 = Color(0xFF625b71)
-val Pink40 = Color(0xFF7D5260)
+internal val Ink = Color(0xFF1C2440)
+internal val Slate = Color(0xFF505970)
+internal val Indigo = Color(0xFF4338A4)
+internal val Mist = Color(0xFFF1F3FA)
+internal val Lavender = Color(0xFFE8E5FF)
+internal val Mint = Color(0xFFD9F4E7)
+internal val White = Color(0xFFFFFFFF)

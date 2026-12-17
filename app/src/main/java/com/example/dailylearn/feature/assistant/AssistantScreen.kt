@@ -25,6 +25,8 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
+import com.example.dailylearn.core.ui.StudyPanel
+import com.example.dailylearn.core.ui.StudySection
 import com.example.dailylearn.core.ui.StudyError
 
 @Composable
@@ -42,21 +44,9 @@ internal fun AssistantScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     FeatureScreen(stringResource(R.string.feature_assistant), onBack) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onOpenProfiles) {
-                Text(stringResource(R.string.assistant_profiles_title))
-            }
-            OutlinedButton(onClick = onOpenProgress) {
-                Text(stringResource(R.string.assistant_progress_title))
-            }
-            OutlinedButton(onClick = onOpenQuotaPreview) {
-                Text(stringResource(R.string.assistant_quota_title))
-            }
-            OutlinedButton(onClick = onOpenDevicesPreview) {
-                Text(stringResource(R.string.assistant_devices_title))
-            }
+        if (state.messages.isEmpty() && state.streamingText.isEmpty()) {
+            Text(stringResource(R.string.assistant_start_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-
         if (fixtureMode) {
             Text(stringResource(R.string.mock_ai_label), style = MaterialTheme.typography.labelLarge)
         }
@@ -137,6 +127,24 @@ internal fun AssistantScreen(
             )
         }
 
+        StudyPanel {
+            StudySection(stringResource(R.string.assistant_tools_heading))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onOpenProfiles) {
+                    Text(stringResource(R.string.assistant_profiles_title))
+                }
+                OutlinedButton(onClick = onOpenProgress) {
+                    Text(stringResource(R.string.assistant_progress_title))
+                }
+                OutlinedButton(onClick = onOpenQuotaPreview) {
+                    Text(stringResource(R.string.assistant_quota_title))
+                }
+                OutlinedButton(onClick = onOpenDevicesPreview) {
+                    Text(stringResource(R.string.assistant_devices_title))
+                }
+            }
+        }
+
         if (state.conversations.isNotEmpty()) {
             Text(
                 stringResource(R.string.assistant_conversation_history),
@@ -176,11 +184,14 @@ private fun MessageTurnCard(
     } else {
         R.string.assistant_sender_ai
     }
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(stringResource(labelRes), style = MaterialTheme.typography.labelMedium)
-            Text(message.content)
-            message.citations.forEach { citation ->
+    val isUser = message.sender == ChatSender.USER
+    val colors = MaterialTheme.colorScheme
+    StudyPanel(color = if (isUser) colors.primaryContainer else colors.surface) {
+        val foreground = if (isUser) colors.onPrimaryContainer else colors.onSurface
+        Text(stringResource(labelRes), style = MaterialTheme.typography.labelLarge, color = foreground)
+        Text(message.content, style = MaterialTheme.typography.bodyLarge, color = foreground)
+        message.citations.forEach { citation ->
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 CitationLink(citation, onOpenCitation)
                 TextButton(onClick = { onSaveCitation(citation) }) {
                     Text(stringResource(R.string.collection_add))

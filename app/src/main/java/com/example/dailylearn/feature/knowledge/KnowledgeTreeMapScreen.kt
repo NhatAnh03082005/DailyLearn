@@ -1,6 +1,8 @@
 package com.example.dailylearn.feature.knowledge
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -21,9 +23,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -41,16 +41,17 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
+import com.example.dailylearn.core.ui.FeatureTopBar
 import kotlin.math.roundToInt
 
 private const val MAP_WIDTH = 1500f
 private const val NODE_WIDTH = 180f
 private const val NODE_HEIGHT = 80f
 private const val MAX_Y = 100_000f
+private const val NODE_GAP = 20f
 
 private data class MapPoint(val x: Float, val y: Float)
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun KnowledgeTreeMapScreen(model: KnowledgeTreeViewModel, onBack: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -60,9 +61,19 @@ internal fun KnowledgeTreeMapScreen(model: KnowledgeTreeViewModel, onBack: () ->
         var row = 0
         fun place(parent: String?, depth: Int) {
             state.topics.filter { it.parentId == parent }.forEach { topic ->
-                result[topic.id] = MapPoint(topic.mapX ?: (20f + depth * 220f).coerceAtMost(MAP_WIDTH - NODE_WIDTH),
-                    topic.mapY ?: (20f + row++ * 110f))
-                if (topic.mapY != null) row++
+                val x = topic.mapX ?: (20f + depth * 122f).coerceAtMost(MAP_WIDTH - NODE_WIDTH)
+                var y = topic.mapY ?: 20f + row * 110f
+                // Preserve hand-placed coordinates until another card would cover the topic.
+                var overlap: MapPoint?
+                do {
+                    overlap = result.values.firstOrNull { placed ->
+                        x < placed.x + NODE_WIDTH + NODE_GAP && x + NODE_WIDTH + NODE_GAP > placed.x &&
+                            y < placed.y + NODE_HEIGHT + NODE_GAP && y + NODE_HEIGHT + NODE_GAP > placed.y
+                    }
+                    if (overlap != null) y = overlap.y + NODE_HEIGHT + NODE_GAP
+                } while (overlap != null)
+                result[topic.id] = MapPoint(x, y)
+                row++
                 place(topic.id, depth + 1)
             }
         }
@@ -75,14 +86,19 @@ internal fun KnowledgeTreeMapScreen(model: KnowledgeTreeViewModel, onBack: () ->
     val connectorColor = MaterialTheme.colorScheme.outline
     val density = LocalDensity.current
 
-    Scaffold(topBar = {
-        TopAppBar(
-            title = { Text(stringResource(R.string.tree_map_title)) },
-            navigationIcon = { TextButton(onClick = onBack) { Text(stringResource(R.string.back)) } },
-        )
-    }) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp)) {
-            Text(stringResource(R.string.tree_map_hint), style = MaterialTheme.typography.bodyMedium)
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = { FeatureTopBar(stringResource(R.string.tree_map_title), onBack) },
+    ) { padding ->
+        Column(
+            Modifier.fillMaxSize().padding(padding).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Text(
+                stringResource(R.string.tree_map_help),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             if (state.saveFailed) Text(stringResource(R.string.tree_save_error), color = MaterialTheme.colorScheme.error)
             if (selected != null && selectedPoint != null) {
                 Text(stringResource(R.string.tree_map_selected, selected.title), style = MaterialTheme.typography.labelLarge)
@@ -102,6 +118,8 @@ internal fun KnowledgeTreeMapScreen(model: KnowledgeTreeViewModel, onBack: () ->
             }
             Box(
                 Modifier.fillMaxSize()
+                    .clip(MaterialTheme.shapes.large)
+                    .background(MaterialTheme.colorScheme.surface)
                     .horizontalScroll(rememberScrollState())
                     .verticalScroll(rememberScrollState())
             ) {
@@ -111,10 +129,11 @@ internal fun KnowledgeTreeMapScreen(model: KnowledgeTreeViewModel, onBack: () ->
                             val parent = topic.parentId?.let(points::get)
                             val child = points[topic.id]
                             if (parent != null && child != null) {
-                                drawLine(connectorColor,
-                                    Offset((parent.x + NODE_WIDTH) * density.density, (parent.y + NODE_HEIGHT / 2) * density.density),
-                                    Offset(child.x * density.density, (child.y + NODE_HEIGHT / 2) * density.density),
-                                    strokeWidth = 2.dp.toPx())
+                                val (start, end) = connectionPoints(parent, child)
+                                drawLine(
+                                    connectorColor, start * density.density, end * density.density,
+                                    strokeWidth = 2.dp.toPx(),
+                                )
                             }
                         }
                     }
@@ -126,6 +145,13 @@ internal fun KnowledgeTreeMapScreen(model: KnowledgeTreeViewModel, onBack: () ->
                             enabled = !state.saving,
                             color = if (topic.completed) MaterialTheme.colorScheme.tertiaryContainer
                                 else MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = if (topic.completed) MaterialTheme.colorScheme.onTertiaryContainer
+                                else MaterialTheme.colorScheme.onPrimaryContainer,
+                            border = BorderStroke(
+                                if (selectedId == topic.id) 2.dp else 1.dp,
+                                if (selectedId == topic.id) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.outlineVariant,
+                            ),
                             shape = MaterialTheme.shapes.medium,
                             modifier = Modifier
                                 .absoluteOffset { IntOffset((offset.x * density.density).roundToInt(), (offset.y * density.density).roundToInt()) }
@@ -160,5 +186,22 @@ internal fun KnowledgeTreeMapScreen(model: KnowledgeTreeViewModel, onBack: () ->
                 }
             }
         }
+    }
+}
+
+
+private fun connectionPoints(parent: MapPoint, child: MapPoint): Pair<Offset, Offset> {
+    return when {
+        child.y >= parent.y + NODE_HEIGHT ->
+            Offset(parent.x + NODE_WIDTH / 2f, parent.y + NODE_HEIGHT) to
+                Offset(child.x + NODE_WIDTH / 2f, child.y)
+        parent.y >= child.y + NODE_HEIGHT ->
+            Offset(parent.x + NODE_WIDTH / 2f, parent.y) to
+                Offset(child.x + NODE_WIDTH / 2f, child.y + NODE_HEIGHT)
+        child.x >= parent.x ->
+            Offset(parent.x + NODE_WIDTH, parent.y + NODE_HEIGHT / 2f) to
+                Offset(child.x, child.y + NODE_HEIGHT / 2f)
+        else -> Offset(parent.x, parent.y + NODE_HEIGHT / 2f) to
+            Offset(child.x + NODE_WIDTH, child.y + NODE_HEIGHT / 2f)
     }
 }

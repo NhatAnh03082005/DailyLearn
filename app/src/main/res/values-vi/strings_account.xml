@@ -46,7 +46,7 @@
     <string name="library_new_folder">Thư mục mới</string>
     <string name="library_profile">Hồ sơ và không gian học</string>
     <string name="library_offline">Bản tải ngoại tuyến</string>
-    <string name="library_seminar_index">Chỉ mục tìm kiếm (seminar)</string>
+    <string name="library_seminar_index">Quản lý tài liệu tìm kiếm</string>
     <string name="library_upload_rules">PDF tối đa 10 MiB hoặc tệp văn bản tối đa 1 MiB, không quá 100 trang.</string>
     <string name="library_invalid_file">Hãy chọn tệp PDF hoặc văn bản UTF-8 hợp lệ, trong giới hạn dung lượng và số trang.</string>
     <string name="library_filter_all">Tất cả</string>

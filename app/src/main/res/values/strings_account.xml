@@ -46,7 +46,7 @@
     <string name="library_new_folder">New folder</string>
     <string name="library_profile">Profile and workspaces</string>
     <string name="library_offline">Offline downloads</string>
-    <string name="library_seminar_index">Search index (seminar)</string>
+    <string name="library_seminar_index">Manage searchable documents</string>
     <string name="library_upload_rules">PDF up to 10 MiB or text file up to 1 MiB, at most 100 pages.</string>
     <string name="library_invalid_file">Choose a valid PDF or UTF-8 text file within the size and page limits.</string>
     <string name="library_filter_all">All</string>

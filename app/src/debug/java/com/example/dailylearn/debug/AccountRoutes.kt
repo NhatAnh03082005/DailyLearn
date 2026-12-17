@@ -1,11 +1,8 @@
 package com.example.dailylearn.debug
 
 import android.net.Uri
-import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
@@ -65,17 +62,6 @@ internal class AccountIntegration(
     /** Latest account state; reading it inside a composable recomposes when the profile or workspaces change. */
     val ready: AccountSessionState.Ready get() = readyState.value
 
-    @Composable
-    fun HomeHeader(onOpenProfile: () -> Unit) {
-        Column {
-            Text(
-                stringResource(R.string.home_signed_in, ready.session.displayName, ready.session.workspaceName),
-                style = MaterialTheme.typography.bodyLarge,
-            )
-            if (ready.isOffline) Text(stringResource(R.string.home_offline), color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = onOpenProfile) { Text(stringResource(R.string.library_profile)) }
-        }
-    }
 }
 
 private const val MAX_SCAN_IMAGE_BYTES = 25L * 1024 * 1024

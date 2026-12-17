@@ -28,6 +28,7 @@ import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.canResolve
 import com.example.dailylearn.core.ui.FeatureScreen
+import com.example.dailylearn.core.ui.StudyPanel
 
 @Composable
 internal fun KnowledgeTreeScreen(
@@ -40,11 +41,16 @@ internal fun KnowledgeTreeScreen(
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     FeatureScreen(stringResource(R.string.tree_title), onBack) {
-        Button(enabled = !state.loading && !state.saving && !state.loadFailed, onClick = { model.create() }) {
-            Text(stringResource(R.string.tree_add_root))
-        }
-        androidx.compose.material3.OutlinedButton(onClick = onOpenMap, enabled = state.topics.isNotEmpty()) {
-            Text(stringResource(R.string.tree_open_map))
+        StudyPanel {
+            Text(stringResource(R.string.tree_start_hint), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(enabled = !state.loading && !state.saving && !state.loadFailed, onClick = { model.create() }) {
+                    Text(stringResource(R.string.tree_add_root))
+                }
+                androidx.compose.material3.OutlinedButton(onClick = onOpenMap, enabled = state.topics.isNotEmpty()) {
+                    Text(stringResource(R.string.tree_open_map))
+                }
+            }
         }
         if (state.loading || state.saving) CircularProgressIndicator()
         if (state.loadFailed) {

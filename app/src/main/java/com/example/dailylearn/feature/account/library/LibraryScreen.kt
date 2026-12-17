@@ -8,10 +8,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
@@ -27,6 +29,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -36,6 +39,8 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.UploadStatus
 import com.example.dailylearn.core.ui.FeatureScreen
+import com.example.dailylearn.core.ui.StudyPanel
+import com.example.dailylearn.core.ui.StudySection
 import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.feature.account.data.NameError
 import com.example.dailylearn.feature.account.data.OfflineStatus
@@ -73,27 +78,23 @@ internal fun LibraryScreen(
 
     FeatureScreen(stringResource(R.string.library_title), onBack) {
         Text(workspaceName, style = MaterialTheme.typography.headlineSmall)
-        Text(stringResource(R.string.library_signed_in_as, displayName))
         if (!isEmailVerified) {
             Text(stringResource(R.string.account_unverified_banner), color = MaterialTheme.colorScheme.error)
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = { replacingId = null; pickFile() }, enabled = !state.isWorking) {
-                Text(stringResource(R.string.library_upload))
+        StudyPanel {
+            StudySection(stringResource(R.string.library_add_heading), stringResource(R.string.library_add_description))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = { replacingId = null; pickFile() }, enabled = !state.isWorking) {
+                    Text(stringResource(R.string.library_upload))
+                }
+                OutlinedButton(onClick = links.onOpenScan) { Text(stringResource(R.string.library_scan)) }
             }
-            OutlinedButton(onClick = links.onOpenScan) { Text(stringResource(R.string.library_scan)) }
-            OutlinedButton(onClick = model::onStartCreateFolder, enabled = !state.isWorking) {
-                Text(stringResource(R.string.library_new_folder))
-            }
+            Text(
+                stringResource(R.string.library_upload_rules),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(onClick = links.onOpenProfile) { Text(stringResource(R.string.library_profile)) }
-            TextButton(onClick = links.onOpenOffline) { Text(stringResource(R.string.library_offline)) }
-            links.onOpenSeminarIndex?.let { open ->
-                TextButton(onClick = open) { Text(stringResource(R.string.library_seminar_index)) }
-            }
-        }
-        Text(stringResource(R.string.library_upload_rules), style = MaterialTheme.typography.bodySmall)
         if (state.isWorking) LinearProgressIndicator(Modifier.fillMaxWidth())
         state.error?.let { code ->
             if (code == com.example.dailylearn.core.data.ErrorCode.INVALID_INPUT) {
@@ -104,6 +105,15 @@ internal fun LibraryScreen(
         }
         state.message?.let { Text(stringResource(it.text())) }
 
+        Row(
+            Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(Modifier.weight(1f)) { StudySection(stringResource(R.string.library_folders_heading)) }
+            TextButton(onClick = model::onStartCreateFolder, enabled = !state.isWorking) {
+                Text(stringResource(R.string.library_new_folder))
+            }
+        }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = state.filter == LibraryFilter.All,
@@ -139,29 +149,16 @@ internal fun LibraryScreen(
             }
         }
 
-        if (state.filter == LibraryFilter.All && sampleDocuments.isNotEmpty()) {
-            Text(stringResource(R.string.library_samples), style = MaterialTheme.typography.titleMedium)
-            sampleDocuments.forEach { sample ->
-                ElevatedCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text(sample.fileName, style = MaterialTheme.typography.titleMedium)
-                        Text(stringResource(R.string.document_details, sample.documentVersion, sample.pageCount))
-                        TextButton(onClick = { onOpenSample(sample) }) { Text(stringResource(R.string.open_pdf)) }
-                    }
-                }
-            }
-            HorizontalDivider()
-        }
-
+        if (state.filter != LibraryFilter.Trash) StudySection(stringResource(R.string.library_documents_heading))
         when {
             state.isLoading -> CircularProgressIndicator()
             state.loadError != null -> {
                 StudyError(requireNotNull(state.loadError))
                 Button(onClick = model::retry) { Text(stringResource(R.string.account_retry)) }
             }
-            state.visibleDocuments.isEmpty() -> Text(
-                stringResource(if (state.filter == LibraryFilter.Trash) R.string.library_trash_empty else R.string.library_empty)
-            )
+            state.visibleDocuments.isEmpty() -> StudyPanel {
+                Text(stringResource(if (state.filter == LibraryFilter.Trash) R.string.library_trash_empty else R.string.library_empty))
+            }
             else -> state.visibleDocuments.forEach { document ->
                 DocumentCard(
                     document = document,
@@ -171,6 +168,34 @@ internal fun LibraryScreen(
                     onReplace = { replacingId = document.documentId; pickFile() },
                     model = model,
                 )
+            }
+        }
+        if (state.filter == LibraryFilter.All && sampleDocuments.isNotEmpty()) {
+            StudySection(stringResource(R.string.library_samples))
+            sampleDocuments.forEach { sample ->
+                StudyPanel {
+                    Text(sample.fileName, style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(R.string.document_details, sample.documentVersion, sample.pageCount),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedButton(onClick = { onOpenSample(sample) }) { Text(stringResource(R.string.open_pdf)) }
+                }
+            }
+        }
+        StudyPanel {
+            StudySection(stringResource(R.string.library_manage_heading))
+            Text(
+                stringResource(R.string.library_signed_in_as, displayName),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                TextButton(onClick = links.onOpenProfile) { Text(stringResource(R.string.library_profile)) }
+                TextButton(onClick = links.onOpenOffline) { Text(stringResource(R.string.library_offline)) }
+                links.onOpenSeminarIndex?.let { open ->
+                    TextButton(onClick = open) { Text(stringResource(R.string.library_seminar_index)) }
+                }
             }
         }
     }
@@ -295,7 +320,10 @@ private fun DocumentCard(
                     }
                 } else {
                     if (document.isReadable) {
-                        TextButton(onClick = onOpen) { Text(stringResource(R.string.library_open)) }
+                        Button(onClick = onOpen) { Text(stringResource(R.string.library_open)) }
+                    }
+                    TextButton(onClick = { model.onStartMove(document) }, enabled = !state.isWorking) {
+                        Text(stringResource(R.string.library_move))
                     }
                     if (status == UploadStatus.FAILED && failedLocally) {
                         TextButton(onClick = { model.onRetryUpload(document) }, enabled = !state.isWorking) {
@@ -323,10 +351,11 @@ private fun DocumentCard(
                     TextButton(onClick = { model.onToggleVersions(document) }) {
                         Text(stringResource(R.string.library_versions))
                     }
-                    TextButton(onClick = { model.onStartMove(document) }, enabled = !state.isWorking) {
-                        Text(stringResource(R.string.library_move))
-                    }
-                    TextButton(onClick = { model.onMoveToTrash(document) }, enabled = !state.isWorking) {
+                    TextButton(
+                        onClick = { model.onMoveToTrash(document) },
+                        enabled = !state.isWorking,
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
+                    ) {
                         Text(stringResource(R.string.library_delete))
                     }
                 }

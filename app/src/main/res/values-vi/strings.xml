@@ -10,7 +10,7 @@
     <string name="index_processing">Đang lập chỉ mục…</string>
     <string name="index_failed">Lập chỉ mục thất bại</string>
     <string name="index_stale">Chỉ mục lỗi thời</string>
-    <string name="index_management">Điều phối chỉ mục</string>
+    <string name="index_management">Tài liệu có thể tìm kiếm</string>
     <string name="index_filter">Lọc theo trạng thái</string>
     <string name="index_all">Tất cả</string>
     <string name="index_empty">Không có tài liệu phù hợp với trạng thái này.</string>
@@ -19,10 +19,11 @@
     <string name="error_version_conflict">Tài liệu đã thay đổi. Làm mới thư viện rồi thử lại.</string>
     <string name="app_name">DailyLearn</string>
     <string name="back">Quay lại</string>
-    <string name="fixture_mode">Bản phát triển · dữ liệu mẫu</string>
+    <string name="fixture_mode">Không gian học mẫu</string>
     <string name="release_placeholder">Không gian học tập đang được chuẩn bị.</string>
-    <string name="feature_account">Tài khoản và thư viện</string>
+    <string name="feature_account">Mở thư viện</string>
     <string name="feature_knowledge">Tìm kiếm tri thức</string>
+    <string name="knowledge_preview_status">Xem trước · Đang phát triển</string>
     <string name="summary_preview_title">Tóm tắt AI</string>
     <string name="summary_preview_settings">Cấu hình tóm tắt</string>
     <string name="summary_preview_document">Tài liệu nguồn</string>
@@ -68,7 +69,7 @@
     <string name="tree_add_root">Thêm chủ đề</string>
     <string name="tree_add_child">Thêm chủ đề con</string>
     <string name="tree_topic_name">Tên chủ đề</string>
-    <string name="tree_prerequisite">Chủ đề tiên quyết</string>
+    <string name="tree_prerequisite">Chủ đề cha</string>
     <string name="tree_material">Tài liệu liên kết</string>
     <string name="tree_none">Không có</string>
     <string name="tree_page_number">Số trang</string>
@@ -83,8 +84,8 @@
     <string name="tree_mark_incomplete">Đánh dấu chưa học</string>
     <string name="tree_empty">Thêm chủ đề để bắt đầu cây kiến thức.</string>
     <string name="tree_load_error">Không tải được cây kiến thức.</string>
-    <string name="tree_save_error">Không lưu được. Kiểm tra chủ đề tiên quyết rồi thử lại.</string>
-    <string name="tree_delete_blocked">Hãy xóa chủ đề con trước khi xóa chủ đề tiên quyết.</string>
+    <string name="tree_save_error">Chưa lưu được. Hãy kiểm tra chủ đề cha và thử lại.</string>
+    <string name="tree_delete_blocked">Hãy chuyển hoặc xóa các chủ đề con trước khi xóa chủ đề này.</string>
     <string name="tree_open_map">Mở sơ đồ chủ đề</string>
     <string name="tree_map_title">Sơ đồ chủ đề</string>
     <string name="tree_map_hint">Kéo chủ đề hoặc chọn chủ đề rồi dùng các nút di chuyển.</string>
@@ -215,7 +216,7 @@
     <string name="exercise_question">Đề bài</string>
     <string name="solve_exercise">Xem lời giải mẫu</string>
     <string name="exercise_answer">Đáp án · %1$s</string>
-    <string name="chat_message">Hỏi về tài liệu mẫu</string>
+    <string name="chat_message">Câu hỏi của bạn</string>
     <string name="chat_send">Gửi</string>
     <string name="cancel">Hủy</string>
     <string name="error_invalid_input">Nhập nội dung tìm kiếm hoặc câu hỏi.</string>
@@ -228,7 +229,7 @@
     <string name="assessment_cancel">Hủy</string>
     <string name="assessment_retry_event">Thử gửi lại tiến độ học</string>
     <string name="assessment_source_unavailable">Nguồn đã thay đổi hoặc không còn khả dụng.</string>
-    <string name="assessment_bank">Ngân hàng câu hỏi · F17</string>
+    <string name="assessment_bank">Ngân hàng câu hỏi</string>
     <string name="assessment_add_question">Thêm câu hỏi</string>
     <string name="assessment_edit_question">Sửa câu hỏi</string>
     <string name="assessment_bank_empty">Chưa có câu hỏi.</string>
@@ -245,7 +246,7 @@
     <string name="assessment_correct_selected">Đáp án %1$d đúng</string>
     <string name="assessment_save">Lưu</string>
     <string name="assessment_retry">Thử lại</string>
-    <string name="assessment_quiz">Bài trắc nghiệm ngắn · F18</string>
+    <string name="assessment_quiz">Bài trắc nghiệm ngắn</string>
     <string name="assessment_calculus">Đạo hàm</string>
     <string name="assessment_sample_questions">Câu hỏi mẫu</string>
     <string name="assessment_start_sample_quiz">Làm bài mẫu</string>
@@ -264,9 +265,9 @@
     <string name="assessment_quiz_load_error">Không tải được bài trắc nghiệm hoặc lịch sử.</string>
     <string name="assessment_quiz_submit_error">Không lưu được lượt làm. Các câu trả lời đã chọn vẫn còn để thử lại.</string>
     <string name="assessment_quiz_event_error">Đã lưu lượt làm. Không gửi được tiến độ học.</string>
-    <string name="assessment_generation">AI sinh câu hỏi · F16</string>
-    <string name="assessment_mistake_review">Ôn lại câu sai · F19</string>
-    <string name="assessment_image_solve">Giải bài từ ảnh · F20</string>
+    <string name="assessment_generation">AI sinh câu hỏi</string>
+    <string name="assessment_mistake_review">Ôn lại câu sai</string>
+    <string name="assessment_image_solve">Giải bài từ ảnh</string>
     <string name="assessment_preview_label">Xem trước · Đang phát triển</string>
     <string name="assessment_question_count">Số câu hỏi</string>
     <string name="assessment_difficulty">Độ khó</string>
@@ -284,10 +285,10 @@
     <string name="assessment_sample_image">Ảnh mẫu về quy tắc lũy thừa</string>
     <string name="assessment_sample_ocr">Văn bản mẫu để kiểm tra</string>
     <string name="assessment_solve_from_image">Giải từ văn bản đã kiểm tra</string>
-    <string name="assistant_profiles_title">Trợ lý AI · F22</string>
-    <string name="assistant_progress_title">Tiến độ học tập · F23</string>
-    <string name="assistant_quota_title">Gói &amp; hạn mức · F24</string>
-    <string name="assistant_devices_title">Thiết bị tin cậy · F25</string>
+    <string name="assistant_profiles_title">Trợ lý AI</string>
+    <string name="assistant_progress_title">Tiến độ học tập</string>
+    <string name="assistant_quota_title">Gói &amp; hạn mức</string>
+    <string name="assistant_devices_title">Thiết bị tin cậy</string>
     <string name="assistant_active_badge">Đang dùng: %1$s (v%2$d)</string>
     <string name="assistant_profile_meta">%1$s · %2$s</string>
     <string name="assistant_new_conversation">Cuộc trò chuyện mới</string>
@@ -353,7 +354,7 @@
     <string name="assistant_quota_current_plan">Gói hiện tại: Miễn phí</string>
     <string name="assistant_quota_summary">Lượt AI còn lại: %1$d · Dung lượng đã dùng: %2$d KB</string>
     <string name="assistant_quota_breakdown_title">Hạn mức theo tính năng AI</string>
-    <string name="assistant_quota_breakdown_body">Áp dụng cho Hỏi đáp RAG (F21), AI giải bài (F20), Tóm tắt (F07), Sinh flashcard (F11) và Sinh đề (F16).</string>
+    <string name="assistant_quota_breakdown_body">Áp dụng khi bạn hỏi trợ lý, giải bài tập hoặc tạo tài liệu học bằng AI.</string>
     <string name="assistant_quota_history_title">Lịch sử quyền lợi</string>
     <string name="assistant_quota_history_sample">Đã kích hoạt gói Miễn phí · 8 lượt AI / không gian · 100 MB lưu trữ</string>
     <string name="assistant_quota_upgrade">Nâng cấp Premium mô phỏng</string>

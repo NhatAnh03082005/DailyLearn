@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_today">Hôm nay</string>
+    <string name="nav_files">Tài liệu</string>
+    <string name="nav_practice">Luyện tập</string>
+    <string name="nav_assistant">Hỏi AI</string>
+    <string name="home_question">Hôm nay bạn muốn học gì?</string>
+    <string name="home_greeting">Chào %1$s</string>
+    <string name="home_start_title">Bắt đầu từ tài liệu</string>
+    <string name="home_start_description">Mở một tệp PDF hoặc thêm tài liệu học của bạn.</string>
+    <string name="home_study_section">Công cụ học tập</string>
+    <string name="home_organize_section">Sắp xếp việc học</string>
+    <string name="home_search_description">Tìm câu trả lời trong PDF.</string>
+    <string name="home_cards_description">Ôn lại kiến thức đã học.</string>
+    <string name="home_solve_description">Xem cách giải từng bước.</string>
+    <string name="home_assistant_description">Đặt câu hỏi cho trợ lý.</string>
+    <string name="home_plan_description">Lên lịch buổi học tiếp theo.</string>
+    <string name="home_tree_description">Kết nối các chủ đề đang học.</string>
+    <string name="home_saved_description">Xem lại ghi chú và trích dẫn đã lưu.</string>
+    <string name="home_quiz_description">Làm bài và xem lại đáp án.</string>
+    <string name="home_progress_description">Xem hoạt động học tập gần đây.</string>
+    <string name="practice_title">Góc luyện tập</string>
+    <string name="practice_heading">Thử sức với kiến thức đã học</string>
+    <string name="practice_description">Chọn một bài luyện hoặc xem lại nội dung bạn đã học.</string>
+    <string name="auth_brand_description">Lưu ghi chú, thẻ ôn tập và tiến độ ở cùng một nơi.</string>
+    <string name="auth_register_description">Tạo không gian học tập riêng của bạn.</string>
+    <string name="auth_reset_description">Nhập email để nhận liên kết đặt lại mật khẩu.</string>
+    <string name="library_documents_heading">Tài liệu của bạn</string>
+    <string name="library_folders_heading">Duyệt theo thư mục</string>
+    <string name="library_add_heading">Thêm tài liệu học</string>
+    <string name="library_add_description">Tải PDF hoặc quét tài liệu bằng camera.</string>
+    <string name="library_manage_heading">Công cụ thư viện</string>
+    <string name="search_guide">Nhập câu hỏi hoặc từ khóa để tìm đoạn trích và trang PDF tương ứng.</string>
+    <string name="search_tools_heading">Công cụ học liên quan</string>
+    <string name="search_previews_heading">Xem trước và chỉ mục</string>
+    <string name="search_results_heading">Đoạn trích phù hợp</string>
+    <string name="flashcard_study_heading">Ôn bộ thẻ này</string>
+    <string name="flashcard_tools_heading">Quản lý bộ thẻ</string>
+    <string name="flashcard_previews_heading">Tính năng đang phát triển</string>
+    <string name="assistant_tools_heading">Công cụ trợ lý</string>
+    <string name="assistant_start_hint">Hỏi về một khái niệm, ví dụ hoặc đoạn trong tài liệu của bạn.</string>
+    <string name="tree_start_hint">Tạo một chủ đề rồi thêm các ý liên quan làm chủ đề con.</string>
+    <string name="tree_map_help">Chọn hoặc kéo chủ đề để sắp xếp. Vuốt vùng trống để xem các phần khác của bản đồ.</string>
+    <string name="planner_intro">Dành thời gian cho những nội dung bạn muốn học.</string>
+    <string name="assessment_intro">Nhập câu hỏi để xem các bước giải và tài liệu tham khảo.</string>
+</resources>

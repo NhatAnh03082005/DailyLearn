@@ -34,7 +34,7 @@ internal fun AccountScreen(
     onSetIndexed: ((DocumentMetadata, Boolean) -> Unit)? = null,
     onReplace: ((DocumentMetadata) -> Unit)? = null,
 ) {
-    FeatureScreen(stringResource(R.string.feature_account), onBack) {
+    FeatureScreen(stringResource(R.string.library_title), onBack) {
         Text(session.workspaceName, style = MaterialTheme.typography.headlineSmall)
         Text(stringResource(R.string.demo_session, session.displayName))
         if (onUpload != null) {

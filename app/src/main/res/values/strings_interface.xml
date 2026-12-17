@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nav_today">Today</string>
+    <string name="nav_files">Files</string>
+    <string name="nav_practice">Practice</string>
+    <string name="nav_assistant">Ask AI</string>
+    <string name="home_question">What will you study today?</string>
+    <string name="home_greeting">Hi, %1$s</string>
+    <string name="home_start_title">Start with a document</string>
+    <string name="home_start_description">Open a PDF or add your own study material.</string>
+    <string name="home_study_section">Study tools</string>
+    <string name="home_organize_section">Organize your learning</string>
+    <string name="home_search_description">Find an answer in your PDFs.</string>
+    <string name="home_cards_description">Recall what you learned.</string>
+    <string name="home_solve_description">Work through an exercise.</string>
+    <string name="home_assistant_description">Ask a question.</string>
+    <string name="home_plan_description">Plan your next study session.</string>
+    <string name="home_tree_description">Connect topics you are learning.</string>
+    <string name="home_saved_description">Return to saved notes and excerpts.</string>
+    <string name="home_quiz_description">Test yourself and review your answers.</string>
+    <string name="home_progress_description">See your recent study activity.</string>
+    <string name="practice_title">Practice center</string>
+    <string name="practice_heading">Put what you learned to the test</string>
+    <string name="practice_description">Choose an exercise or revisit material you have studied.</string>
+    <string name="auth_brand_description">Keep your notes, flashcards and progress together.</string>
+    <string name="auth_register_description">Create a study space of your own.</string>
+    <string name="auth_reset_description">Enter your email to receive a password reset link.</string>
+    <string name="library_documents_heading">Your documents</string>
+    <string name="library_folders_heading">Browse folders</string>
+    <string name="library_add_heading">Add study material</string>
+    <string name="library_add_description">Upload a PDF or scan pages with your camera.</string>
+    <string name="library_manage_heading">Library tools</string>
+    <string name="search_guide">Enter a question or a keyword to find excerpts and their PDF pages.</string>
+    <string name="search_tools_heading">Related study tools</string>
+    <string name="search_previews_heading">Previews and index</string>
+    <string name="search_results_heading">Matching excerpts</string>
+    <string name="flashcard_study_heading">Review this deck</string>
+    <string name="flashcard_tools_heading">Deck options</string>
+    <string name="flashcard_previews_heading">Explore upcoming tools</string>
+    <string name="assistant_tools_heading">Assistant tools</string>
+    <string name="assistant_start_hint">Ask about a concept, an example, or a passage in your notes.</string>
+    <string name="tree_start_hint">Add a topic, then connect related ideas as child topics.</string>
+    <string name="tree_map_help">Select or drag a topic to arrange it. Swipe on an empty area to explore the map.</string>
+    <string name="planner_intro">Set aside time for what you want to learn.</string>
+    <string name="assessment_intro">Enter a question to see the solution steps and source references.</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.account.reader
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -18,6 +19,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -71,11 +73,18 @@ internal fun ReaderScreen(
                 }
                 val pageLabel = stringResource(R.string.reader_page_of, state.pageNumber, state.pageCount)
                 state.pageImage?.let { image ->
-                    Image(
-                        bitmap = image.asImageBitmap(),
-                        contentDescription = pageLabel,
+                    Surface(
                         modifier = Modifier.fillMaxWidth(),
-                    )
+                        shape = MaterialTheme.shapes.small,
+                        color = MaterialTheme.colorScheme.surface,
+                        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    ) {
+                        Image(
+                            bitmap = image.asImageBitmap(),
+                            contentDescription = pageLabel,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
                 }
                 state.pageText?.let { text ->
                     ElevatedCard(Modifier.fillMaxWidth().semantics { contentDescription = pageLabel }) {
@@ -84,7 +93,7 @@ internal fun ReaderScreen(
                 }
                 if (state.isRendering) CircularProgressIndicator()
                 state.error?.let { StudyError(it) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TextButton(onClick = model::onToggleBookmark) {
                         Text(
                             stringResource(

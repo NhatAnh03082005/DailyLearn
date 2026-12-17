@@ -85,6 +85,7 @@ internal fun StudyPlannerScreen(model: StudyPlannerViewModel, onBack: () -> Unit
     }
 
     FeatureScreen(stringResource(R.string.planner_title), onBack) {
+        Text(stringResource(R.string.planner_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
         OutlinedTextField(
             value = state.title,
             onValueChange = model::setTitle,

@@ -1,7 +1,11 @@
 package com.example.dailylearn.feature.account.auth
 
 import androidx.annotation.StringRes
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -19,6 +23,9 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
 import com.example.dailylearn.core.ui.FeatureScreen
+import com.example.dailylearn.core.ui.StudyGlyph
+import com.example.dailylearn.core.ui.StudyIcon
+import com.example.dailylearn.core.ui.StudyPanel
 
 @Composable
 internal fun AuthScreen(model: AuthViewModel) {
@@ -29,7 +36,23 @@ internal fun AuthScreen(model: AuthViewModel) {
         AuthMode.RESET_PASSWORD -> R.string.account_reset_title
     }
     FeatureScreen(stringResource(title)) {
-        Text(stringResource(R.string.account_auth_intro), style = MaterialTheme.typography.bodyLarge)
+        val description = when (state.mode) {
+            AuthMode.SIGN_IN -> R.string.auth_brand_description
+            AuthMode.REGISTER -> R.string.auth_register_description
+            AuthMode.RESET_PASSWORD -> R.string.auth_reset_description
+        }
+        StudyPanel(color = MaterialTheme.colorScheme.primaryContainer) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                val ink = MaterialTheme.colorScheme.onPrimaryContainer
+                StudyIcon(StudyGlyph.BOOK, tint = ink)
+                Text(stringResource(R.string.app_name), style = MaterialTheme.typography.titleMedium, color = ink)
+            }
+            Text(
+                stringResource(description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
         if (state.sessionExpired) {
             Text(stringResource(R.string.account_session_expired), color = MaterialTheme.colorScheme.error)
         }

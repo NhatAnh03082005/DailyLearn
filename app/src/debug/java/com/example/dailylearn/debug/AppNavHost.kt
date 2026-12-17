@@ -3,12 +3,10 @@ package com.example.dailylearn.debug
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.annotation.StringRes
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ElevatedCard
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
+import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -20,23 +18,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.dailylearn.BuildConfig
-import com.example.dailylearn.R
 import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
-import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.LearningEventSink
 import com.example.dailylearn.feature.assistant.AssistantDatabase
@@ -70,12 +66,12 @@ import com.example.dailylearn.feature.planner.StudyPlannerDatabase
 import com.example.dailylearn.feature.planner.StudyPlannerScreen
 import com.example.dailylearn.feature.planner.StudyPlannerViewModel
 
-private enum class Feature(val route: String, @get:StringRes val label: Int) {
-    ACCOUNT("account", R.string.feature_account),
-    KNOWLEDGE("knowledge", R.string.feature_knowledge),
-    FLASHCARD("flashcard", R.string.feature_flashcard),
-    ASSESSMENT("assessment", R.string.feature_assessment),
-    ASSISTANT("assistant", R.string.feature_assistant),
+private enum class Feature(val route: String) {
+    ACCOUNT(StudyTab.FILES.route),
+    KNOWLEDGE("knowledge"),
+    FLASHCARD("flashcard"),
+    ASSESSMENT("assessment"),
+    ASSISTANT(StudyTab.ASSISTANT.route),
 }
 
 private const val FLASHCARD_AI_PREVIEW_ROUTE = "flashcard/ai-preview"
@@ -141,24 +137,12 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         }
     }
 
-    NavHost(navController = nav, startDestination = "home") {
-        composable("home") {
-            FeatureScreen(stringResource(R.string.app_name)) {
-                Text(stringResource(R.string.fixture_mode), style = MaterialTheme.typography.titleMedium)
-                account?.HomeHeader { nav.navigate("account/profile") }
-                Feature.entries.forEach { item ->
-                    ElevatedCard(
-                        onClick = { nav.navigate(item.route) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text(
-                            stringResource(item.label),
-                            modifier = Modifier.padding(18.dp),
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                    }
-                }
-            }
+    val graph: NavGraphBuilder.() -> Unit = {
+        composable(StudyTab.TODAY.route) {
+            StudyHome(account) { nav.navigate(it) }
+        }
+        composable(StudyTab.PRACTICE.route) {
+            StudyPractice(back) { nav.navigate(it) }
         }
         // Seminar search index (F06) uploads; in the Firebase build it opens from the library.
         val seminarAccount: @Composable () -> Unit = {
@@ -352,6 +336,36 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
                 }
             }
         }
+    }
+
+    val currentRoute = nav.currentBackStackEntryAsState().value?.destination?.route
+    val tab = StudyTab.entries.firstOrNull { it.route == currentRoute }
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            if (tab != null) {
+                StudyNavigation(tab) { selected ->
+                    when {
+                        selected == tab -> Unit
+                        selected == StudyTab.TODAY -> {
+                            nav.popBackStack(StudyTab.TODAY.route, inclusive = false, saveState = true)
+                        }
+                        else -> nav.navigate(selected.route) {
+                            popUpTo(StudyTab.TODAY.route) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+                }
+            }
+        },
+    ) { padding ->
+        NavHost(
+            navController = nav,
+            startDestination = StudyTab.TODAY.route,
+            modifier = Modifier.padding(padding).consumeWindowInsets(padding),
+            builder = graph,
+        )
     }
     KnowledgeNoteDialog(collection)
 }

@@ -23,6 +23,7 @@ import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
+import com.example.dailylearn.core.ui.StudyPanel
 import com.example.dailylearn.core.ui.StudyError
 
 @Composable
@@ -62,6 +63,7 @@ internal fun AssessmentScreen(
         onDispose { model.cancel() }
     }
     FeatureScreen(stringResource(R.string.feature_assessment), onBack) {
+        Text(stringResource(R.string.assessment_intro), color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (fixtureMode) Text(stringResource(R.string.mock_ai_label))
         OutlinedTextField(
             value = state.question,
@@ -73,6 +75,7 @@ internal fun AssessmentScreen(
         Button(
             enabled = !state.loading && state.solution == null,
             onClick = model::submit,
+            modifier = Modifier.fillMaxWidth(),
         ) {
             Text(stringResource(R.string.solve_exercise))
         }
@@ -86,13 +89,15 @@ internal fun AssessmentScreen(
             } else StudyError(it)
         }
         state.solution?.let { result ->
-            Text(stringResource(R.string.exercise_answer, result.answer), style = MaterialTheme.typography.titleLarge)
-            result.steps.forEach { Text(it) }
-            result.citations.forEach { citation ->
-                CitationLink(citation, onOpenCitation)
-                onSaveCitation?.let { save ->
-                    TextButton(onClick = { save(citation) }) {
-                        Text(stringResource(R.string.collection_add))
+            StudyPanel {
+                Text(stringResource(R.string.exercise_answer, result.answer), style = MaterialTheme.typography.titleLarge)
+                result.steps.forEach { Text(it) }
+                result.citations.forEach { citation ->
+                    CitationLink(citation, onOpenCitation)
+                    onSaveCitation?.let { save ->
+                        TextButton(onClick = { save(citation) }) {
+                            Text(stringResource(R.string.collection_add))
+                        }
                     }
                 }
             }

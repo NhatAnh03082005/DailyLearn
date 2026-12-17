@@ -12,8 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -34,6 +34,8 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
+import com.example.dailylearn.core.ui.StudyPanel
+import com.example.dailylearn.core.ui.StudySection
 import java.util.Date
 import java.util.UUID
 
@@ -64,7 +66,7 @@ internal fun FlashcardScreen(
                 }
             }
             is FlashcardUiState.Ready -> {
-                Text(model.deck.title, style = MaterialTheme.typography.headlineSmall)
+                StudySection(model.deck.title, stringResource(R.string.flashcard_study_heading))
                 FlashcardContent(
                     state = current,
                     addedCardId = addedCardId,
@@ -87,12 +89,11 @@ internal fun FlashcardScreen(
                 )
             }
         }
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onClick = onOpenAiPreview) {
-                Text(stringResource(R.string.flashcard_ai_preview))
-            }
-            OutlinedButton(onClick = onOpenVoicePreview) {
-                Text(stringResource(R.string.flashcard_voice_preview))
+        StudyPanel {
+            StudySection(stringResource(R.string.flashcard_previews_heading))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = onOpenAiPreview) { Text(stringResource(R.string.flashcard_ai_preview)) }
+                OutlinedButton(onClick = onOpenVoicePreview) { Text(stringResource(R.string.flashcard_voice_preview)) }
             }
         }
     }
@@ -130,20 +131,71 @@ private fun FlashcardContent(
 
     val currentIndex = cardIndex.coerceAtMost(cards.lastIndex)
     val card = cards.getOrNull(currentIndex)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedButton(onClick = onAdd) {
-            Text(stringResource(R.string.flashcard_add))
-        }
-        if (card != null) {
-            TextButton(onClick = { onEdit(card) }) {
-                Text(stringResource(R.string.flashcard_edit))
+    if (card == null) {
+        StudyPanel { Text(stringResource(R.string.flashcard_empty)) }
+    } else {
+        val eventId = reviewEventId
+        val isSaving = reviewSubmission?.status == ReviewSubmissionStatus.SAVING
+        StudyPanel {
+            Text(
+                stringResource(R.string.flashcard_position, currentIndex + 1, cards.size),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.labelLarge,
+            )
+            LinearProgressIndicator(
+                progress = { (currentIndex + 1).toFloat() / cards.size },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(card.question, style = MaterialTheme.typography.headlineSmall)
+            if (eventId != null) {
+                Text(stringResource(R.string.flashcard_answer), style = MaterialTheme.typography.labelLarge)
+                Text(card.answer, style = MaterialTheme.typography.bodyLarge)
             }
-            TextButton(
-                onClick = onExport,
-                enabled = exportStatus != FlashcardExportStatus.CHOOSING_LOCATION &&
-                    exportStatus != FlashcardExportStatus.EXPORTING,
+        }
+        Button(
+            onClick = { reviewEventId = if (eventId == null) UUID.randomUUID().toString() else null },
+            enabled = !isSaving,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Text(stringResource(if (eventId == null) R.string.show_answer else R.string.hide_answer))
+        }
+        if (eventId != null) {
+            val status = reviewSubmission?.takeIf { it.eventId == eventId }?.status
+            ReviewControls(status, !isSaving && status != ReviewSubmissionStatus.SAVED) { rating ->
+                onRate(card.cardId, eventId, rating)
+            }
+        }
+        state.progressByCardId[card.cardId]?.let { ReviewProgressSummary(it) }
+        if (cards.size > 1) {
+            OutlinedButton(
+                onClick = {
+                    reviewEventId = null
+                    cardIndex = (currentIndex + 1) % cards.size
+                },
+                enabled = !isSaving,
             ) {
-                Text(stringResource(R.string.flashcard_export_pdf))
+                Text(stringResource(R.string.next_card))
+            }
+        }
+        card.citation?.let { CitationLink(it, onOpenCitation) }
+    }
+    StudyPanel {
+        StudySection(stringResource(R.string.flashcard_tools_heading))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onAdd) {
+                Text(stringResource(R.string.flashcard_add))
+            }
+            if (card != null) {
+                TextButton(onClick = { onEdit(card) }) {
+                    Text(stringResource(R.string.flashcard_edit))
+                }
+                TextButton(
+                    onClick = onExport,
+                    enabled = exportStatus != FlashcardExportStatus.CHOOSING_LOCATION &&
+                        exportStatus != FlashcardExportStatus.EXPORTING,
+                ) {
+                    Text(stringResource(R.string.flashcard_export_pdf))
+                }
             }
         }
     }
@@ -155,45 +207,7 @@ private fun FlashcardContent(
         )
         FlashcardExportStatus.IDLE, FlashcardExportStatus.CHOOSING_LOCATION -> Unit
     }
-    if (card == null) {
-        Text(stringResource(R.string.flashcard_empty))
-        return
-    }
 
-    val eventId = reviewEventId
-    val isSaving = reviewSubmission?.status == ReviewSubmissionStatus.SAVING
-    Text(stringResource(R.string.flashcard_position, currentIndex + 1, cards.size))
-    ElevatedCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(card.question, style = MaterialTheme.typography.titleLarge)
-            if (eventId != null) Text(card.answer)
-        }
-    }
-    Button(
-        onClick = { reviewEventId = if (eventId == null) UUID.randomUUID().toString() else null },
-        enabled = !isSaving,
-    ) {
-        Text(stringResource(if (eventId == null) R.string.show_answer else R.string.hide_answer))
-    }
-    if (eventId != null) {
-        val status = reviewSubmission?.takeIf { it.eventId == eventId }?.status
-        ReviewControls(status, !isSaving && status != ReviewSubmissionStatus.SAVED) { rating ->
-            onRate(card.cardId, eventId, rating)
-        }
-    }
-    state.progressByCardId[card.cardId]?.let { ReviewProgressSummary(it) }
-    if (cards.size > 1) {
-        OutlinedButton(
-            onClick = {
-                reviewEventId = null
-                cardIndex = (currentIndex + 1) % cards.size
-            },
-            enabled = !isSaving,
-        ) {
-            Text(stringResource(R.string.next_card))
-        }
-    }
-    card.citation?.let { CitationLink(it, onOpenCitation) }
 }
 
 @Composable

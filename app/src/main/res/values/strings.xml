@@ -10,7 +10,7 @@
     <string name="index_processing">Indexing…</string>
     <string name="index_failed">Index failed</string>
     <string name="index_stale">Index out of date</string>
-    <string name="index_management">Index management</string>
+    <string name="index_management">Searchable documents</string>
     <string name="index_filter">Filter by status</string>
     <string name="index_all">All</string>
     <string name="index_empty">No documents match this status.</string>
@@ -19,11 +19,11 @@
     <string name="error_version_conflict">The document changed. Refresh the library and try again.</string>
     <string name="app_name">DailyLearn</string>
     <string name="back">Back</string>
-    <string name="fixture_mode">Debug · sample data</string>
+    <string name="fixture_mode">Sample workspace</string>
     <string name="release_placeholder">The study workspace is being prepared.</string>
-    <string name="feature_account">Account and library</string>
+    <string name="feature_account">Open library</string>
     <string name="feature_knowledge">Knowledge search</string>
-    <string name="knowledge_preview_status" translatable="false">Xem trước · Đang phát triển</string>
+    <string name="knowledge_preview_status">Preview · In development</string>
     <string name="summary_preview_title">AI summary</string>
     <string name="summary_preview_settings">Summary settings</string>
     <string name="summary_preview_document">Source document</string>
@@ -69,7 +69,7 @@
     <string name="tree_add_root">Add topic</string>
     <string name="tree_add_child">Add child topic</string>
     <string name="tree_topic_name">Topic name</string>
-    <string name="tree_prerequisite">Prerequisite topic</string>
+    <string name="tree_prerequisite">Parent topic</string>
     <string name="tree_material">Linked document</string>
     <string name="tree_none">None</string>
     <string name="tree_page_number">Page number</string>
@@ -84,8 +84,8 @@
     <string name="tree_mark_incomplete">Mark not learned</string>
     <string name="tree_empty">Add a topic to start your knowledge tree.</string>
     <string name="tree_load_error">Couldn’t load the knowledge tree.</string>
-    <string name="tree_save_error">Couldn’t save the change. Check the prerequisite and try again.</string>
-    <string name="tree_delete_blocked">Remove child topics before deleting their prerequisite.</string>
+    <string name="tree_save_error">Couldn’t save the change. Check the parent topic and try again.</string>
+    <string name="tree_delete_blocked">Move or remove the child topics before deleting this topic.</string>
     <string name="tree_open_map">Open topic map</string>
     <string name="tree_map_title">Topic map</string>
     <string name="tree_map_hint">Drag a topic or select it and use the movement buttons.</string>
@@ -216,7 +216,7 @@
     <string name="exercise_question">Problem</string>
     <string name="solve_exercise">Show sample solution</string>
     <string name="exercise_answer">Answer · %1$s</string>
-    <string name="chat_message">Ask about the sample document</string>
+    <string name="chat_message">Your question</string>
     <string name="chat_send">Send</string>
     <string name="cancel">Cancel</string>
     <string name="error_invalid_input">Enter a query or question.</string>
@@ -229,7 +229,7 @@
     <string name="assessment_cancel">Cancel</string>
     <string name="assessment_retry_event">Retry sharing learning progress</string>
     <string name="assessment_source_unavailable">The source is missing or has changed.</string>
-    <string name="assessment_bank">Question bank · F17</string>
+    <string name="assessment_bank">Question bank</string>
     <string name="assessment_add_question">Add question</string>
     <string name="assessment_edit_question">Edit question</string>
     <string name="assessment_bank_empty">No questions yet.</string>
@@ -246,7 +246,7 @@
     <string name="assessment_correct_selected">Option %1$d is correct</string>
     <string name="assessment_save">Save</string>
     <string name="assessment_retry">Retry</string>
-    <string name="assessment_quiz">Short quiz · F18</string>
+    <string name="assessment_quiz">Short quiz</string>
     <string name="assessment_calculus">Derivatives</string>
     <string name="assessment_sample_questions">Sample questions</string>
     <string name="assessment_start_sample_quiz">Start sample quiz</string>
@@ -265,9 +265,9 @@
     <string name="assessment_quiz_load_error">Could not load the quiz or attempt history.</string>
     <string name="assessment_quiz_submit_error">Could not save the attempt. Your answers are ready to retry.</string>
     <string name="assessment_quiz_event_error">The attempt is saved. Could not share learning progress.</string>
-    <string name="assessment_generation">AI question generation · F16</string>
-    <string name="assessment_mistake_review">Mistake review · F19</string>
-    <string name="assessment_image_solve">Solve from an image · F20</string>
+    <string name="assessment_generation">AI question generation</string>
+    <string name="assessment_mistake_review">Mistake review</string>
+    <string name="assessment_image_solve">Solve from an image</string>
     <string name="assessment_preview_label">Preview · In development</string>
     <string name="assessment_question_count">Question count</string>
     <string name="assessment_difficulty">Difficulty</string>
@@ -285,10 +285,10 @@
     <string name="assessment_sample_image">Sample worksheet image about the power rule</string>
     <string name="assessment_sample_ocr">Sample text for review</string>
     <string name="assessment_solve_from_image">Solve reviewed text</string>
-    <string name="assistant_profiles_title">AI assistants · F22</string>
-    <string name="assistant_progress_title">Learning progress · F23</string>
-    <string name="assistant_quota_title">Plans &amp; quota · F24</string>
-    <string name="assistant_devices_title">Trusted devices · F25</string>
+    <string name="assistant_profiles_title">AI assistants</string>
+    <string name="assistant_progress_title">Learning progress</string>
+    <string name="assistant_quota_title">Plans &amp; quota</string>
+    <string name="assistant_devices_title">Trusted devices</string>
     <string name="assistant_active_badge">Active: %1$s (v%2$d)</string>
     <string name="assistant_profile_meta">%1$s · %2$s</string>
     <string name="assistant_new_conversation">New conversation</string>
@@ -354,7 +354,7 @@
     <string name="assistant_quota_current_plan">Current plan: Free</string>
     <string name="assistant_quota_summary">AI requests remaining: %1$d · Storage used: %2$d KB</string>
     <string name="assistant_quota_breakdown_title">Quota by AI capability</string>
-    <string name="assistant_quota_breakdown_body">Covers RAG Chat (F21), AI Solver (F20), Summaries (F07), Flashcard Generation (F11), and Quiz Generation (F16).</string>
+    <string name="assistant_quota_breakdown_body">Applies when you ask the assistant, solve an exercise or generate study materials with AI.</string>
     <string name="assistant_quota_history_title">Entitlement history</string>
     <string name="assistant_quota_history_sample">Free plan activated · 8 AI requests / workspace · 100 MB storage</string>
     <string name="assistant_quota_upgrade">Simulate Premium upgrade</string>
