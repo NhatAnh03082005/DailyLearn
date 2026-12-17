@@ -39,6 +39,9 @@ android {
             buildConfigField("boolean", "SEMINAR_SEARCH", seminarSearch.toString())
             val firebaseAuth = providers.gradleProperty("firebaseAuth").orNull == "true"
             buildConfigField("boolean", "FIREBASE_AUTH", firebaseAuth.toString())
+            val solveUrl = providers.gradleProperty("f20BaseUrl").orElse("").get()
+            require(solveUrl.none { it == '"' || it == '\\' || it.isWhitespace() }) { "Invalid f20BaseUrl" }
+            buildConfigField("String", "F20_BASE_URL", "\"$solveUrl\"")
         }
         release {
             buildConfigField("boolean", "FIREBASE_AUTH", "true")

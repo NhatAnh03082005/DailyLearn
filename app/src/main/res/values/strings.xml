@@ -282,6 +282,12 @@
     <string name="assessment_sample_topic_detail">Power rule · 1 correct answer out of 2.</string>
     <string name="assessment_practice_again">Practice again</string>
     <string name="assessment_choose_image">Choose image</string>
+    <string name="assessment_solve_live">Solve with Gemini</string>
+    <string name="assessment_backend_unconfigured">The F20 backend URL is missing from this build.</string>
+    <string name="assessment_no_pdf">No PDF selected</string>
+    <string name="assessment_use_recognized_text">Use recognized text</string>
+    <string name="assessment_image_review">Review and correct the recognized text before submitting.</string>
+    <string name="assessment_image_error">Could not read the question from this image. Try a clearer image or type it instead.</string>
     <string name="assessment_sample_image">Sample worksheet image about the power rule</string>
     <string name="assessment_sample_ocr">Sample text for review</string>
     <string name="assessment_solve_from_image">Solve reviewed text</string>
