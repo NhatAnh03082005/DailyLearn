@@ -1,5 +1,52 @@
 # F20 backend integration
 
+## Run the signed-in Android flow
+
+Start Firebase Auth, Firestore and Storage emulators from the repo root.
+The standalone F20 host listens on port `8082` alongside the team's search/chat host.
+
+```powershell
+npx.cmd --yes firebase-tools@15.39.0 emulators:start --project demo-dailylearn --only auth,firestore,storage
+```
+
+Open a second terminal in the same directory. The keys in `backend/.env`
+must belong to the approved Free Tier project before using `--confirm-free-project`.
+
+```powershell
+python -m pip install -r backend/requirements.txt -r backend/gemini-requirements.txt firebase-admin==7.8.0
+python -m backend.gemini_cli run --confirm-free-project backend/serve_solve.py
+```
+
+With an Android emulator attached, run in a third terminal:
+
+```powershell
+adb reverse tcp:9099 tcp:9099
+adb reverse tcp:8080 tcp:8080
+adb reverse tcp:9199 tcp:9199
+adb reverse tcp:8082 tcp:8082
+.\gradlew.bat -PfirebaseAuth=true :app:installDebug
+```
+
+Open DailyLearn, sign in, then open **AI Problem Solving**. Signed-in debug builds
+use this host. Pass `-Pf20BaseUrl=https://...` to a debug build pointing at a team
+host with HTTPS and the same Firebase project. The standalone development server
+binds loopback. Production hosting and TLS termination are deployment concerns.
+
+- Text. Enter a new question such as `Tính đạo hàm của x^4 và giải thích từng bước`.
+  Select **Solve with Gemini**. Expect `4x^3`, steps and no citations without a PDF.
+- PDF. Upload a text PDF in the signed-in Firebase Library and select it in F20.
+  Ask about content specific to that document and open the cited page. The F20
+  host extracts passages on request from the authorized current version. It
+  supports one selected PDF of up to 10 MiB and 100 pages. For a real Firebase
+  project, pass `--storage-bucket` with the bucket configured in Android.
+- Image. Open **Solve from image**, pick a clear PNG or JPEG with a printed
+  exercise, select **Use recognized text**, review the editable prompt and
+  submit. ML Kit extracts the text on the device. Gemini receives the reviewed text.
+
+The host logs F20 attempt metadata without recording the question, headers or keys.
+
+## Compose F20 in another host
+
 The existing search HTTP host can call `backend.solve_http.handle_solve_post(self, service)`
 first in `do_POST` and return on True. Run the host with the repository root on the
 Python import path. This module has no standalone server. The host should enforce

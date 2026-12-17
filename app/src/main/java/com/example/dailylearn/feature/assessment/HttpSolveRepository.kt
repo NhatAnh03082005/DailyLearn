@@ -33,7 +33,8 @@ internal class HttpSolveRepository(
 ) {
     private val endpoint = URL(baseUrl.trimEnd('/') + "/v1/solve").also {
         require(it.userInfo == null && it.query == null && it.ref == null && it.host.isNotBlank())
-        require(it.protocol == "https" || (allowEmulatorHttp && it.protocol == "http" && it.host == "10.0.2.2"))
+        require(it.protocol == "https" ||
+            (allowEmulatorHttp && it.protocol == "http" && it.host in setOf("10.0.2.2", "127.0.0.1")))
     }
 
     suspend fun solve(request: SolveRequest): Solution {

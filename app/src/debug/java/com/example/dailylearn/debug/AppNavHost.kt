@@ -291,7 +291,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         val assessmentRequest = SolveRequest(workspaceId, listOf(fixture.document.documentId), fixture.solveQuestion)
         assessmentRoutes(
             Feature.ASSESSMENT.route, fixture, gateway, assessmentRequest,
-            openCitation, collection::startSave, back, eventSink = sharedEventSink,
+            openCitation, collection::startSave, back, eventSink = sharedEventSink, account = account,
         ) {
             nav.navigate(it)
         }
