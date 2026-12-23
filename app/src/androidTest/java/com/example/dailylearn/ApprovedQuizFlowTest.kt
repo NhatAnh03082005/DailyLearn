@@ -19,6 +19,10 @@ class ApprovedQuizFlowTest {
         awaitText(label(R.string.nav_practice)).performClick()
         click(R.string.viet_approved_quiz_title)
         awaitText(label(R.string.viet_start_approved_quiz))
+        // Starting and canceling must return cleanly to pack overview without trapping the user.
+        click(R.string.viet_start_approved_quiz)
+        click(R.string.viet_cancel)
+        awaitText(label(R.string.viet_start_approved_quiz)).scrollIfNeeded().assertIsDisplayed()
         click(R.string.viet_start_approved_quiz)
 
         // Submit immediately without answering to confirm zero-answered rule doesn't light today's flame.

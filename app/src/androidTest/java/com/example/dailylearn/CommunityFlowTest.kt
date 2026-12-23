@@ -41,6 +41,15 @@ class CommunityFlowTest {
         click(R.string.viet_community_mark_resolved)
         awaitText(label(R.string.viet_community_resolved)).scrollIfNeeded().assertIsDisplayed()
         awaitText(label(R.string.viet_community_share)).scrollIfNeeded().assertIsDisplayed()
+
+        // Edit post and confirm saving returns to the existing detail screen without stacking a duplicate.
+        click(R.string.viet_community_edit)
+        val editedTitle = "Hỏi về quy tắc lũy thừa (đã cập nhật)"
+        awaitText(label(R.string.viet_community_post_title)).scrollIfNeeded().performTextReplacement(editedTitle)
+        click(R.string.viet_save)
+        awaitText(editedTitle).scrollIfNeeded().assertIsDisplayed()
+        click(R.string.back)
+        awaitText(label(R.string.viet_community_ask_btn)).scrollIfNeeded().assertIsDisplayed()
     }
 
     private fun label(res: Int, vararg args: Any) = app.activity.getString(res, *args)

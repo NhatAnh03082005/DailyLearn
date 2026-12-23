@@ -40,4 +40,15 @@ class CommunityValidationTest {
         assertFalse(text.contains("private-uid-123"))
         assertFalse(text.contains(".pdf"))
     }
+
+    @Test
+    fun infersCommunitySubjectFromQuizTopics() {
+        assertEquals(CommunitySubjects.DERIVATIVES, CommunitySubjects.inferFromTopic(null))
+        assertEquals(CommunitySubjects.DERIVATIVES, CommunitySubjects.inferFromTopic("Định nghĩa đạo hàm"))
+        assertEquals(CommunitySubjects.DERIVATIVES, CommunitySubjects.inferFromTopic("Quy tắc lũy thừa"))
+        assertEquals(CommunitySubjects.LIMITS, CommunitySubjects.inferFromTopic("Giới hạn hàm số"))
+        assertEquals(CommunitySubjects.LIMITS, CommunitySubjects.inferFromTopic("Limits at infinity"))
+        assertEquals(CommunitySubjects.INTEGRALS, CommunitySubjects.inferFromTopic("Tích phân từng phần"))
+        assertEquals(CommunitySubjects.OTHER, CommunitySubjects.inferFromTopic("Hình học không gian"))
+    }
 }
