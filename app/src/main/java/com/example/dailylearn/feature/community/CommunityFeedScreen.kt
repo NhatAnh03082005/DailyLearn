@@ -93,7 +93,7 @@ internal fun CommunityFeedScreen(
                         FilterChip(
                             selected = state.selectedSubject == subject,
                             onClick = { viewModel.selectSubject(subject) },
-                            label = { Text(subject) },
+                            label = { Text(stringResource(CommunitySubjects.labelRes(subject))) },
                         )
                     }
                 }
@@ -142,7 +142,7 @@ private fun CommunityPostCard(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        "${post.subject} · ${post.authorName}",
+                        "${stringResource(CommunitySubjects.labelRes(post.subject))} · ${post.authorName}",
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -204,20 +204,24 @@ private fun CommunityPostCard(
 @Composable
 internal fun CommunityComposerScreen(
     viewModel: CommunityViewModel,
-    onPublished: (String) -> Unit,
+    onPublished: (postId: String, wasEditing: Boolean) -> Unit,
     onBack: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val draft = state.composer
+    val isEditing = draft.editingPostId != null
 
-    FeatureScreen(stringResource(R.string.viet_community_ask_btn), onBack) {
+    FeatureScreen(
+        stringResource(if (isEditing) R.string.viet_community_edit else R.string.viet_community_ask_btn),
+        onBack,
+    ) {
         Text(stringResource(R.string.viet_community_post_subject), style = MaterialTheme.typography.titleSmall)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             CommunitySubjects.ALL.forEach { subject ->
                 FilterChip(
                     selected = draft.subject == subject,
                     onClick = { viewModel.updateComposerSubject(subject) },
-                    label = { Text(subject) },
+                    label = { Text(stringResource(CommunitySubjects.labelRes(subject))) },
                 )
             }
         }
@@ -251,7 +255,7 @@ internal fun CommunityComposerScreen(
                 onClick = { viewModel.publishComposer(onPublished) },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(stringResource(R.string.viet_community_publish))
+                Text(stringResource(if (isEditing) R.string.viet_save else R.string.viet_community_publish))
             }
             OutlinedButton(
                 onClick = onBack,

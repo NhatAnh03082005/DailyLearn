@@ -77,7 +77,7 @@ internal fun CommunityPostDetailScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    "${post.subject} · ${post.authorName}",
+                    "${stringResource(CommunitySubjects.labelRes(post.subject))} · ${post.authorName}",
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.primary,
                 )
@@ -134,7 +134,10 @@ internal fun CommunityPostDetailScreen(
                         viewModel.startEditPost(post)
                         onEditPost(post)
                     }) { Text(stringResource(R.string.viet_community_edit)) }
-                    TextButton(onClick = { viewModel.deletePost(post.id, onBack) }) {
+                    TextButton(
+                        enabled = !state.deleting,
+                        onClick = { viewModel.deletePost(post.id, onBack) },
+                    ) {
                         Text(stringResource(R.string.viet_community_delete))
                     }
                 }
@@ -164,6 +167,7 @@ internal fun CommunityPostDetailScreen(
             )
         }
         Button(
+            enabled = !state.commentSubmitting,
             onClick = { viewModel.postComment(post.id) },
             modifier = Modifier.heightIn(min = 48.dp),
         ) {
@@ -185,7 +189,7 @@ internal fun CommunityPostDetailScreen(
             },
             confirmButton = {
                 Button(onClick = {
-                    viewModel.report(CommunityReportTarget.POST, post.id, reportReason)
+                    viewModel.reportPost(post.id, reportReason)
                     reportReason = ""
                     showReportDialog = false
                 }) { Text(stringResource(R.string.viet_community_report)) }

@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -32,6 +33,8 @@ internal data class CommunityUiState(
     val composer: CommunityComposerState = CommunityComposerState(),
     val commentDraft: String = "",
     val commentError: Boolean = false,
+    val commentSubmitting: Boolean = false,
+    val deleting: Boolean = false,
     val error: ErrorCode? = null,
     val reportSubmitted: Boolean = false,
 )
@@ -47,6 +50,8 @@ internal class CommunityViewModel(
     private val composerState = MutableStateFlow(CommunityComposerState())
     private val commentDraftState = MutableStateFlow("")
     private val commentErrorState = MutableStateFlow(false)
+    private val commentSubmittingState = MutableStateFlow(false)
+    private val deletingState = MutableStateFlow(false)
     private val errorState = MutableStateFlow<ErrorCode?>(null)
     private val reportSubmittedState = MutableStateFlow(false)
 
@@ -75,7 +80,8 @@ internal class CommunityViewModel(
         combine(composerState, commentDraftState, commentErrorState, errorState, reportSubmittedState) { comp, draft, cErr, err, reported ->
             FormSlice(comp, draft, cErr, err, reported)
         },
-    ) { feed, form ->
+        combine(commentSubmittingState, deletingState) { cSub, del -> cSub to del },
+    ) { feed, form, (commentSubmitting, deleting) ->
         CommunityUiState(
             actor = actor,
             selectedSubject = feed.filter,
@@ -85,6 +91,8 @@ internal class CommunityViewModel(
             composer = form.composer,
             commentDraft = form.commentDraft,
             commentError = form.commentError,
+            commentSubmitting = commentSubmitting,
+            deleting = deleting,
             error = form.error,
             reportSubmitted = form.reportSubmitted,
         )
@@ -106,9 +114,8 @@ internal class CommunityViewModel(
     }
 
     fun prefillComposer(subject: String?, title: String?, body: String?) {
-        val validSubject = subject?.takeIf { it in CommunitySubjects.ALL } ?: CommunitySubjects.DERIVATIVES
         composerState.value = CommunityComposerState(
-            subject = validSubject,
+            subject = CommunitySubjects.inferFromTopic(subject),
             title = title.orEmpty().take(CommunityValidation.TITLE_MAX),
             body = body.orEmpty().take(CommunityValidation.BODY_MAX),
         )
@@ -136,13 +143,14 @@ internal class CommunityViewModel(
         composerState.value = composerState.value.copy(body = body, validationError = false)
     }
 
-    fun publishComposer(onDone: (String) -> Unit) {
+    fun publishComposer(onDone: (postId: String, wasEditing: Boolean) -> Unit) {
         val draft = composerState.value
         if (draft.submitting) return
         if (!CommunityValidation.isValidPost(draft.title, draft.body, draft.subject)) {
             composerState.value = draft.copy(validationError = true)
             return
         }
+        val wasEditing = draft.editingPostId != null
         composerState.value = draft.copy(submitting = true, validationError = false)
         viewModelScope.launch {
             try {
@@ -154,7 +162,9 @@ internal class CommunityViewModel(
                 }
                 composerState.value = CommunityComposerState()
                 errorState.value = null
-                onDone(id)
+                onDone(id, wasEditing)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: StudyDataException) {
                 errorState.value = failure.code
                 composerState.value = composerState.value.copy(submitting = false)
@@ -170,8 +180,12 @@ internal class CommunityViewModel(
             try {
                 repository.toggleLike(actor, postId)
                 errorState.value = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: StudyDataException) {
                 errorState.value = failure.code
+            } catch (_: Exception) {
+                errorState.value = ErrorCode.UNAVAILABLE
             }
         }
     }
@@ -181,20 +195,33 @@ internal class CommunityViewModel(
             try {
                 repository.setResolved(actor, post.id, !post.isResolved)
                 errorState.value = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: StudyDataException) {
                 errorState.value = failure.code
+            } catch (_: Exception) {
+                errorState.value = ErrorCode.UNAVAILABLE
             }
         }
     }
 
     fun deletePost(postId: String, onDeleted: () -> Unit) {
+        if (deletingState.value) return
+        deletingState.value = true
         viewModelScope.launch {
             try {
                 repository.deletePost(actor, postId)
                 if (selectedPostIdState.value == postId) selectedPostIdState.value = null
+                errorState.value = null
                 onDeleted()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: StudyDataException) {
                 errorState.value = failure.code
+            } catch (_: Exception) {
+                errorState.value = ErrorCode.UNAVAILABLE
+            } finally {
+                deletingState.value = false
             }
         }
     }
@@ -207,30 +234,43 @@ internal class CommunityViewModel(
     }
 
     fun postComment(postId: String) {
+        if (commentSubmittingState.value) return
         val text = commentDraftState.value
         if (!CommunityValidation.isValidComment(text)) {
             commentErrorState.value = true
             return
         }
+        commentSubmittingState.value = true
         viewModelScope.launch {
             try {
                 repository.addComment(actor, postId, text)
                 commentDraftState.value = ""
                 commentErrorState.value = false
                 errorState.value = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: StudyDataException) {
                 errorState.value = failure.code
+            } catch (_: Exception) {
+                errorState.value = ErrorCode.UNAVAILABLE
+            } finally {
+                commentSubmittingState.value = false
             }
         }
     }
 
-    fun report(targetType: CommunityReportTarget, targetId: String, reason: String) {
+    fun reportPost(postId: String, reason: String) {
         viewModelScope.launch {
             try {
-                repository.reportContent(actor, targetType, targetId, reason)
+                repository.reportPost(actor, postId, reason)
                 reportSubmittedState.value = true
+                errorState.value = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (failure: StudyDataException) {
                 errorState.value = failure.code
+            } catch (_: Exception) {
+                errorState.value = ErrorCode.UNAVAILABLE
             }
         }
     }

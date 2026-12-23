@@ -135,6 +135,7 @@ internal class FirestoreCommunityRepository(
     override suspend fun deletePost(actor: CommunityActor, postId: String) {
         requireSignedIn(actor)
         try {
+            // shortcut: Firestore delete() does not cascade subcollections; add a Cloud Function cleanup before production scale.
             posts.document(postId).delete().awaitWrite()
         } catch (failure: Exception) {
             throw StudyDataException(failure.toErrorCode())
@@ -160,7 +161,6 @@ internal class FirestoreCommunityRepository(
             firestore.runTransaction { transaction ->
                 val postSnap = transaction.get(postRef)
                 val likeSnap = transaction.get(likeRef)
-                val currentCount = (postSnap.getLong("likeCount") ?: 0L).coerceAtLeast(0L)
                 @Suppress("UNCHECKED_CAST")
                 val likedBy = (postSnap.get("likedBy") as? List<String>).orEmpty().toMutableSet()
                 if (likeSnap.exists()) {
@@ -168,7 +168,7 @@ internal class FirestoreCommunityRepository(
                     likedBy.remove(actor.userId)
                     transaction.update(
                         postRef,
-                        mapOf("likeCount" to (currentCount - 1L).coerceAtLeast(0L), "likedBy" to likedBy.toList()),
+                        mapOf("likeCount" to likedBy.size.toLong(), "likedBy" to likedBy.toList()),
                     )
                     false
                 } else {
@@ -176,7 +176,7 @@ internal class FirestoreCommunityRepository(
                     likedBy.add(actor.userId)
                     transaction.update(
                         postRef,
-                        mapOf("likeCount" to (currentCount + 1L), "likedBy" to likedBy.toList()),
+                        mapOf("likeCount" to likedBy.size.toLong(), "likedBy" to likedBy.toList()),
                     )
                     true
                 }
@@ -215,21 +215,16 @@ internal class FirestoreCommunityRepository(
         }
     }
 
-    override suspend fun reportContent(
-        actor: CommunityActor,
-        targetType: CommunityReportTarget,
-        targetId: String,
-        reason: String,
-    ) {
+    override suspend fun reportPost(actor: CommunityActor, postId: String, reason: String) {
         requireSignedIn(actor)
         try {
-            posts.document(targetId)
+            posts.document(postId)
                 .collection("reports")
                 .document(actor.userId)
                 .set(
                     mapOf(
-                        "targetType" to targetType.name,
-                        "targetId" to targetId,
+                        "targetType" to "POST",
+                        "targetId" to postId,
                         "reporterId" to actor.userId,
                         "reason" to reason.trim().ifBlank { "reported" },
                         "createdAtMillis" to System.currentTimeMillis(),

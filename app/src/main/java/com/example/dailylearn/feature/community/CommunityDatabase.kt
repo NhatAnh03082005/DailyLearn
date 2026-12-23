@@ -17,6 +17,7 @@ import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import java.util.UUID
 
 @Entity(
@@ -114,6 +115,9 @@ internal abstract class CommunityDao {
 
     @Query("SELECT * FROM community_likes")
     abstract fun observeAllLikes(): Flow<List<CommunityLikeEntity>>
+
+    @Query("SELECT * FROM community_likes WHERE postId = :postId")
+    abstract fun observeLikesForPost(postId: String): Flow<List<CommunityLikeEntity>>
 
     @Query("SELECT COUNT(*) FROM community_likes WHERE postId = :postId AND userId = :userId")
     protected abstract suspend fun hasLike(postId: String, userId: String): Int
@@ -243,11 +247,10 @@ internal class LocalCommunityRepository(
     override fun observePost(postId: String, viewerUid: String): Flow<CommunityPost?> =
         combine(
             dao.observePost(postId),
-            dao.observeAllLikes(),
+            dao.observeLikesForPost(postId),
             dao.observeCommentsForPost(postId),
-        ) { entity, likes, comments ->
+        ) { entity, postLikes, comments ->
             entity?.let {
-                val postLikes = likes.filter { like -> like.postId == it.id }
                 CommunityPost(
                     id = it.id,
                     subject = it.subject,
@@ -266,11 +269,9 @@ internal class LocalCommunityRepository(
         }
 
     override fun observeComments(postId: String): Flow<List<CommunityComment>> =
-        dao.observeCommentsForPost(postId).let { flow ->
-            combine(flow) { arrays ->
-                arrays.single().map {
-                    CommunityComment(it.id, it.postId, it.authorId, it.authorName, it.body, it.createdAtMillis)
-                }
+        dao.observeCommentsForPost(postId).map { list ->
+            list.map {
+                CommunityComment(it.id, it.postId, it.authorId, it.authorName, it.body, it.createdAtMillis)
             }
         }
 
@@ -354,17 +355,12 @@ internal class LocalCommunityRepository(
         return id
     }
 
-    override suspend fun reportContent(
-        actor: CommunityActor,
-        targetType: CommunityReportTarget,
-        targetId: String,
-        reason: String,
-    ) {
+    override suspend fun reportPost(actor: CommunityActor, postId: String, reason: String) {
         dao.insertReport(
             CommunityReportEntity(
-                targetId = targetId,
+                targetId = postId,
                 reporterId = actor.userId,
-                targetType = targetType.name,
+                targetType = "POST",
                 reason = reason.trim().ifBlank { "reported" },
                 createdAtMillis = clock(),
             )

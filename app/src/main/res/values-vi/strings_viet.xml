@@ -50,7 +50,6 @@
     <string name="viet_community_title">Cộng đồng hỏi đáp</string>
     <string name="viet_community_ask_btn">Đặt câu hỏi</string>
     <string name="viet_community_guest_notice">Đang dùng chế độ Học thử cục bộ. Đăng nhập để đồng bộ với người học khác.</string>
-    <string name="viet_community_offline">Đang ngoại tuyến. Hiển thị các bài đã lưu nếu có.</string>
     <string name="viet_community_empty">Chưa có câu hỏi nào trong chủ đề này.</string>
     <string name="viet_community_resolved">Đã giải quyết</string>
     <string name="viet_community_mark_resolved">Đánh dấu đã giải quyết</string>

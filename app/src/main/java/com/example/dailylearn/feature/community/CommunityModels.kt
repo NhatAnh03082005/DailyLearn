@@ -1,5 +1,9 @@
 package com.example.dailylearn.feature.community
 
+import androidx.annotation.StringRes
+import com.example.dailylearn.R
+import java.util.Locale
+
 internal object CommunitySubjects {
     const val DERIVATIVES = "Đạo hàm"
     const val LIMITS = "Giới hạn"
@@ -7,6 +11,27 @@ internal object CommunitySubjects {
     const val OTHER = "Khác"
 
     val ALL = listOf(DERIVATIVES, LIMITS, INTEGRALS, OTHER)
+
+    @StringRes
+    fun labelRes(subject: String): Int = when (subject) {
+        DERIVATIVES -> R.string.viet_subject_derivatives
+        LIMITS -> R.string.viet_subject_limits
+        INTEGRALS -> R.string.viet_subject_integrals
+        else -> R.string.viet_subject_other
+    }
+
+    fun inferFromTopic(raw: String?): String {
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty()) return DERIVATIVES
+        if (trimmed in ALL) return trimmed
+        val lower = trimmed.lowercase(Locale.ROOT)
+        return when {
+            "giới hạn" in lower || "limit" in lower -> LIMITS
+            "tích phân" in lower || "integral" in lower -> INTEGRALS
+            "đạo hàm" in lower || "lũy thừa" in lower || "deriv" in lower -> DERIVATIVES
+            else -> OTHER
+        }
+    }
 }
 
 internal data class CommunityActor(
@@ -38,8 +63,6 @@ internal data class CommunityComment(
     val body: String,
     val createdAtMillis: Long,
 )
-
-internal enum class CommunityReportTarget { POST, COMMENT }
 
 internal object CommunityValidation {
     const val TITLE_MIN = 5

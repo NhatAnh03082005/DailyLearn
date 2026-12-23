@@ -13,10 +13,5 @@ internal interface CommunityRepository {
     suspend fun setResolved(actor: CommunityActor, postId: String, resolved: Boolean)
     suspend fun toggleLike(actor: CommunityActor, postId: String): Boolean
     suspend fun addComment(actor: CommunityActor, postId: String, body: String): String
-    suspend fun reportContent(
-        actor: CommunityActor,
-        targetType: CommunityReportTarget,
-        targetId: String,
-        reason: String,
-    )
+    suspend fun reportPost(actor: CommunityActor, postId: String, reason: String)
 }

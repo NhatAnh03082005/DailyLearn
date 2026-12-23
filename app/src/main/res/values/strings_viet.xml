@@ -50,7 +50,6 @@
     <string name="viet_community_title">Community Q&amp;A</string>
     <string name="viet_community_ask_btn">Ask question</string>
     <string name="viet_community_guest_notice">Previewing locally in Guest mode. Sign in to sync with other learners.</string>
-    <string name="viet_community_offline">Offline. Showing saved posts when available.</string>
     <string name="viet_community_empty">No questions in this subject yet.</string>
     <string name="viet_community_resolved">Resolved</string>
     <string name="viet_community_mark_resolved">Mark resolved</string>

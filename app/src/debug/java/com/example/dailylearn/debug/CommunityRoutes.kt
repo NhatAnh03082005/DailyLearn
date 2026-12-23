@@ -2,6 +2,10 @@ package com.example.dailylearn.debug
 
 import android.net.Uri
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.composable
@@ -38,16 +42,20 @@ internal fun NavGraphBuilder.communityRoutes(
         val subject = args?.getString("subject").orEmpty()
         val title = args?.getString("title").orEmpty()
         val body = args?.getString("body").orEmpty()
+        var prefilled by rememberSaveable { mutableStateOf(false) }
         LaunchedEffect(subject, title, body) {
-            if (title.isNotBlank() || body.isNotBlank()) {
+            if (!prefilled && (title.isNotBlank() || body.isNotBlank())) {
                 viewModel.prefillComposer(subject, title, body)
+                prefilled = true
             }
         }
         CommunityComposerScreen(
             viewModel = viewModel,
-            onPublished = { postId ->
+            onPublished = { postId, wasEditing ->
                 onBack()
-                navigate("community/post/${Uri.encode(postId)}")
+                if (!wasEditing) {
+                    navigate("community/post/${Uri.encode(postId)}")
+                }
             },
             onBack = onBack,
         )
