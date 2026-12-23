@@ -2,8 +2,11 @@ package com.example.dailylearn.feature.quiz
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.dailylearn.core.data.ErrorCode
+import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.StudySession
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -34,7 +37,9 @@ internal data class QuizPackUiState(
     val activeSession: ActiveQuizSession? = null,
     val lastResult: ApprovedQuizAttempt? = null,
     val submitting: Boolean = false,
+    val savingCard: Boolean = false,
     val flashcardSavedNotice: Boolean = false,
+    val error: ErrorCode? = null,
 ) {
     val selectedPack: ApprovedQuizPack?
         get() = packs.firstOrNull { it.packId == selectedPackId } ?: packs.firstOrNull()
@@ -57,7 +62,9 @@ internal class QuizPackViewModel(
     private val activeSessionState = MutableStateFlow<ActiveQuizSession?>(null)
     private val lastResultState = MutableStateFlow<ApprovedQuizAttempt?>(null)
     private val submittingState = MutableStateFlow(false)
+    private val savingCardState = MutableStateFlow(false)
     private val flashcardSavedState = MutableStateFlow(false)
+    private val errorState = MutableStateFlow<ErrorCode?>(null)
 
     private val configFlow = combine(
         selectedPackIdState,
@@ -69,13 +76,22 @@ internal class QuizPackViewModel(
         ConfigSlice(packId, topic, shuffle, active, result)
     }
 
+    private val statusFlow = combine(
+        submittingState,
+        savingCardState,
+        flashcardSavedState,
+        errorState,
+    ) { submitting, savingCard, savedNotice, error ->
+        StatusSlice(submitting, savingCard, savedNotice, error)
+    }
+
     val state: StateFlow<QuizPackUiState> = combine(
         repository.observePacks(session),
         repository.observeAttempts(session),
         repository.observeMistakes(session),
         configFlow,
-        combine(submittingState, flashcardSavedState) { s, f -> s to f },
-    ) { packs, attempts, mistakes, cfg, (submitting, savedNotice) ->
+        statusFlow,
+    ) { packs, attempts, mistakes, cfg, status ->
         QuizPackUiState(
             packs = packs,
             selectedPackId = cfg.packId ?: packs.firstOrNull()?.packId,
@@ -85,8 +101,10 @@ internal class QuizPackViewModel(
             mistakes = mistakes,
             activeSession = cfg.active,
             lastResult = cfg.result,
-            submitting = submitting,
-            flashcardSavedNotice = savedNotice,
+            submitting = status.submitting,
+            savingCard = status.savingCard,
+            flashcardSavedNotice = status.savedNotice,
+            error = status.error,
         )
     }.stateIn(
         scope = viewModelScope,
@@ -143,10 +161,17 @@ internal class QuizPackViewModel(
         activeSessionState.value = current.copy(currentIndex = next)
     }
 
+    fun abandonQuiz() {
+        if (submittingState.value) return
+        activeSessionState.value = null
+        errorState.value = null
+    }
+
     fun submitQuiz() {
         val current = activeSessionState.value ?: return
         if (submittingState.value) return
         submittingState.value = true
+        errorState.value = null
         viewModelScope.launch {
             try {
                 val displayedIds = current.displayedOptions.mapValues { (_, list) -> list.map(QuizOption::id) }
@@ -162,6 +187,12 @@ internal class QuizPackViewModel(
                 activeSessionState.value = null
                 lastResultState.value = attempt
                 onQuizSubmitted(attempt)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: StudyDataException) {
+                errorState.value = failure.code
+            } catch (_: Exception) {
+                errorState.value = ErrorCode.UNAVAILABLE
             } finally {
                 submittingState.value = false
             }
@@ -171,17 +202,31 @@ internal class QuizPackViewModel(
     fun viewAttempt(attempt: ApprovedQuizAttempt) {
         activeSessionState.value = null
         lastResultState.value = attempt
+        errorState.value = null
     }
 
     fun dismissResult() {
         lastResultState.value = null
+        errorState.value = null
     }
 
     fun saveFlashcard(question: String, answer: String, citation: Citation?) {
-        if (question.isBlank() || answer.isBlank()) return
+        if (question.isBlank() || answer.isBlank() || savingCardState.value) return
+        savingCardState.value = true
+        errorState.value = null
         viewModelScope.launch {
-            onCreateFlashcard(question.trim(), answer.trim(), citation)
-            flashcardSavedState.value = true
+            try {
+                onCreateFlashcard(question.trim(), answer.trim(), citation)
+                flashcardSavedState.value = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: StudyDataException) {
+                errorState.value = failure.code
+            } catch (_: Exception) {
+                errorState.value = ErrorCode.UNAVAILABLE
+            } finally {
+                savingCardState.value = false
+            }
         }
     }
 
@@ -218,5 +263,12 @@ internal class QuizPackViewModel(
         val shuffle: Boolean,
         val active: ActiveQuizSession?,
         val result: ApprovedQuizAttempt?,
+    )
+
+    private data class StatusSlice(
+        val submitting: Boolean,
+        val savingCard: Boolean,
+        val savedNotice: Boolean,
+        val error: ErrorCode?,
     )
 }

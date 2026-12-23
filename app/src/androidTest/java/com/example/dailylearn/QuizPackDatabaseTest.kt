@@ -95,6 +95,7 @@ class QuizPackDatabaseTest {
             assertEquals(1, mistakes.size)
             assertTrue(mistakes.single().resolved)
             assertEquals(1, mistakes.single().wrongCount)
+            assertEquals("a", mistakes.single().lastSelectedOptionId)
 
             // User B sees none of User A's packs/attempts/mistakes.
             assertTrue(reloaded.observePacks(userB).first().isEmpty())

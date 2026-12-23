@@ -34,6 +34,7 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
+import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.core.ui.StudyGlyph
 import com.example.dailylearn.core.ui.StudyIcon
 import com.example.dailylearn.core.ui.StudyPanel
@@ -51,6 +52,7 @@ internal fun ApprovedQuizScreen(
     var cardDraft by remember { mutableStateOf<ApprovedQuestion?>(null) }
 
     FeatureScreen(stringResource(R.string.viet_approved_quiz_title), onBack) {
+        state.error?.let { StudyError(it) }
         if (state.flashcardSavedNotice) {
             StudyPanel(color = MaterialTheme.colorScheme.tertiaryContainer) {
                 Row(
@@ -79,6 +81,7 @@ internal fun ApprovedQuizScreen(
                     onChoose = viewModel::chooseOption,
                     onMove = viewModel::move,
                     onSubmit = viewModel::submitQuiz,
+                    onAbandon = viewModel::abandonQuiz,
                 )
             }
             result != null -> {
@@ -214,6 +217,7 @@ private fun ActiveQuizContent(
     onChoose: (String, String) -> Unit,
     onMove: (Int) -> Unit,
     onSubmit: () -> Unit,
+    onAbandon: () -> Unit,
 ) {
     val question = session.currentQuestion
     val options = session.displayedOptions[question.questionId] ?: question.options
@@ -221,11 +225,20 @@ private fun ActiveQuizContent(
     val progress = (session.currentIndex + 1).toFloat() / session.questions.size.toFloat()
 
     LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
-    Text(
-        stringResource(R.string.viet_quiz_progress, session.currentIndex + 1, session.questions.size),
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
+    Row(
+        Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.viet_quiz_progress, session.currentIndex + 1, session.questions.size),
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        TextButton(enabled = !submitting, onClick = onAbandon) {
+            Text(stringResource(R.string.viet_cancel))
+        }
+    }
     StudyPanel {
         Text(question.topic, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         Text(question.prompt, style = MaterialTheme.typography.titleLarge)

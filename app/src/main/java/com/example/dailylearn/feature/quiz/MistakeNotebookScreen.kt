@@ -31,6 +31,7 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureTopBar
+import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.core.ui.StudyPanel
 
 @Composable
@@ -61,6 +62,10 @@ internal fun MistakeNotebookScreen(
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            state.error?.let { err ->
+                item(key = "error") { StudyError(err) }
+            }
+
             if (state.flashcardSavedNotice) {
                 item(key = "card-notice") {
                     StudyPanel(color = MaterialTheme.colorScheme.tertiaryContainer) {
@@ -142,11 +147,13 @@ internal fun MistakeNotebookScreen(
                             )
                         }
                         Text(q.prompt, style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            stringResource(R.string.viet_your_answer, wrongText),
-                            color = MaterialTheme.colorScheme.error,
-                            style = MaterialTheme.typography.bodySmall,
-                        )
+                        if (!entry.resolved) {
+                            Text(
+                                stringResource(R.string.viet_your_answer, wrongText),
+                                color = MaterialTheme.colorScheme.error,
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                        }
                         Text(
                             stringResource(R.string.viet_correct_answer, correctText),
                             color = MaterialTheme.colorScheme.tertiary,

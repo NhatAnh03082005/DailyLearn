@@ -181,7 +181,6 @@ internal abstract class QuizPackDao {
             } else if (existing != null && !existing.resolved) {
                 upsertMistake(
                     existing.copy(
-                        lastSelectedOptionId = record.selectedOptionId,
                         resolved = true,
                         updatedAtMillis = attempt.submittedAtMillis,
                     )

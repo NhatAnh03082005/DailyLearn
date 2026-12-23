@@ -165,18 +165,26 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
                             workspaceId = workspaceId,
                             featureId = "F18",
                             occurredAt = iso,
-                            topic = attempt.topicFilter ?: "Đạo hàm",
+                            topic = attempt.topicFilter?.takeUnless { it == "retry" }
+                                ?: attempt.questions.firstOrNull()?.topic
+                                ?: "Đạo hàm",
                         ),
                     )
                     streakRepository.recordStudyDay(fixture.session.userId, "F18", attempt.submittedAtMillis)
                 }
             },
-            onCreateFlashcard = { front, back, _ ->
+            onCreateFlashcard = { front, back, citation ->
                 flashcardRepository.initializeDeck(
                     defaultDeck,
                     fixture.flashcards.map { Flashcard(it.cardId, it.question, it.answer, it.citation) },
                 )
-                flashcardRepository.saveCard(defaultDeck, cardId = null, question = front, answer = back)
+                flashcardRepository.saveCard(
+                    defaultDeck,
+                    cardId = null,
+                    question = front,
+                    answer = back,
+                    citation = citation,
+                )
             },
         )
     }

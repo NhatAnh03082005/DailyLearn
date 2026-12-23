@@ -3,6 +3,7 @@ package com.example.dailylearn.feature.flashcard.data
 import androidx.room.withTransaction
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.data.local.LearningEventEntity
+import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.feature.flashcard.Flashcard
 import com.example.dailylearn.feature.flashcard.FlashcardDeck
 import com.example.dailylearn.feature.flashcard.ReviewProgress
@@ -64,13 +65,19 @@ internal class FlashcardRepository(private val database: DailyLearnDatabase) {
         )
     }
 
-    suspend fun saveCard(deck: FlashcardDeck, cardId: String?, question: String, answer: String): String {
+    suspend fun saveCard(
+        deck: FlashcardDeck,
+        cardId: String?,
+        question: String,
+        answer: String,
+        citation: Citation? = null,
+    ): String {
         val trimmedQuestion = question.trim()
         val trimmedAnswer = answer.trim()
         require(trimmedQuestion.isNotEmpty() && trimmedAnswer.isNotEmpty())
 
         if (cardId == null) {
-            val card = Flashcard(UUID.randomUUID().toString(), trimmedQuestion, trimmedAnswer)
+            val card = Flashcard(UUID.randomUUID().toString(), trimmedQuestion, trimmedAnswer, citation)
             dao.appendCard(card.toEntity(deck, position = 0))
             return card.cardId
         }
