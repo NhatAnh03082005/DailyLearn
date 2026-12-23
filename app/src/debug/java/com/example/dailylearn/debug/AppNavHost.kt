@@ -33,11 +33,17 @@ import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
+import com.example.dailylearn.core.model.LearningEvent
 import com.example.dailylearn.core.model.canResolve
 import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.LearningEventSink
 import com.example.dailylearn.feature.assistant.AssistantDatabase
 import com.example.dailylearn.feature.assistant.AssistantLearningEventRepository
+import com.example.dailylearn.feature.community.CommunityActor
+import com.example.dailylearn.feature.community.CommunityDatabase
+import com.example.dailylearn.feature.community.CommunityViewModel
+import com.example.dailylearn.feature.community.FirestoreCommunityRepository
+import com.example.dailylearn.feature.community.LocalCommunityRepository
 import com.example.dailylearn.feature.flashcard.Flashcard
 import com.example.dailylearn.feature.flashcard.FlashcardAiPreviewScreen
 import com.example.dailylearn.feature.flashcard.FlashcardDeck
@@ -46,6 +52,18 @@ import com.example.dailylearn.feature.flashcard.FlashcardViewModel
 import com.example.dailylearn.feature.flashcard.FlashcardVoicePreviewScreen
 import com.example.dailylearn.feature.flashcard.data.FlashcardPdfExporter
 import com.example.dailylearn.feature.flashcard.data.FlashcardRepository
+import com.example.dailylearn.feature.quiz.ApprovedQuizScreen
+import com.example.dailylearn.feature.quiz.MistakeNotebookScreen
+import com.example.dailylearn.feature.quiz.QuizPackDatabase
+import com.example.dailylearn.feature.quiz.QuizPackRepository
+import com.example.dailylearn.feature.quiz.QuizPackViewModel
+import com.example.dailylearn.feature.streak.StudyStreakDatabase
+import com.example.dailylearn.feature.streak.StudyStreakRepository
+import com.example.dailylearn.feature.streak.StudyStreakViewModel
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import com.example.dailylearn.feature.knowledge.KnowledgeScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeTreePreviewScreen
 import com.example.dailylearn.feature.knowledge.KnowledgeViewModel
@@ -71,7 +89,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 
 private enum class Feature(val route: String) {
-    ACCOUNT(StudyTab.FILES.route),
+    ACCOUNT("account"),
     KNOWLEDGE("knowledge"),
     FLASHCARD("flashcard"),
     ASSESSMENT("assessment"),
@@ -102,6 +120,77 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
     }
     val assistantEventRepository = remember(context) {
         AssistantLearningEventRepository(AssistantDatabase.get(context).learningEvents())
+    }
+    val streakRepository = remember(context) {
+        StudyStreakRepository(StudyStreakDatabase.get(context).studyDays())
+    }
+    val streakModel = viewModel {
+        StudyStreakViewModel(
+            session = fixture.session,
+            repository = streakRepository,
+            eventSources = listOf(
+                DailyLearnDatabase.get(context).learningEventDao().observeEvents(fixture.session.userId, workspaceId),
+                AssistantDatabase.get(context).learningEvents().observeEvents(fixture.session.userId, workspaceId),
+            ),
+        )
+    }
+    val streakStatus by streakModel.status.collectAsStateWithLifecycle()
+    val quizPackRepository = remember(context) {
+        QuizPackRepository(QuizPackDatabase.get(context).quizPacks())
+    }
+    val flashcardRepository = remember(context) {
+        FlashcardRepository(DailyLearnDatabase.get(context))
+    }
+    val defaultDeck = remember(fixture.session, workspaceId) {
+        FlashcardDeck(fixture.session.userId, workspaceId, "demo-derivatives", "Đạo hàm")
+    }
+    val quizPackModel = viewModel {
+        QuizPackViewModel(
+            session = fixture.session,
+            repository = quizPackRepository,
+            loadBundledPackJson = {
+                context.assets.open("packs/derivatives-v1.json").bufferedReader().use { it.readText() }
+            },
+            onQuizSubmitted = { attempt ->
+                if (attempt.qualifiesForStudyDay) {
+                    val iso = SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'", Locale.ROOT).apply {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }.format(Date(attempt.submittedAtMillis))
+                    assistantEventRepository.record(
+                        fixture.session.userId,
+                        LearningEvent(
+                            eventId = "approved-f18-${attempt.attemptId}",
+                            workspaceId = workspaceId,
+                            featureId = "F18",
+                            occurredAt = iso,
+                            topic = attempt.topicFilter ?: "Đạo hàm",
+                        ),
+                    )
+                    streakRepository.recordStudyDay(fixture.session.userId, "F18", attempt.submittedAtMillis)
+                }
+            },
+            onCreateFlashcard = { front, back, _ ->
+                flashcardRepository.initializeDeck(
+                    defaultDeck,
+                    fixture.flashcards.map { Flashcard(it.cardId, it.question, it.answer, it.citation) },
+                )
+                flashcardRepository.saveCard(defaultDeck, cardId = null, question = front, answer = back)
+            },
+        )
+    }
+    val communityActor = remember(fixture.session, account) {
+        CommunityActor(
+            userId = fixture.session.userId,
+            displayName = fixture.session.displayName,
+            isGuest = account == null,
+        )
+    }
+    val communityRepository = remember(context, account) {
+        if (account != null) FirestoreCommunityRepository(account.services.firestore)
+        else LocalCommunityRepository(CommunityDatabase.get(context).community())
+    }
+    val communityModel = viewModel {
+        CommunityViewModel(actor = communityActor, repository = communityRepository)
     }
     if (account == null) {
         LaunchedEffect(assistantEventRepository, fixture) {
@@ -149,11 +238,42 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
 
     val graph: NavGraphBuilder.() -> Unit = {
         composable(StudyTab.TODAY.route) {
-            StudyHome(account) { nav.navigate(it) }
+            StudyHome(account, streakStatus) { nav.navigate(it) }
         }
         composable(StudyTab.PRACTICE.route) {
             StudyPractice(back) { nav.navigate(it) }
         }
+        composable("practice/quiz") {
+            ApprovedQuizScreen(
+                viewModel = quizPackModel,
+                onOpenCitation = openCitation,
+                onOpenMistakes = { nav.navigate("practice/mistakes") },
+                onAskCommunity = { subject, title, body ->
+                    nav.navigate(communityComposeRoute(subject, title, body))
+                },
+                onBack = back,
+            )
+        }
+        composable("practice/mistakes") {
+            MistakeNotebookScreen(
+                viewModel = quizPackModel,
+                onRetryInQuiz = { target ->
+                    quizPackModel.startMistakeRetry(target)
+                    nav.navigate("practice/quiz")
+                },
+                onOpenCitation = openCitation,
+                onAskCommunity = { subject, title, body ->
+                    nav.navigate(communityComposeRoute(subject, title, body))
+                },
+                onBack = back,
+            )
+        }
+        communityRoutes(
+            route = StudyTab.COMMUNITY.route,
+            viewModel = communityModel,
+            onBack = back,
+            navigate = { nav.navigate(it) },
+        )
         // Seminar search index (F06) uploads; in the Firebase build it opens from the library.
         val seminarAccount: @Composable () -> Unit = {
             AccountScreen(

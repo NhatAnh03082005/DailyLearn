@@ -42,12 +42,14 @@ import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyGlyph
 import com.example.dailylearn.core.ui.StudyIcon
 import com.example.dailylearn.core.ui.StudySection
+import com.example.dailylearn.feature.streak.PetStreakCard
+import com.example.dailylearn.feature.streak.StreakStatus
 
 internal enum class StudyTab(val route: String, @get:StringRes val label: Int, val icon: StudyGlyph) {
     TODAY("home", R.string.nav_today, StudyGlyph.TODAY),
-    FILES("account", R.string.nav_files, StudyGlyph.BOOK),
-    PRACTICE("practice", R.string.nav_practice, StudyGlyph.CARDS),
     ASSISTANT("assistant", R.string.nav_assistant, StudyGlyph.SPARK),
+    PRACTICE("practice", R.string.nav_practice, StudyGlyph.CARDS),
+    COMMUNITY("community", R.string.nav_community, StudyGlyph.COMMUNITY),
 }
 
 private data class StudyDestination(
@@ -65,6 +67,8 @@ private val plan = StudyDestination("study-planner", R.string.planner_title, R.s
 private val tree = StudyDestination("knowledge-tree", R.string.tree_title, R.string.home_tree_description, StudyGlyph.TREE)
 private val saved = StudyDestination("knowledge-collection", R.string.collection_title, R.string.home_saved_description, StudyGlyph.SAVED)
 private val quiz = StudyDestination("assessment/quiz", R.string.assessment_quiz, R.string.home_quiz_description, StudyGlyph.CHECK)
+private val approvedQuiz = StudyDestination("practice/quiz", R.string.viet_approved_quiz_title, R.string.viet_approved_quiz_desc, StudyGlyph.CHECK)
+private val mistakes = StudyDestination("practice/mistakes", R.string.viet_mistake_notebook_title, R.string.viet_mistake_notebook_desc, StudyGlyph.MISTAKE)
 private val progress = StudyDestination("assistant/progress", R.string.assistant_progress_title, R.string.home_progress_description, StudyGlyph.PLAN)
 
 @Composable
@@ -92,7 +96,11 @@ internal fun StudyNavigation(active: StudyTab, open: (StudyTab) -> Unit) {
 }
 
 @Composable
-internal fun StudyHome(account: AccountIntegration?, open: (String) -> Unit) {
+internal fun StudyHome(
+    account: AccountIntegration?,
+    streakStatus: StreakStatus?,
+    open: (String) -> Unit,
+) {
     FeatureScreen(stringResource(R.string.app_name)) {
         val session = account?.ready?.session
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -124,7 +132,10 @@ internal fun StudyHome(account: AccountIntegration?, open: (String) -> Unit) {
         if (account?.ready?.isOffline == true) {
             Text(stringResource(R.string.home_offline), color = MaterialTheme.colorScheme.error)
         }
-        StartStudying { open(StudyTab.FILES.route) }
+        streakStatus?.let { status ->
+            PetStreakCard(status = status, onStudyNow = { open(StudyTab.PRACTICE.route) })
+        }
+        StartStudying { open("account") }
         StudySection(stringResource(R.string.home_study_section))
         DestinationGrid(listOf(search, flashcards, solve, assistant), open)
         StudySection(stringResource(R.string.home_organize_section))
@@ -139,7 +150,7 @@ internal fun StudyPractice(onBack: () -> Unit, open: (String) -> Unit) {
             stringResource(R.string.practice_heading),
             stringResource(R.string.practice_description),
         )
-        listOf(flashcards, quiz, solve, progress).forEach { DestinationRow(it, open) }
+        listOf(flashcards, approvedQuiz, mistakes, quiz, solve, progress).forEach { DestinationRow(it, open) }
     }
 }
 
