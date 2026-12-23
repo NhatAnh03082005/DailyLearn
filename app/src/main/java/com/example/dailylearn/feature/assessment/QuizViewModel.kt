@@ -29,8 +29,8 @@ internal class QuizViewModel(
     private val repository: QuizRepository,
     private val owner: StudySession,
     private val sampleQuestions: List<Question>,
-    private val eventSink: LearningEventSink? = null,
     private val onQualifiedStudy: (suspend (Long) -> Unit)? = null,
+    private val eventSink: LearningEventSink? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(QuizUiState())
     val state = mutableState.asStateFlow()
