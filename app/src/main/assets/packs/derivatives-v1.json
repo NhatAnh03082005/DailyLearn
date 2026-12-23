@@ -1,0 +1,211 @@
+{
+  "packId": "derivatives-core",
+  "packVersion": 1,
+  "title": "Đạo hàm cơ bản",
+  "subject": "Toán giải tích",
+  "sourceTitle": "Tài liệu Đạo hàm (DailyLearn)",
+  "sourceUrl": "asset://seminar/derivatives.pdf",
+  "license": "CC-BY-4.0 (Nhóm 15 biên soạn & kiểm duyệt)",
+  "questions": [
+    {
+      "questionId": "deriv-q01",
+      "topic": "Định nghĩa đạo hàm",
+      "prompt": "Đạo hàm của một hàm số tại một điểm đo đại lượng nào?",
+      "options": [
+        { "id": "a", "text": "Tốc độ thay đổi tức thời của hàm số tại điểm đó" },
+        { "id": "b", "text": "Diện tích phía dưới đường cong hàm số" },
+        { "id": "c", "text": "Giá trị lớn nhất toàn cục của hàm số" },
+        { "id": "d", "text": "Số giao điểm của đồ thị với trục hoành" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Theo định nghĩa, đạo hàm đo tốc độ thay đổi tức thời của hàm số khi biến số thay đổi rất nhỏ quanh điểm xét.",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 1,
+        "chunkId": "derivatives-v1-p1-definition",
+        "excerpt": "Đạo hàm đo tốc độ thay đổi tức thời của hàm số."
+      }
+    },
+    {
+      "questionId": "deriv-q02",
+      "topic": "Định nghĩa đạo hàm",
+      "prompt": "Về mặt hình học, f'(x₀) biểu thị điều gì của đồ thị hàm số y = f(x) tại điểm x₀?",
+      "options": [
+        { "id": "a", "text": "Độ dài đoạn thẳng từ gốc tọa độ tới điểm" },
+        { "id": "b", "text": "Hệ số góc của tiếp tuyến tại điểm đó" },
+        { "id": "c", "text": "Tung độ gốc của đường thẳng" },
+        { "id": "d", "text": "Khoảng cách giữa hai cực trị" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Giá trị đạo hàm tại x₀ chính là hệ số góc (độ dốc) của đường tiếp tuyến với đồ thị tại điểm (x₀, f(x₀)).",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 1,
+        "chunkId": "derivatives-v1-p1-tangent",
+        "excerpt": "Hệ số góc của tiếp tuyến tại một điểm là giá trị đạo hàm tại điểm đó."
+      }
+    },
+    {
+      "questionId": "deriv-q03",
+      "topic": "Quy tắc lũy thừa",
+      "prompt": "Công thức nào biểu diễn đúng quy tắc lũy thừa?",
+      "options": [
+        { "id": "a", "text": "d/dx(x^n) = x^(n+1)/(n+1)" },
+        { "id": "b", "text": "d/dx(x^n) = n*x^(n+1)" },
+        { "id": "c", "text": "d/dx(x^n) = n*x^(n-1)" },
+        { "id": "d", "text": "d/dx(x^n) = (n-1)*x^n" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Theo quy tắc lũy thừa, đưa số mũ n ra trước làm hệ số rồi giảm số mũ đi 1: d/dx(x^n) = n*x^(n-1).",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-rule",
+        "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+      }
+    },
+    {
+      "questionId": "deriv-q04",
+      "topic": "Quy tắc lũy thừa",
+      "prompt": "Đạo hàm của x² theo biến x là:",
+      "options": [
+        { "id": "a", "text": "x" },
+        { "id": "b", "text": "2x" },
+        { "id": "c", "text": "x²" },
+        { "id": "d", "text": "2" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Áp dụng quy tắc lũy thừa với n = 2: d/dx(x²) = 2*x^(2-1) = 2x.",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-example",
+        "excerpt": "Ví dụ: d/dx(x^2) = 2x."
+      }
+    },
+    {
+      "questionId": "deriv-q05",
+      "topic": "Quy tắc lũy thừa",
+      "prompt": "Đạo hàm của x³ theo biến x là:",
+      "options": [
+        { "id": "a", "text": "3x²" },
+        { "id": "b", "text": "3x" },
+        { "id": "c", "text": "x²" },
+        { "id": "d", "text": "6x" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Áp dụng quy tắc lũy thừa với n = 3: d/dx(x³) = 3*x^(3-1) = 3x².",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-rule",
+        "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+      }
+    },
+    {
+      "questionId": "deriv-q06",
+      "topic": "Quy tắc cơ bản",
+      "prompt": "Đạo hàm của hàm hằng f(x) = 7 là:",
+      "options": [
+        { "id": "a", "text": "7" },
+        { "id": "b", "text": "1" },
+        { "id": "c", "text": "7x" },
+        { "id": "d", "text": "0" }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Hàm hằng không thay đổi khi x thay đổi nên tốc độ thay đổi (đạo hàm) luôn bằng 0.",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 1,
+        "chunkId": "derivatives-v1-p1-definition",
+        "excerpt": "Đạo hàm đo tốc độ thay đổi tức thời của hàm số."
+      }
+    },
+    {
+      "questionId": "deriv-q07",
+      "topic": "Quy tắc cơ bản",
+      "prompt": "Đạo hàm của 5x² theo biến x là:",
+      "options": [
+        { "id": "a", "text": "5x" },
+        { "id": "b", "text": "10x" },
+        { "id": "c", "text": "25x" },
+        { "id": "d", "text": "10" }
+      ],
+      "correctOptionId": "b",
+      "explanation": "Giữ nguyên hệ số 5 và lấy đạo hàm x² được 2x: d/dx(5x²) = 5 * 2x = 10x.",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-rule",
+        "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+      }
+    },
+    {
+      "questionId": "deriv-q08",
+      "topic": "Quy tắc cơ bản",
+      "prompt": "Đạo hàm của hàm số f(x) = x⁴ + 2x là:",
+      "options": [
+        { "id": "a", "text": "4x³ + 2x" },
+        { "id": "b", "text": "x³ + 2" },
+        { "id": "c", "text": "4x³ + 2" },
+        { "id": "d", "text": "4x⁴ + 2" }
+      ],
+      "correctOptionId": "c",
+      "explanation": "Đạo hàm của tổng bằng tổng các đạo hàm: d/dx(x⁴) + d/dx(2x) = 4x³ + 2.",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-rule",
+        "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+      }
+    },
+    {
+      "questionId": "deriv-q09",
+      "topic": "Quy tắc lũy thừa",
+      "prompt": "Với x ≠ 0, đạo hàm của f(x) = 1/x là:",
+      "options": [
+        { "id": "a", "text": "-1/x²" },
+        { "id": "b", "text": "1/x²" },
+        { "id": "c", "text": "-1/x" },
+        { "id": "d", "text": "ln|x|" }
+      ],
+      "correctOptionId": "a",
+      "explanation": "Viết 1/x = x⁻¹ rồi áp dụng quy tắc lũy thừa: (-1)*x⁻² = -1/x².",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-rule",
+        "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+      }
+    },
+    {
+      "questionId": "deriv-q10",
+      "topic": "Quy tắc lũy thừa",
+      "prompt": "Với x > 0, đạo hàm của f(x) = √x là:",
+      "options": [
+        { "id": "a", "text": "1/√x" },
+        { "id": "b", "text": "2√x" },
+        { "id": "c", "text": "1/(2x)" },
+        { "id": "d", "text": "1/(2√x)" }
+      ],
+      "correctOptionId": "d",
+      "explanation": "Viết √x = x^(1/2) rồi áp dụng quy tắc lũy thừa: (1/2)*x^(-1/2) = 1/(2√x).",
+      "citation": {
+        "documentId": "calculus-derivatives",
+        "documentVersion": 1,
+        "pageNumber": 2,
+        "chunkId": "derivatives-v1-p2-rule",
+        "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+      }
+    }
+  ]
+}
