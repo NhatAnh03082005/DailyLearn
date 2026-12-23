@@ -44,7 +44,7 @@ internal fun PetStreakCard(
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             DailyLearnPetArt(
                 stage = status.petStage,
@@ -53,7 +53,7 @@ internal fun PetStreakCard(
             )
             Column(
                 modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 StreakFlameBadge(isLitToday = status.isLitToday, label = flameText)
                 Text(
@@ -67,24 +67,32 @@ internal fun PetStreakCard(
                 )
             }
         }
-        LinearProgressIndicator(
-            progress = { growthProgress },
+        Row(
             modifier = Modifier.fillMaxWidth(),
-        )
-        Text(
-            if (status.daysToNextStage == 0) {
-                stringResource(R.string.viet_pet_max_stage)
-            } else {
-                stringResource(R.string.viet_pet_next_stage, status.daysToNextStage)
-            },
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(
-            onClick = onStudyNow,
-            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.viet_study_now))
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                LinearProgressIndicator(
+                    progress = { growthProgress },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(
+                    if (status.daysToNextStage == 0) {
+                        stringResource(R.string.viet_pet_max_stage)
+                    } else {
+                        stringResource(R.string.viet_pet_next_stage, status.daysToNextStage)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Button(onClick = onStudyNow) {
+                Text(stringResource(R.string.viet_study_now))
+            }
         }
     }
 }

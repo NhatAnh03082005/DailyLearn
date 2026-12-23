@@ -49,7 +49,7 @@ internal fun DailyLearnPetArt(
         ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0.32f) })
     }
     Surface(
-        modifier = modifier.size(100.dp),
+        modifier = modifier.size(82.dp),
         shape = CircleShape,
         border = border,
         color = Color(0xFFEAF3F7),
