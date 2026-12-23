@@ -5,9 +5,9 @@
     <string name="viet_streak_days">%1$d-day streak</string>
     <string name="viet_flame_lit_today">Flame lit today</string>
     <string name="viet_flame_unlit_today">Not studied today</string>
-    <string name="viet_pet_stage_egg">Egg</string>
-    <string name="viet_pet_stage_hatchling">Hatchling</string>
-    <string name="viet_pet_stage_adult">Adult</string>
+    <string name="viet_pet_stage_egg">Tiny Ember</string>
+    <string name="viet_pet_stage_hatchling">Study Spark</string>
+    <string name="viet_pet_stage_adult">Scholar Flame</string>
     <string name="viet_pet_summary">Pet: %1$s · %2$d study days total</string>
     <string name="viet_pet_next_stage">%1$d more study day(s) to grow</string>
     <string name="viet_pet_max_stage">Fully grown! Keep your daily flame lit.</string>

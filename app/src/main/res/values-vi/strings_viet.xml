@@ -5,9 +5,9 @@
     <string name="viet_streak_days">Chuỗi %1$d ngày</string>
     <string name="viet_flame_lit_today">Đã thắp lửa hôm nay</string>
     <string name="viet_flame_unlit_today">Chưa học hôm nay</string>
-    <string name="viet_pet_stage_egg">Trứng</string>
-    <string name="viet_pet_stage_hatchling">Thú con</string>
-    <string name="viet_pet_stage_adult">Trưởng thành</string>
+    <string name="viet_pet_stage_egg">Tia lửa nhỏ</string>
+    <string name="viet_pet_stage_hatchling">Đốm lửa ham học</string>
+    <string name="viet_pet_stage_adult">Ngọn lửa học giả</string>
     <string name="viet_pet_summary">Thú cưng: %1$s · Tổng %2$d ngày học</string>
     <string name="viet_pet_next_stage">Cần thêm %1$d ngày học để lớn lên</string>
     <string name="viet_pet_max_stage">Đã trưởng thành! Giữ ngọn lửa mỗi ngày nhé.</string>
