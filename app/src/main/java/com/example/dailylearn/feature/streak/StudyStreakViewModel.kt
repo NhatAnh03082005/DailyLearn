@@ -37,11 +37,4 @@ internal class StudyStreakViewModel(
             }
         }
     }
-
-    fun recordEligibleActivity(featureId: String, answeredOrReviewedCount: Int) {
-        if (!StreakCalculator.isEligibleStudyIgnition(featureId, answeredOrReviewedCount)) return
-        viewModelScope.launch {
-            repository.recordStudyDay(session.userId, featureId)
-        }
-    }
 }

@@ -27,6 +27,9 @@ internal interface StudyDayDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun recordDay(entity: StudyDayEntity): Long
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun recordDays(entities: List<StudyDayEntity>)
+
     @Query(
         """
         SELECT localDateIso FROM study_days

@@ -50,19 +50,25 @@ internal class StudyStreakRepository(
         events: List<LearningEvent>,
         timeZone: TimeZone = TimeZone.getDefault(),
     ) {
-        if (profileId.isBlank()) return
+        if (profileId.isBlank() || events.isEmpty()) return
+        val now = System.currentTimeMillis()
+        val deduped = linkedMapOf<String, StudyDayEntity>()
         for (event in events) {
             if (event.featureId != "F13" && event.featureId != "F18") continue
             val localDate = StreakCalculator.parseUtcTimestampToLocalDate(event.occurredAt, timeZone)
                 ?: continue
-            dao.recordDay(
+            deduped.putIfAbsent(
+                localDate,
                 StudyDayEntity(
                     profileId = profileId,
                     localDateIso = localDate,
                     sourceFeature = event.featureId,
-                    recordedAtMillis = System.currentTimeMillis(),
-                )
+                    recordedAtMillis = now,
+                ),
             )
+        }
+        if (deduped.isNotEmpty()) {
+            dao.recordDays(deduped.values.toList())
         }
     }
 

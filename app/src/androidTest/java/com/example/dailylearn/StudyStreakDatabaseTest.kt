@@ -29,10 +29,13 @@ class StudyStreakDatabaseTest {
             // Duplicate same-day activity (F18) must not create a second row.
             assertFalse(repo.recordLocalDate("user-a", "2026-12-23", "F18"))
             assertTrue(repo.recordLocalDate("user-a", "2026-12-22", "F18"))
-            // Simulate UTC+7 midnight boundary event (2026-12-20T17:15Z == 2026-12-21 00:15 UTC+7).
+            // Simulate UTC+7 midnight boundary events (two same-day events deduplicated in one batch).
             repo.syncFromLearningEvents(
                 "user-a",
-                listOf(LearningEvent("evt-1", "ws", "F13", "2026-12-20T17:15:00Z", "Đạo hàm")),
+                listOf(
+                    LearningEvent("evt-1", "ws", "F13", "2026-12-20T17:15:00Z", "Đạo hàm"),
+                    LearningEvent("evt-1b", "ws", "F18", "2026-12-21T02:00:00Z", "Đạo hàm"),
+                ),
                 TimeZone.getTimeZone("GMT+07:00"),
             )
             // Non-eligible F09 event must be ignored.

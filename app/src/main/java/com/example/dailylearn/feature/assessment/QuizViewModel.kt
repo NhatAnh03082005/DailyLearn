@@ -30,6 +30,7 @@ internal class QuizViewModel(
     private val owner: StudySession,
     private val sampleQuestions: List<Question>,
     private val eventSink: LearningEventSink? = null,
+    private val onQualifiedStudy: (suspend (Long) -> Unit)? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(QuizUiState())
     val state = mutableState.asStateFlow()
@@ -105,6 +106,15 @@ internal class QuizViewModel(
         viewModelScope.launch {
             try {
                 val attempt = repository.submit(draft)
+                if (draft.answers.any { it != null }) {
+                    try {
+                        onQualifiedStudy?.invoke(attempt.submittedAtMillis)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        // Streak sync failure must not block quiz submission result.
+                    }
+                }
                 mutableState.value = current.copy(
                     draft = null,
                     result = attempt,

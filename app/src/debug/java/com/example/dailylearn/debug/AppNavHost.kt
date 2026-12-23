@@ -130,7 +130,9 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             repository = streakRepository,
             eventSources = listOf(
                 DailyLearnDatabase.get(context).learningEventDao().observeEvents(fixture.session.userId, workspaceId),
-                AssistantDatabase.get(context).learningEvents().observeEvents(fixture.session.userId, workspaceId),
+                AssistantDatabase.get(context).learningEvents().observeEvents(fixture.session.userId, workspaceId)
+                    // Legacy F18 quiz emits even on 0-answered submits; those are guarded via onQualifiedQuiz instead.
+                    .map { events -> events.filterNot { it.featureId == "F18" && it.eventId.startsWith("f18-") } },
             ),
         )
     }
@@ -410,7 +412,9 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         val assessmentRequest = SolveRequest(workspaceId, listOf(fixture.document.documentId), fixture.solveQuestion)
         assessmentRoutes(
             Feature.ASSESSMENT.route, fixture, gateway, assessmentRequest,
-            openCitation, collection::startSave, back, eventSink = sharedEventSink, account = account,
+            openCitation, collection::startSave, back, eventSink = sharedEventSink,
+            onQualifiedQuiz = { millis -> streakRepository.recordStudyDay(fixture.session.userId, "F18", millis) },
+            account = account,
             accountDocuments = { accountDocuments },
         ) {
             nav.navigate(it)

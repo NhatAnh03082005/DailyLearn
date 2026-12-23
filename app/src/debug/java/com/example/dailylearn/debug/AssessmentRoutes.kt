@@ -70,6 +70,7 @@ internal fun NavGraphBuilder.assessmentRoutes(
     onSaveCitation: (Citation) -> Unit,
     onBack: () -> Unit,
     eventSink: LearningEventSink? = null,
+    onQualifiedQuiz: (suspend (Long) -> Unit)? = null,
     account: AccountIntegration? = null,
     accountDocuments: () -> List<DocumentMetadata> = { emptyList() },
     navigate: (String) -> Unit,
@@ -121,7 +122,7 @@ internal fun NavGraphBuilder.assessmentRoutes(
                 Question("sample-power-3", 1, QuestionDraft("(x³)′ = ?", topic, listOf("3x²", "3x", "x³", "x"), 0)),
             )
         }
-        QuizScreen(fixture.session, bank, quiz, samples, onBack, eventSink = eventSink)
+        QuizScreen(fixture.session, bank, quiz, samples, onBack, eventSink = eventSink, onQualifiedStudy = onQualifiedQuiz)
     }
     composable("assessment/generation") { GenerationPreview(fixture.document.fileName, onBack) }
     composable("assessment/mistakes") { MistakeReviewPreview(onBack) }

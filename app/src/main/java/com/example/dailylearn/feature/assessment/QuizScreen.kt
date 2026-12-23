@@ -33,9 +33,10 @@ internal fun QuizScreen(
     sampleQuestions: List<Question>,
     onBack: () -> Unit,
     eventSink: LearningEventSink? = null,
+    onQualifiedStudy: (suspend (Long) -> Unit)? = null,
 ) {
     val model = viewModel(key = assessmentScopeKey(owner)) {
-        QuizViewModel(bank, repository, owner, sampleQuestions, eventSink)
+        QuizViewModel(bank, repository, owner, sampleQuestions, eventSink, onQualifiedStudy)
     }
     val state by model.state.collectAsStateWithLifecycle()
     FeatureScreen(stringResource(R.string.assessment_quiz), onBack) {
