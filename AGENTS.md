@@ -20,4 +20,4 @@ Rules:
 5. Select feature-local dependencies independently under the quality standards and disclose them in the PR. Coordinate changes that affect shared components, build configuration, or other features. Get agreement before breaking a contract, changing a shared schema or Firebase Rules, or removing legacy code.
 6. Work on a short-lived `<type>/<short-description>` branch from `main`; put all changes to `main` through a PR and use Merge Commit.
 7. Self-review the diff and check applicable build, lint, test, and CI results. Report commands, results, baseline failures, and any gaps. Authors may merge their own PR after the gates and any affected-party agreement. Peer review is optional.
-8. Commit, push, merge, and notify external recipients only as authorized. After an authorized merge, prepare the handoff described in `docs/GIT_WORKFLOW.md` for affected members. Never expose secrets.
+8. Commit, push, merge, and notify external recipients only as authorized. Retain all local and remote branches after merging. Prepare the handoff described in `docs/GIT_WORKFLOW.md` for affected members. Never expose secrets.

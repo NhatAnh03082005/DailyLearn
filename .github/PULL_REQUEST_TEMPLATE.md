@@ -39,6 +39,7 @@ Screen or command, input, expected result:
 - [ ] Recorded affected parties' agreement for any contract, shared component, shared database, build or cross-feature change.
 
 The author can merge using a Merge Commit after completing self-review and the applicable gates.
+Retain the head branch locally and on the remote after merging.
 
 ## Post-merge handoff
 

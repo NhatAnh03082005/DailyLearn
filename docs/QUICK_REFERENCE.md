@@ -49,7 +49,7 @@ Tiếng Anh, nói **vì sao** và ràng buộc. KDoc/docstring cho interface dù
 - Commit: `<type>(<scope>): <description>` (scope tùy chọn; không dùng type `hotfix`). Đúng: `fix(quiz): prevent duplicate submission`. Sai: `update`.
 
 ## Pull Request
-Dùng mẫu PR cho mọi thay đổi vào `main`. Tác giả self-review, kiểm kết quả CI, có thể tự merge bằng **Merge Commit** và thông báo các bên liên quan. Review từ đồng đội là tùy chọn. Phần dùng chung và hợp đồng cần đồng thuận trước khi merge.
+Dùng mẫu PR cho mọi thay đổi vào `main`. Tác giả self-review, kiểm kết quả CI, có thể tự merge bằng **Merge Commit** và thông báo các bên liên quan. Giữ nhánh đã merge ở local lẫn remote. Review từ đồng đội là tùy chọn. Phần dùng chung và hợp đồng cần đồng thuận trước khi merge.
 
 ## Đổi hợp đồng ([8 bước](INTEGRATION_CONTRACTS.md#đổi-hợp-đồng-d09))
 Nêu thay đổi → xác định bên và ảnh hưởng tương thích → thống nhất → cập nhật schema, interface, ví dụ và tài liệu → test → ghi đồng thuận → merge và thông báo.

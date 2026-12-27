@@ -13,8 +13,8 @@ D03–D05 và quy tắc kiểm CI trong D11 áp dụng theo quyết định Git 
 | --- | --- | --- | --- | --- | --- |
 | D01 | Giữ một module `:app`, package theo tính năng | giữ code chạy được | PROJECT_STRUCTURE §2 | review | P01 |
 | D02 | Clean Architecture cho code mới và phần sửa | ranh giới rõ, test được | PROJECT_STRUCTURE, ARCHITECTURE_EXAMPLES | checker, review | P09 |
-| D03 | Chỉ `main` dài hạn và nhánh công việc ngắn hạn. Mọi thay đổi vào `main` qua PR | truy vết thay đổi | GIT_WORKFLOW §1 | branch ruleset | chủ repo cấu hình |
-| D04 | Merge Commit. Tác giả được tự merge rồi thông báo cho bên liên quan | giữ lịch sử và bàn giao | GIT_WORKFLOW §1, §4 | PR và thông báo | chủ repo bật phương thức merge |
+| D03 | `main` là nhánh tích hợp dài hạn. Mọi thay đổi vào `main` qua PR từ nhánh công việc ngắn hạn. Nhánh đã merge được giữ để tra cứu | truy vết thay đổi | GIT_WORKFLOW §1 | branch ruleset | chủ repo cấu hình |
+| D04 | Merge Commit. Tác giả được tự merge, giữ nhánh local và remote, rồi thông báo cho bên liên quan | giữ lịch sử và bàn giao | GIT_WORKFLOW §1, §4 | PR, tắt tự động xóa nhánh và thông báo | chủ repo duy trì cấu hình |
 | D05 | Tác giả self-review và kiểm build, lint, test, CI. Review của đồng đội là tùy chọn. Thay đổi xuyên ranh giới cần đồng thuận trước khi merge | tác giả chịu trách nhiệm chất lượng và tương thích | GIT_WORKFLOW §3 | checklist PR, approvals = 0 | các bên bị ảnh hưởng khi có |
 | D06 | Giữ code ngoài phạm vi đến khi nhóm xác nhận | tránh mất chức năng | REPOSITORY_ANALYSIS | review | P13 |
 | D07 | Chuẩn hóa dần | tránh viết lại | PROJECT_STRUCTURE §6 | review phạm vi diff | — |

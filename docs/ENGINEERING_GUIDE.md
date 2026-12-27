@@ -2,7 +2,7 @@
 
 Bộ tiêu chuẩn dựa trên `main@a2f429e` và proposal cập nhật tại
 [`docs/Proposal-DailyLearn-Tro-ly-hoc-tap.md`](Proposal-DailyLearn-Tro-ly-hoc-tap.md).
-Quy trình Git áp dụng quyết định self-review và tự merge qua PR bằng Merge Commit. Các nguyên tắc còn lại dùng baseline leader đã xác nhận trong [sổ quyết định](DECISIONS.md).
+Quy trình Git dùng self-review, tự merge qua PR bằng Merge Commit và giữ nhánh sau merge ở cả local và remote. Các nguyên tắc còn lại dùng baseline leader đã xác nhận trong [sổ quyết định](DECISIONS.md).
 Các quyết định P01–P13 và hợp đồng C1–C7 đang chờ các bên duyệt.
 
 ## Nguồn tham chiếu

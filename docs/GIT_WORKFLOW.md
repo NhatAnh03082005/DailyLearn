@@ -27,9 +27,10 @@ git push origin HEAD           # push the work branch only
 - Người mở PR xử lý conflict; conflict ở file của người khác thì xử lý cùng họ; chạy lại cổng chất lượng sau đó.
 - MUST NOT rebase hay force-push nhánh đã chia sẻ.
 
-### Merge và xóa nhánh
+### Merge và giữ nhánh
 - MUST merge PR bằng **Create a merge commit**, giữ các commit và lịch sử nhánh. Không dùng Squash hay Rebase merge.
-- Sau merge, kiểm lại trên `main`, gửi [thông báo](#4-thông-báo-sau-merge) và xóa nhánh công việc trên remote và local.
+- Sau merge, giữ toàn bộ nhánh ở cả local và remote. Tắt **Automatically delete head branches** trên GitHub. Giữ nhánh đã merge để tra cứu. Việc mới bắt đầu bằng nhánh công việc mới từ `origin/main`.
+- Kiểm lại trên `main` và gửi [thông báo](#4-thông-báo-sau-merge).
 
 ### Bảo vệ `main`
 
@@ -112,7 +113,7 @@ hợp. Ghi rõ đầu việc hoặc giới hạn còn lại nếu có.
 7. Chạy test liên quan, tự xem diff.
 8. Commit atomic, push, mở PR.
 9. Self-review, kiểm kết quả CI và xác nhận đồng thuận nếu thay đổi phần dùng chung. Tác giả có thể tự merge bằng Merge Commit.
-10. Kiểm lại trên `main`, thông báo cho các bên liên quan và xóa nhánh.
+10. Kiểm lại trên `main`, thông báo cho các bên liên quan và giữ nhánh ở local lẫn remote.
 
 ## 6. Quy trình ngắn cho trường hợp riêng
 

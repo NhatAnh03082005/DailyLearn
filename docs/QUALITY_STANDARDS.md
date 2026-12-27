@@ -61,7 +61,7 @@ Tệp này trùng với `main@a2f429e`.
 - [ ] Hợp đồng, schema, ví dụ khớp code.
 - [ ] Chạy được trên Release, hoặc ghi rõ đang chờ Release host.
 - [ ] Đã self-review, kiểm các cổng chất lượng và CI, ghi đồng thuận của các bên liên quan khi có thay đổi xuyên ranh giới.
-- [ ] Đã kiểm trên `main` sau Merge Commit và gửi thông báo tích hợp.
+- [ ] Đã kiểm trên `main` sau Merge Commit, giữ nhánh local và remote, rồi gửi thông báo tích hợp.
 
 ## 4. Bảo mật
 
