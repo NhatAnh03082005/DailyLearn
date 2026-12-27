@@ -1,5 +1,7 @@
 # Bàn giao trước tích hợp F16–F20
 
+> Tư liệu seminar theo mốc triển khai ghi trong tài liệu. Dùng [proposal](Proposal-DailyLearn-Tro-ly-hoc-tap.md) cho phạm vi hiện tại và [hướng dẫn kỹ thuật hiện hành](ENGINEERING_GUIDE.md) cho tiêu chuẩn.
+
 ## Trạng thái
 
 | Phạm vi | Mức sẵn sàng | Điều kiện còn lại |

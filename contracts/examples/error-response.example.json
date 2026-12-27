@@ -1,0 +1,6 @@
+{
+  "error": {
+    "code": "QUOTA_EXCEEDED",
+    "message": "AI quota exceeded."
+  }
+}

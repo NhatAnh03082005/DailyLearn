@@ -1,5 +1,7 @@
 # DailyLearn · Kế hoạch Seminar 10 ngày và nộp đồ án
 
+> Kế hoạch lịch sử của seminar. Phạm vi đồ án, mã yêu cầu và phân công hiện tại theo [proposal mới](Proposal-DailyLearn-Tro-ly-hoc-tap.md).
+
 **Nhóm 15 · Deadline Dodgers · CSC13009 – Mobile Application Development**
 
 Ngày 1 là ngày bắt đầu theo lịch nhóm. Các số ngày trong tài liệu đều tính từ mốc này. Phạm vi cuối kỳ theo đề xuất của nhóm gồm 25 chức năng F01–F25 và 10 màn hình bổ sung đề xuất, với 7 màn hình mỗi người.

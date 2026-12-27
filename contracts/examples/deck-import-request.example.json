@@ -1,0 +1,12 @@
+{
+  "importId": "community:shared-001:1",
+  "source": "COMMUNITY",
+  "title": "Đạo hàm cơ bản",
+  "topic": "Toán",
+  "cards": [
+    {
+      "question": "Đạo hàm của x^2 là bao nhiêu?",
+      "answer": "2x"
+    }
+  ]
+}

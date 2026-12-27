@@ -1,0 +1,43 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "document-import-result",
+  "$comment": "Proposed wire/storage (DTO) shape, not a domain model. Pending items: docs/DECISIONS.md.",
+  "type": "object",
+  "properties": {
+    "documentId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "documentVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "uploadStatus": {
+      "enum": [
+        "QUEUED",
+        "UPLOADING",
+        "UPLOADED",
+        "FAILED"
+      ]
+    },
+    "indexStatus": {
+      "enum": [
+        "PENDING",
+        "INDEXING",
+        "READY",
+        "FAILED",
+        "STALE"
+      ]
+    },
+    "alreadyImported": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "documentId",
+    "documentVersion",
+    "uploadStatus",
+    "indexStatus",
+    "alreadyImported"
+  ]
+}

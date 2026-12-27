@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "batchId": "batch-001",
+  "origin": "DOCUMENT",
+  "createdAtMillis": 1798329600000,
+  "drafts": [
+    {
+      "draftId": "draft-001",
+      "question": "Đạo hàm của x^2 là bao nhiêu?",
+      "answer": "2x",
+      "citations": [
+        {
+          "documentId": "calculus-derivatives",
+          "documentVersion": 1,
+          "pageNumber": 2,
+          "chunkId": "derivatives-v1-p2-rule",
+          "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+        }
+      ]
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 # Kiến trúc và quy ước phát triển DailyLearn
 
+> Bản lịch sử giai đoạn seminar. Kiến trúc hiện tại theo [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md), quy trình theo [ENGINEERING_GUIDE.md](ENGINEERING_GUIDE.md) và phân công theo [proposal hiện tại](Proposal-DailyLearn-Tro-ly-hoc-tap.md). Nội dung dưới đây lưu bối cảnh và các liên kết tham khảo của giai đoạn trước.
+
 Tài liệu này áp dụng cho cả 5 thành viên và mọi nhánh tính năng. DailyLearn là **ứng dụng Android viết bằng Kotlin**, phát triển bằng Android Studio trên Windows. Đầu ra của dự án là APK chạy trên máy ảo hoặc thiết bị Android. Ngày chốt demo, phạm vi seminar và phân công theo từng mốc nằm trong [kế hoạch dự án](Ke-hoach-DailyLearn-Seminar-10-ngay.md).
 
 ## 1. Kiến trúc đã chốt

@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "flashcard-draft-batch",
+  "$comment": "Proposed wire/storage (DTO) shape, not a domain model. Pending items: docs/DECISIONS.md.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "batchId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "origin": {
+      "enum": [
+        "DOCUMENT",
+        "SOLUTION",
+        "WRONG_ANSWER"
+      ]
+    },
+    "createdAtMillis": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "drafts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "draftId": {
+            "type": "string",
+            "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+          },
+          "question": {
+            "type": "string",
+            "minLength": 1
+          },
+          "answer": {
+            "type": "string",
+            "minLength": 1
+          },
+          "citations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "documentId": {
+                  "type": "string",
+                  "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+                },
+                "documentVersion": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "pageNumber": {
+                  "type": "integer",
+                  "minimum": 1
+                },
+                "chunkId": {
+                  "type": "string",
+                  "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+                },
+                "excerpt": {
+                  "type": "string",
+                  "minLength": 1
+                }
+              },
+              "required": [
+                "documentId",
+                "documentVersion",
+                "pageNumber",
+                "chunkId",
+                "excerpt"
+              ]
+            },
+            "minItems": 0
+          }
+        },
+        "required": [
+          "draftId",
+          "question",
+          "answer",
+          "citations"
+        ]
+      },
+      "minItems": 1
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "batchId",
+    "origin",
+    "createdAtMillis",
+    "drafts"
+  ]
+}

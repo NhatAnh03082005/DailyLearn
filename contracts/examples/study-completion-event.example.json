@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "eventId": "study:QUIZ_SUBMISSION:attempt-001",
+  "userId": "uid-a",
+  "workspaceId": "ws-1",
+  "activityType": "QUIZ_SUBMISSION",
+  "sessionId": "attempt-001",
+  "completedAt": "2026-12-27T17:30:00.000Z",
+  "localDate": "2026-12-28",
+  "timeZoneId": "Asia/Ho_Chi_Minh",
+  "topic": "Đạo hàm",
+  "answeredQuestionCount": 9
+}

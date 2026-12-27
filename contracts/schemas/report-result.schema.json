@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "report-result",
+  "$comment": "Proposed wire/storage (DTO) shape, not a domain model. Pending items: docs/DECISIONS.md.",
+  "type": "object",
+  "properties": {
+    "reportId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "alreadyReported": {
+      "type": "boolean"
+    },
+    "moderationStatus": {
+      "enum": [
+        "VISIBLE",
+        "PENDING_REVIEW",
+        "REMOVED"
+      ]
+    }
+  },
+  "required": [
+    "reportId",
+    "alreadyReported",
+    "moderationStatus"
+  ]
+}

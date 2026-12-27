@@ -1,0 +1,9 @@
+{
+  "importId": "chat:conv-001:msg-002:att-1",
+  "conversationId": "conv-001",
+  "messageId": "msg-002",
+  "attachmentId": "att-1",
+  "fileName": "derivatives.pdf",
+  "mimeType": "application/pdf",
+  "sizeBytes": 16384
+}

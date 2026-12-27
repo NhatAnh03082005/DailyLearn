@@ -1,5 +1,7 @@
 # DailyLearn · Kịch bản seminar của Nhật Anh
 
+> Tư liệu seminar theo mốc triển khai ghi trong tài liệu. Dùng [proposal](Proposal-DailyLearn-Tro-ly-hoc-tap.md) cho phạm vi hiện tại và [hướng dẫn kỹ thuật hiện hành](ENGINEERING_GUIDE.md) cho tiêu chuẩn.
+
 **Thời lượng dành cho phần này khoảng 2 phút.** Lượt tổng duyệt Ngày 9 mất **1 phút 15,6 giây**, từ lúc bấm **Sửa thẻ** đến khi trình xem PDF của Android hiển thị đáp án vừa sửa. Phép đo trên máy ảo Android API 37 gồm các thao tác và thời gian chờ màn hình phản hồi. APK tích hợp thử `c64d16b` dùng bộ mẫu **Đạo hàm**. Cả luồng chạy khi thiết bị ở chế độ máy bay và Wi-Fi đã tắt. Ghi nhận 0 lỗi chặn demo trong lượt chạy.
 
 ## Chuẩn bị trước khi trình bày
