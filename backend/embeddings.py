@@ -11,24 +11,25 @@ MODEL_REPO = "Xenova/paraphrase-multilingual-MiniLM-L12-v2"
 MODEL_REVISION = "2c4055b12046f11709e9df2c122e59ffbdc2f900"
 
 
-def model_file(filename: str) -> str:
+def model_file(filename: str, repo=MODEL_REPO, revision=MODEL_REVISION) -> str:
     try:
-        return hf_hub_download(MODEL_REPO, filename, revision=MODEL_REVISION, token=False, local_files_only=True)
+        return hf_hub_download(repo, filename, revision=revision, token=False, local_files_only=True)
     except LocalEntryNotFoundError:
-        return hf_hub_download(MODEL_REPO, filename, revision=MODEL_REVISION, token=False)
+        return hf_hub_download(repo, filename, revision=revision, token=False)
 
 
 class MultilingualEncoder:
-    def __init__(self):
-        self.tokenizer = Tokenizer.from_file(model_file("tokenizer.json"))
-        self.tokenizer.enable_truncation(max_length=128)
+    def __init__(self, *, repo=MODEL_REPO, revision=MODEL_REVISION, max_tokens=128):
+        self.tokenizer = Tokenizer.from_file(model_file("tokenizer.json", repo, revision))
+        self.tokenizer.enable_truncation(max_length=max_tokens)
         self.tokenizer.enable_padding(pad_id=self.tokenizer.token_to_id("<pad>"), pad_token="<pad>")
 
         options = ort.SessionOptions()
         # Leave CPU capacity for the emulator during the seminar.
         options.intra_op_num_threads = 2
         self.session = ort.InferenceSession(
-            model_file("onnx/model_quantized.onnx"), sess_options=options, providers=["CPUExecutionProvider"]
+            model_file("onnx/model_quantized.onnx", repo, revision), sess_options=options,
+            providers=["CPUExecutionProvider"],
         )
         self.input_names = [entry.name for entry in self.session.get_inputs()]
 
