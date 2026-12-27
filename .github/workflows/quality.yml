@@ -1,0 +1,19 @@
+name: quality
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r backend/gemini-requirements.txt
+      - run: python contracts/validate.py
+      - run: python tools/check_architecture.py
+      - run: python -m compileall -q backend
+      - run: python -B -m unittest backend.test_assistant_backend backend.test_gemini_gateway backend.test_solve

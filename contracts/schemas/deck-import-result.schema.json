@@ -1,0 +1,19 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "deck-import-result",
+  "$comment": "Proposed wire/storage (DTO) shape, not a domain model. Pending items: docs/DECISIONS.md.",
+  "type": "object",
+  "properties": {
+    "deckId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "alreadyImported": {
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "deckId",
+    "alreadyImported"
+  ]
+}

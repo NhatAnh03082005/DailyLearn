@@ -1,5 +1,7 @@
 # Báo cáo kiểm thử DailyLearn · 16/12/2026
 
+> Tư liệu seminar theo mốc triển khai ghi trong tài liệu. Dùng [proposal](Proposal-DailyLearn-Tro-ly-hoc-tap.md) cho phạm vi hiện tại và [hướng dẫn kỹ thuật hiện hành](ENGINEERING_GUIDE.md) cho tiêu chuẩn.
+
 Kiểm thử bản `main` tại commit `b005f7b` trên máy ảo Android API 37. Các ca Android dùng phiên máy ảo chỉ đọc, tài khoản thử và bộ chỉ mục kiểm thử riêng. Bản đang trình diễn dùng Firebase Emulator và backend Gemini cục bộ.
 
 ## Kết quả theo chức năng

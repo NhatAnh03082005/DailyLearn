@@ -1,0 +1,52 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "content-report",
+  "$comment": "Proposed wire/storage (DTO) shape, not a domain model. Pending items: docs/DECISIONS.md.",
+  "type": "object",
+  "properties": {
+    "contentType": {
+      "enum": [
+        "POST",
+        "COMMENT",
+        "CHAT_MESSAGE",
+        "CHAT_ATTACHMENT"
+      ]
+    },
+    "contentId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "conversationId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "details": {
+      "type": "string",
+      "minLength": 1
+    }
+  },
+  "required": [
+    "contentType",
+    "contentId"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "contentType": {
+            "enum": [
+              "CHAT_MESSAGE",
+              "CHAT_ATTACHMENT"
+            ]
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "conversationId"
+        ]
+      }
+    }
+  ]
+}

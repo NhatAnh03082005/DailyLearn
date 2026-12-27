@@ -1,0 +1,55 @@
+# Sổ quyết định
+
+Trạng thái:
+- **Leader đã xác nhận**: là baseline đề xuất, **chờ cả nhóm duyệt chính thức**.
+- **Chờ nhóm** / **Chờ bên liên quan**: chưa được coi là quyết định.
+- **Cần xác minh**: phát hiện kỹ thuật chưa kiểm chứng đủ.
+
+## A. Leader đã xác nhận (chờ nhóm duyệt chính thức)
+
+D03–D05 và quy tắc kiểm CI trong D11 áp dụng theo quyết định Git mới. Các đề xuất hợp đồng C1–C7 và các mục P01–P13 vẫn chờ các bên thống nhất.
+
+| ID | Quyết định | Lý do | Tài liệu | Thực thi | Còn phải phối hợp |
+| --- | --- | --- | --- | --- | --- |
+| D01 | Giữ một module `:app`, package theo tính năng | giữ code chạy được | PROJECT_STRUCTURE §2 | review | P01 |
+| D02 | Clean Architecture cho code mới và phần sửa | ranh giới rõ, test được | PROJECT_STRUCTURE, ARCHITECTURE_EXAMPLES | checker, review | P09 |
+| D03 | `main` là nhánh tích hợp dài hạn. Mọi thay đổi vào `main` qua PR từ nhánh công việc ngắn hạn. Nhánh đã merge được giữ để tra cứu | truy vết thay đổi | GIT_WORKFLOW §1 | branch ruleset | chủ repo cấu hình |
+| D04 | Merge Commit. Tác giả được tự merge, giữ nhánh local và remote, rồi thông báo cho bên liên quan | giữ lịch sử và bàn giao | GIT_WORKFLOW §1, §4 | PR, tắt tự động xóa nhánh và thông báo | chủ repo duy trì cấu hình |
+| D05 | Tác giả self-review và kiểm build, lint, test, CI. Review của đồng đội là tùy chọn. Thay đổi xuyên ranh giới cần đồng thuận trước khi merge | tác giả chịu trách nhiệm chất lượng và tương thích | GIT_WORKFLOW §3 | checklist PR, approvals = 0 | các bên bị ảnh hưởng khi có |
+| D06 | Giữ code ngoài phạm vi đến khi nhóm xác nhận | tránh mất chức năng | REPOSITORY_ANALYSIS | review | P13 |
+| D07 | Chuẩn hóa dần | tránh viết lại | PROJECT_STRUCTURE §6 | review phạm vi diff | — |
+| D08 | Không thêm ràng buộc nghiệp vụ ngoài proposal | đúng phạm vi | INTEGRATION_CONTRACTS §0 | review schema | P04, P10, P11 |
+| D09 | Đổi hợp đồng phải được producer và consumer đồng ý | tránh phá tích hợp | INTEGRATION_CONTRACTS §0 | review | — |
+| D10 | Người phụ trách theo proposal xử lý sớm vấn đề nền (không giao việc mới) | chặn tích hợp | REPOSITORY_ANALYSIS §2 | issue, PR | xem C |
+| D11 | Tác giả kiểm cổng chất lượng và CI trước merge. Chưa bật required status checks khi CI chưa xác minh hoặc lint baseline còn lỗi | phát hiện lỗi sớm | QUALITY_STANDARDS | CI, mẫu PR | xác minh CI và xử lý lint baseline |
+
+## B. Chờ quyết định
+
+| ID | Nội dung | Ai đồng ý |
+| --- | --- | --- |
+| P01 | Ánh xạ package hiện có theo phân công proposal | cả nhóm |
+| P02 | Định dạng ID và workspace khách; trường `profileKind` | Huy + consumer |
+| P03 | Tên, kiểu các interface mới trong C1–C7 (`optionId`, port, model) | producer + consumer từng hợp đồng |
+| P04 | Số câu tối đa; số lựa chọn đề AI; các giới hạn độ dài/số lượng | Công, Việt |
+| P05 | `authorDisplayName`, `publishedAtMillis` trong nội dung công khai | Việt, Nhật Anh |
+| P06 | Migration bộ thẻ (`topic`, `importId`), giá trị cho dữ liệu cũ | Việt, Nhật Anh |
+| P07 | Định dạng `eventId`, `importId` | Việt, Thịnh, Nhật Anh, Công |
+| P08 | Tên route; đổi tab Tài liệu thành Cộng đồng | Huy, Công, Nhật Anh |
+| P09 | Dời `StudyPorts.kt`/`core/model` vào `core/domain` | cả nhóm |
+| P10 | Ngưỡng báo cáo chính thức; `details`; nơi chạy logic duyệt | Nhật Anh, Thịnh |
+| P11 | Giới hạn tệp chat | Thịnh, Huy, Công |
+| P12 | Cấu trúc collection/Storage và Rules | Huy, Nhật Anh, Thịnh, Việt |
+| P13 | Số phận code ngoài phạm vi | cả nhóm |
+
+## C. Phát hiện kỹ thuật (D10)
+
+| Phát hiện | Người phụ trách theo proposal | Mức xác minh |
+| --- | --- | --- |
+| Release chỉ có placeholder; điều hướng ở `src/debug` | Huy | đọc code; **chưa build** |
+| Chưa có hồ sơ khách và ranh giới phiên chung | Huy | đọc code |
+| Rules chỉ cho `users/{uid}/**` | Huy, Nhật Anh, Thịnh | đọc file; chưa xem Firebase đã triển khai |
+| Chuỗi ngày theo UTC, tính cả hoạt động không hợp lệ | Thịnh | đọc code |
+| Sự kiện học phát theo từng thẻ | Việt, Thịnh | đọc code |
+| Thiếu các thành phần tích hợp (port nháp, import, sự kiện, báo cáo) | chủ từng hợp đồng | đọc code |
+| Phân công package trong tài liệu cũ đã lỗi thời | cả nhóm | so tài liệu với proposal |
+| Lint baseline; kết quả test Android; test 4 module backend; CI | chủ phần liên quan | **cần xác minh** |

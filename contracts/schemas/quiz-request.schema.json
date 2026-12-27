@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "quiz-request",
+  "$comment": "Proposed wire/storage (DTO) shape, not a domain model. Pending items: docs/DECISIONS.md.",
+  "type": "object",
+  "properties": {
+    "requestId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "sourceType": {
+      "enum": [
+        "DOCUMENT",
+        "TOPIC"
+      ]
+    },
+    "documentId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "documentVersion": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "questionCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "language": {
+      "enum": [
+        "vi",
+        "en"
+      ]
+    }
+  },
+  "required": [
+    "requestId",
+    "workspaceId",
+    "sourceType",
+    "questionCount",
+    "language"
+  ],
+  "additionalProperties": false,
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "sourceType": {
+            "const": "DOCUMENT"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "documentId",
+          "documentVersion"
+        ]
+      },
+      "else": {
+        "required": [
+          "topic"
+        ]
+      }
+    }
+  ]
+}

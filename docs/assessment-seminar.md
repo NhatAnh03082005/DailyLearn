@@ -1,5 +1,7 @@
 # Assessment seminar storage
 
+> Tư liệu seminar theo mốc triển khai ghi trong tài liệu. Dùng [proposal](Proposal-DailyLearn-Tro-ly-hoc-tap.md) cho phạm vi hiện tại và [hướng dẫn kỹ thuật hiện hành](ENGINEERING_GUIDE.md) cho tiêu chuẩn.
+
 F17 stores questions in a private, non-backed-up Android file scoped to the
 injected account and workspace. The debug fixture namespace is separate from
 signed-in data. The file uses schema version 1 and atomically replaces records.

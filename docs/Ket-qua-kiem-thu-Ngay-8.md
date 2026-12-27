@@ -1,5 +1,7 @@
 # DailyLearn · Kết quả kiểm thử Ngày 8
 
+> Tư liệu seminar theo mốc triển khai ghi trong tài liệu. Dùng [proposal](Proposal-DailyLearn-Tro-ly-hoc-tap.md) cho phạm vi hiện tại và [hướng dẫn kỹ thuật hiện hành](ENGINEERING_GUIDE.md) cho tiêu chuẩn.
+
 **Phần của Nhật Anh đạt 3/3 ca cơ bản trên APK tích hợp thử.** Kiểm tra ngày 12/12/2026 trên máy ảo Android API 37, giao diện tiếng Việt và bộ mẫu **Đạo hàm**.
 
 ## APK đã kiểm tra

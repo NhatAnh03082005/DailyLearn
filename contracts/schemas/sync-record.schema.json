@@ -1,0 +1,53 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "sync-record",
+  "$comment": "Proposed wire/storage (DTO) shape, not a domain model. Pending items: docs/DECISIONS.md.",
+  "type": "object",
+  "properties": {
+    "entityType": {
+      "type": "string",
+      "minLength": 1
+    },
+    "entityId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "userId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "updatedAtMillis": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "deletedAtMillis": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "syncStatus": {
+      "enum": [
+        "PENDING",
+        "SYNCED",
+        "FAILED",
+        "CONFLICT"
+      ]
+    }
+  },
+  "required": [
+    "entityType",
+    "entityId",
+    "userId",
+    "workspaceId",
+    "revision",
+    "updatedAtMillis",
+    "syncStatus"
+  ]
+}

@@ -1,0 +1,91 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "study-completion-event",
+  "$comment": "Proposed wire/storage (DTO) shape, not a domain model. Pending items: docs/DECISIONS.md.",
+  "type": "object",
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "eventId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "userId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "workspaceId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "activityType": {
+      "enum": [
+        "FLASHCARD_REVIEW",
+        "QUIZ_SUBMISSION",
+        "EXAM_SUBMISSION"
+      ]
+    },
+    "sessionId": {
+      "type": "string",
+      "pattern": "^[^/\\u0000-\\u001f]{1,128}$"
+    },
+    "completedAt": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$"
+    },
+    "localDate": {
+      "type": "string",
+      "pattern": "^\\d{4}-\\d\\d-\\d\\d$"
+    },
+    "timeZoneId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "topic": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ratedCardCount": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "answeredQuestionCount": {
+      "type": "integer",
+      "minimum": 1
+    }
+  },
+  "required": [
+    "schemaVersion",
+    "eventId",
+    "userId",
+    "workspaceId",
+    "activityType",
+    "sessionId",
+    "completedAt",
+    "localDate",
+    "timeZoneId",
+    "topic"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "activityType": {
+            "const": "FLASHCARD_REVIEW"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "ratedCardCount"
+        ]
+      },
+      "else": {
+        "required": [
+          "answeredQuestionCount"
+        ]
+      }
+    }
+  ]
+}

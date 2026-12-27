@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "sharedDeckId": "shared-001",
+  "snapshotVersion": 1,
+  "title": "Đạo hàm cơ bản",
+  "topic": "Toán",
+  "cards": [
+    {
+      "question": "Đạo hàm của x^2 là bao nhiêu?",
+      "answer": "2x"
+    }
+  ]
+}
