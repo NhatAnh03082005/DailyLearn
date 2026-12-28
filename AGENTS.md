@@ -16,8 +16,8 @@ Rules:
 1. Use the proposal's requirement IDs for current work. Read legacy F01–F25 references as historical context.
 2. Inspect the existing implementation before modifying it; reuse it where practical.
 3. Follow Clean Architecture for new and modified code. Do not perform unrelated architectural migrations, moves or formatting.
-4. Never treat a pending item in `docs/DECISIONS.md` as approved; ask.
-5. Select feature-local dependencies independently under the quality standards and disclose them in the PR. Coordinate changes that affect shared components, build configuration, or other features. Get agreement before breaking a contract, changing a shared schema or Firebase Rules, or removing legacy code.
+4. Treat pending decisions as open until an applicable decision is recorded. Follow D09 and record explicit project-leader authorization when used.
+5. Select feature-local dependencies independently under the quality standards and disclose them in the PR. Coordinate changes that affect shared components, build configuration, or other features. Follow D09 for shared changes. Record agreement or a project-leader decision, compatibility impact, and affected members before merge.
 6. Work on a short-lived `<type>/<short-description>` branch from `main`; put all changes to `main` through a PR and use Merge Commit.
-7. Self-review the diff and check applicable build, lint, test, and CI results. Report commands, results, baseline failures, and any gaps. Authors may merge their own PR after the gates and any affected-party agreement. Peer review is optional.
+7. Self-review the diff and check applicable build, lint, test, and CI results. Report commands, results, baseline failures, and any gaps. Authors may merge their own PR after the gates and any decision required by D09. Peer review is optional.
 8. Commit, push, merge, and notify external recipients only as authorized. Retain all local and remote branches after merging. Prepare the handoff described in `docs/GIT_WORKFLOW.md` for affected members. Never expose secrets.

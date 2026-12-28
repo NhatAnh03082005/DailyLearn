@@ -35,7 +35,7 @@ Code hiện có đang tự kiểm một số giới hạn (`QuestionDraft.isVali
 
 ### Đổi hợp đồng (D09)
 
-1. Nêu thay đổi cần thiết (issue). 2. Xác định producer và consumer. 3. Giải thích ảnh hưởng tương thích. 4. Thống nhất bản sửa với các bên. 5. Cập nhật schema, interface, ví dụ, tài liệu cùng lúc. 6. Cập nhật test. 7. Ghi bằng chứng các bên đã thống nhất và hoàn thành [self-review](GIT_WORKFLOW.md#checklist-self-review). 8. Merge qua PR bằng Merge Commit rồi thông báo các bên bị ảnh hưởng.
+1. Nêu thay đổi cần thiết (issue). 2. Xác định producer và consumer. 3. Giải thích ảnh hưởng tương thích. 4. Thống nhất bản sửa với các bên hoặc ghi quyết định do project leader chốt. Project leader có quyền quyết định kỹ thuật và tích hợp mà không cần từng thành viên phê duyệt. 5. Cập nhật schema, interface, ví dụ, tài liệu cùng lúc. 6. Cập nhật test. 7. Ghi quyết định, lý do, tương thích và các bên cần nhận bàn giao trong PR rồi hoàn thành [self-review](GIT_WORKFLOW.md#checklist-self-review). 8. Merge qua PR bằng Merge Commit rồi thông báo các bên bị ảnh hưởng.
 
 Không ai được đơn phương đổi phá vỡ (đổi tên/nghĩa/kiểu, xóa trường, thêm trường bắt buộc, siết kiểm tra).
 

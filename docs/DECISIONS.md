@@ -7,7 +7,7 @@ Trạng thái:
 
 ## A. Leader đã xác nhận (chờ nhóm duyệt chính thức)
 
-D03–D05 và quy tắc kiểm CI trong D11 áp dụng theo quyết định Git mới. Các đề xuất hợp đồng C1–C7 và các mục P01–P13 vẫn chờ các bên thống nhất.
+D03–D05 và quy tắc kiểm CI trong D11 áp dụng theo quyết định Git mới. Các đề xuất hợp đồng C1–C7 và các mục P01–P13 còn mở cho đến khi có quyết định ghi rõ phạm vi. D05 và D09 áp dụng quy trình chốt quyết định do project leader xác nhận.
 
 | ID | Quyết định | Lý do | Tài liệu | Thực thi | Còn phải phối hợp |
 | --- | --- | --- | --- | --- | --- |
@@ -15,11 +15,11 @@ D03–D05 và quy tắc kiểm CI trong D11 áp dụng theo quyết định Git 
 | D02 | Clean Architecture cho code mới và phần sửa | ranh giới rõ, test được | PROJECT_STRUCTURE, ARCHITECTURE_EXAMPLES | checker, review | P09 |
 | D03 | `main` là nhánh tích hợp dài hạn. Mọi thay đổi vào `main` qua PR từ nhánh công việc ngắn hạn. Nhánh đã merge được giữ để tra cứu | truy vết thay đổi | GIT_WORKFLOW §1 | branch ruleset | chủ repo cấu hình |
 | D04 | Merge Commit. Tác giả được tự merge, giữ nhánh local và remote, rồi thông báo cho bên liên quan | giữ lịch sử và bàn giao | GIT_WORKFLOW §1, §4 | PR, tắt tự động xóa nhánh và thông báo | chủ repo duy trì cấu hình |
-| D05 | Tác giả self-review và kiểm build, lint, test, CI. Review của đồng đội là tùy chọn. Thay đổi xuyên ranh giới cần đồng thuận trước khi merge | tác giả chịu trách nhiệm chất lượng và tương thích | GIT_WORKFLOW §3 | checklist PR, approvals = 0 | các bên bị ảnh hưởng khi có |
+| D05 | Tác giả self-review và kiểm build, lint, test, CI. Review của đồng đội là tùy chọn. Thay đổi xuyên ranh giới cần quyết định theo D09 trước khi merge | tác giả chịu trách nhiệm chất lượng và tương thích | GIT_WORKFLOW §3 | checklist PR, approvals = 0 | các bên bị ảnh hưởng khi có |
 | D06 | Giữ code ngoài phạm vi đến khi nhóm xác nhận | tránh mất chức năng | REPOSITORY_ANALYSIS | review | P13 |
 | D07 | Chuẩn hóa dần | tránh viết lại | PROJECT_STRUCTURE §6 | review phạm vi diff | — |
 | D08 | Không thêm ràng buộc nghiệp vụ ngoài proposal | đúng phạm vi | INTEGRATION_CONTRACTS §0 | review schema | P04, P10, P11 |
-| D09 | Đổi hợp đồng phải được producer và consumer đồng ý | tránh phá tích hợp | INTEGRATION_CONTRACTS §0 | review | — |
+| D09 | Đổi hợp đồng cần đồng thuận producer/consumer hoặc quyết định của project leader. Ghi phạm vi, lý do, tương thích, bên bị ảnh hưởng và thông báo sau merge | tránh phá tích hợp, xác định người chịu trách nhiệm | INTEGRATION_CONTRACTS §0 | quyết định và self-review trong PR | bàn giao cho producer và consumer |
 | D10 | Người phụ trách theo proposal xử lý sớm vấn đề nền (không giao việc mới) | chặn tích hợp | REPOSITORY_ANALYSIS §2 | issue, PR | xem C |
 | D11 | Tác giả kiểm cổng chất lượng và CI trước merge. Chưa bật required status checks khi CI chưa xác minh hoặc lint baseline còn lỗi | phát hiện lỗi sớm | QUALITY_STANDARDS | CI, mẫu PR | xác minh CI và xử lý lint baseline |
 
