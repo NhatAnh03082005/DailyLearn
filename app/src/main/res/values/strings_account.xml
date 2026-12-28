@@ -124,6 +124,10 @@
     <string name="profile_message_verification_sent">Verification email sent.</string>
     <string name="profile_message_still_unverified">Not verified yet. Open the link in the email, then try again.</string>
     <string name="reader_title">Reader</string>
+    <string name="library_private_search">Search my library</string>
+    <string name="library_search_saved">Saved copies</string>
+    <string name="library_search_semantic">Online semantic</string>
+    <string name="library_search_missing_pages">%1$d pages are missing searchable text.</string>
     <string name="reader_note_open">Page note</string>
     <string name="reader_note_title">Notes for page %1$d</string>
     <string name="reader_note_label">Private note</string>

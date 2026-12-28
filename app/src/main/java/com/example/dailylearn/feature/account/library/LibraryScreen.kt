@@ -52,6 +52,7 @@ internal data class LibraryLinks(
     val onOpenScan: () -> Unit,
     val onOpenOffline: () -> Unit,
     val onOpenSeminarIndex: (() -> Unit)? = null,
+    val onOpenPrivateSearch: (() -> Unit)? = null,
 )
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -88,6 +89,9 @@ internal fun LibraryScreen(
                     Text(stringResource(R.string.library_upload))
                 }
                 OutlinedButton(onClick = links.onOpenScan) { Text(stringResource(R.string.library_scan)) }
+                links.onOpenPrivateSearch?.let { open ->
+                    OutlinedButton(onClick = open) { Text(stringResource(R.string.library_private_search)) }
+                }
             }
             Text(
                 stringResource(R.string.library_upload_rules),

@@ -17,12 +17,15 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.dailylearn.R
+import com.example.dailylearn.BuildConfig
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.di.provideReaderNotes
+import com.example.dailylearn.di.providePrivateLibrarySearch
 import com.example.dailylearn.feature.account.AccountServices
+import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
 import com.example.dailylearn.feature.account.firebase.toErrorCode
 import com.example.dailylearn.feature.account.library.DocumentImporter
 import com.example.dailylearn.feature.account.library.DocumentOrigin
@@ -31,6 +34,8 @@ import com.example.dailylearn.feature.account.library.LibraryLinks
 import com.example.dailylearn.feature.account.library.LibraryScreen
 import com.example.dailylearn.feature.account.library.LibraryValidation
 import com.example.dailylearn.feature.account.library.LibraryViewModel
+import com.example.dailylearn.feature.account.library.presentation.PrivateSearchScreen
+import com.example.dailylearn.feature.account.library.presentation.PrivateSearchViewModel
 import com.example.dailylearn.feature.account.offline.OfflineDownloadsScreen
 import com.example.dailylearn.feature.account.offline.OfflineDownloadsViewModel
 import com.example.dailylearn.feature.account.profile.ProfileScreen
@@ -50,6 +55,7 @@ import com.example.dailylearn.feature.account.scan.ScanScreen
 import com.example.dailylearn.feature.account.scan.ScanViewModel
 import com.example.dailylearn.feature.account.session.AccountSessionState
 import java.io.File
+import java.net.URL
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -78,8 +84,8 @@ internal fun NavGraphBuilder.accountRoutes(
 ) {
     val services = account.services
     val session = account.ready.session
-    fun openReader(documentId: String, version: Int) =
-        nav.navigate("account/reader/${Uri.encode(documentId)}/$version")
+    fun openReader(documentId: String, version: Int, page: Int? = null) =
+        nav.navigate("account/reader/${Uri.encode(documentId)}/$version" + (page?.let { "?page=$it" } ?: ""))
 
     composable(route) {
         val context = LocalContext.current
@@ -98,11 +104,39 @@ internal fun NavGraphBuilder.accountRoutes(
                 onOpenScan = { nav.navigate("account/scan") },
                 onOpenOffline = { nav.navigate("account/offline") },
                 onOpenSeminarIndex = seminarAccount?.let { { nav.navigate("account/seminar") } },
+                onOpenPrivateSearch = { nav.navigate("account/library-search") },
             ),
-            onOpenDocument = ::openReader,
+            onOpenDocument = { id, version -> openReader(id, version) },
             onOpenSample = { nav.navigate("account/sample") },
             onBack = onBack,
         )
+    }
+    composable("account/library-search") {
+        val context = LocalContext.current
+        val emulator = FirebaseEnvironment.usesEmulator
+        val baseUrl = remember(emulator) {
+            val configured = BuildConfig.F20_BASE_URL
+            if (configured.isBlank()) {
+                if (emulator) "http://127.0.0.1:8083" else null
+            } else {
+                val parsed = URL(configured)
+                if (emulator && parsed.protocol == "http" && parsed.host in setOf("127.0.0.1", "10.0.2.2")) {
+                    "http://${parsed.host}:8083"
+                } else configured
+            }
+        }
+        val model = viewModel(key = "library-search:${session.userId}:${session.workspaceId}") {
+            fun checkSession() {
+                val active = account.ready.session
+                if (session.userId != active.userId || session.userId != services.firebaseAuth.currentUser?.uid) {
+                    throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+                }
+                if (session.workspaceId != active.workspaceId) throw StudyDataException(ErrorCode.FORBIDDEN)
+            }
+            PrivateSearchViewModel(providePrivateLibrarySearch(context, session, services.library, services.offline,
+                baseUrl, emulator, { checkSession(); services.auth.idToken() }, ::checkSession))
+        }
+        PrivateSearchScreen(model, onOpen = { openReader(it.documentId, it.version, it.page) }, onBack = onBack)
     }
     composable("account/profile") {
         val ready = account.ready
@@ -129,15 +163,17 @@ internal fun NavGraphBuilder.accountRoutes(
         ScanReviewScreen(model, onSaved = { nav.popBackStack(route, inclusive = false) }, onBack = onBack)
     }
     composable(
-        "account/reader/{documentId}/{version}",
+        "account/reader/{documentId}/{version}?page={page}",
         arguments = listOf(
             navArgument("documentId") { type = NavType.StringType },
             navArgument("version") { type = NavType.IntType },
+            navArgument("page") { type = NavType.IntType; defaultValue = 0 },
         ),
     ) { entry ->
         val arguments = requireNotNull(entry.arguments)
         val documentId = arguments.getString("documentId").orEmpty()
         val version = arguments.getInt("version")
+        val page = arguments.getInt("page").takeIf { it > 0 }
         val resolved by produceState<Result<ReaderDocument>?>(null, documentId, version) {
             value = runCatching { resolveReaderDocument(session, services.library, services.offline, documentId, version) }
         }
@@ -152,7 +188,7 @@ internal fun NavGraphBuilder.accountRoutes(
                 val model = viewModel(key = "reader-$documentId-$version") {
                     ReaderViewModel(
                         session, document, LibraryReaderFiles(context, session, services.library, services.offline),
-                        services.reader,
+                        services.reader, initialPage = page,
                     )
                 }
                 ReaderScreen(
