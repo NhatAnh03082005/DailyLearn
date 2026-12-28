@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -66,6 +68,7 @@ internal class ReaderViewModel(
     private val files: ReaderFileSource,
     private val store: ReadingStateStore,
     private val initialPage: Int? = null,
+    private val pdfOcr: PdfPageOcr? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ReaderUiState())
     val state = mutableState.asStateFlow()
@@ -73,6 +76,9 @@ internal class ReaderViewModel(
     private var pages: DocumentPages? = null
     private var renderJob: Job? = null
     private var bookmarkJob: Job? = null
+    private var searchJob: Job? = null
+    private val recognized = mutableMapOf<Int, String>()
+    private val recognition = Mutex()
 
     init {
         load()
@@ -99,19 +105,25 @@ internal class ReaderViewModel(
     fun notePage(pageNumber: Int): ReaderNotePage =
         ReaderNotePage(session.userId, session.workspaceId, document.documentId, document.documentVersion, pageNumber)
 
-    fun onQueryChanged(query: String) = mutableState.update { it.copy(query = query, searchResults = null) }
+    fun onQueryChanged(query: String) {
+        searchJob?.cancel()
+        mutableState.update {
+            it.copy(query = query, searchResults = null, isSearching = false, isSearchUnavailable = false)
+        }
+    }
 
     fun onSearch() {
         val query = state.value.query.trim()
         val opened = pages ?: return
         if (query.isEmpty() || state.value.isSearching) return
         mutableState.update { it.copy(isSearching = true, isSearchUnavailable = false) }
-        viewModelScope.launch {
+        searchJob = viewModelScope.launch {
             val extracted = withContext(pdfDispatcher) {
                 runCatching { opened.pageTexts() }.getOrNull()
             }
             val texts = List(opened.pageCount) { index ->
-                extracted?.getOrNull(index)?.takeIf(String::isNotBlank) ?: document.ocrPages.getOrNull(index).orEmpty()
+                knownPdfText(extracted?.getOrNull(index), index + 1)
+                    ?: if (opened is DocumentPages.Pdf) recognizePage(opened, index + 1).orEmpty() else ""
             }
             mutableState.update {
                 if (it.query.trim() != query) {
@@ -134,7 +146,10 @@ internal class ReaderViewModel(
     }
 
     private fun load() {
-        mutableState.update { it.copy(isLoading = true, error = null) }
+        searchJob?.cancel()
+        renderJob?.cancel()
+        recognized.clear()
+        mutableState.update { it.copy(isLoading = true, error = null, isSearching = false) }
         viewModelScope.launch {
             try {
                 val file = files.open(document)
@@ -191,17 +206,24 @@ internal class ReaderViewModel(
                     is DocumentPages.Pdf -> {
                         val (image, text) = withContext(pdfDispatcher) {
                             val extracted = runCatching { opened.textOnPage(pageNumber) }.getOrNull()
-                            val available = extracted?.takeIf(String::isNotBlank)
-                                ?: document.ocrPages.getOrNull(pageNumber - 1)?.takeIf(String::isNotBlank)
-                            opened.render(pageNumber) to available
+                            opened.render(pageNumber) to knownPdfText(extracted, pageNumber)
                         }
                         mutableState.update { it.copy(pageImage = image, extractedPdfText = text, isRendering = false) }
+                        runCatching { store.savePosition(session, document.documentId, document.documentVersion, pageNumber) }
+                        if (text == null) {
+                            val fromOcr = recognizePage(opened, pageNumber)
+                            mutableState.update {
+                                if (it.pageNumber == pageNumber) it.copy(extractedPdfText = fromOcr) else it
+                            }
+                        }
                     }
-                    is DocumentPages.Text -> mutableState.update {
-                        it.copy(pageText = opened.pages[pageNumber - 1], pageImage = null, isRendering = false)
+                    is DocumentPages.Text -> {
+                        mutableState.update {
+                            it.copy(pageText = opened.pages[pageNumber - 1], pageImage = null, isRendering = false)
+                        }
+                        runCatching { store.savePosition(session, document.documentId, document.documentVersion, pageNumber) }
                     }
                 }
-                runCatching { store.savePosition(session, document.documentId, document.documentVersion, pageNumber) }
             } catch (canceled: CancellationException) {
                 throw canceled
             } catch (_: Exception) {
@@ -213,5 +235,28 @@ internal class ReaderViewModel(
     override fun onCleared() {
         pages?.close()
         pages = null
+        pdfOcr?.close()
+    }
+
+    private fun knownPdfText(extracted: String?, page: Int): String? =
+        extracted?.takeIf(String::isNotBlank) ?: document.ocrPages.getOrNull(page - 1)?.takeIf(String::isNotBlank)
+
+    private suspend fun recognizePage(opened: DocumentPages.Pdf, page: Int): String? {
+        val ocr = pdfOcr ?: return null
+        return recognition.withLock {
+            if (pages !== opened) return@withLock null
+            try {
+                val raw = recognized[page] ?: run {
+                    withContext(pdfDispatcher) { ocr.read(opened.render(page, maxDimension = 1_400)) }
+                        .also { recognized[page] = it }
+                }
+                raw.takeIf(String::isNotBlank)
+            } catch (canceled: CancellationException) {
+                throw canceled
+            } catch (_: Exception) {
+                // Rendering stays available if local recognition fails on this page.
+                null
+            }
+        }
     }
 }
