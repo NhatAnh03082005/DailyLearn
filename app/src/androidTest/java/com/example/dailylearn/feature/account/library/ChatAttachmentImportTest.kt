@@ -39,10 +39,13 @@ class ChatAttachmentImportTest {
         var documentId: String? = null
         try {
             workspace.set(mapOf("name" to "Chat import")).await()
-            PdfDocument().use { document ->
-                val page = document.startPage(PdfDocument.PageInfo.Builder(400, 500, 1).create())
-                document.finishPage(page)
-                pdf.outputStream().use(document::writeTo)
+            val testPdf = PdfDocument()
+            try {
+                val page = testPdf.startPage(PdfDocument.PageInfo.Builder(400, 500, 1).create())
+                testPdf.finishPage(page)
+                pdf.outputStream().use(testPdf::writeTo)
+            } finally {
+                testPdf.close()
             }
             val request = DocumentImportRequest(id, "chat", "message", "pdf", "test.pdf", "application/pdf", pdf.length())
             val importer = services.attachmentDocuments
