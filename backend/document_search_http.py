@@ -1,6 +1,7 @@
 """FastAPI transport for private document search."""
 
 import json
+import math
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -46,6 +47,8 @@ ERRORS = {
     "UNAUTHENTICATED": (401, "A valid session is required."),
     "FORBIDDEN": (403, "Access denied."),
     "NOT_FOUND": (404, "Source unavailable."),
+    "CONFLICT": (409, "The request conflicts with the current resource."),
+    "QUOTA_EXCEEDED": (429, "AI quota exceeded."),
     "UNAVAILABLE": (503, "Document search temporarily unavailable."),
 }
 
@@ -63,9 +66,12 @@ def create_document_app(service):
     @app.exception_handler(SolveError)
     def handle_error(_request, error):
         status, message = ERRORS.get(error.code, ERRORS["UNAVAILABLE"])
+        headers = {"Cache-Control": "no-store"}
+        if status == 429 and isinstance(error.retry_after, (int, float)) and math.isfinite(error.retry_after):
+            headers["Retry-After"] = str(max(0, math.ceil(error.retry_after)))
         return JSONResponse({"error": {"code": error.code if error.code in ERRORS else "UNAVAILABLE",
                                        "message": message}},
-                            status_code=status, headers={"Cache-Control": "no-store"})
+                            status_code=status, headers=headers)
 
     @app.post("/v1/documents/search", response_model=SearchResult, dependencies=[Depends(HTTPBearer(auto_error=False))],
               openapi_extra={

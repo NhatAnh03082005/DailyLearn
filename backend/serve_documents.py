@@ -16,7 +16,7 @@ from .document_search_service import DocumentSearchService
 from .solve_firebase import FirebaseSolveAccess
 
 
-def create_app():
+def create_document_service():
     project = os.environ.get("FIREBASE_PROJECT_ID")
     auth_host = os.environ.get("FIREBASE_AUTH_EMULATOR_HOST")
     firestore_host = os.environ.get("FIRESTORE_EMULATOR_HOST")
@@ -43,7 +43,34 @@ def create_app():
         bucket = storage.bucket(app=admin_app)
     access = FirebaseSolveAccess(admin_app, client, require_index=False)
     repository = FirebaseDocumentIndex(client, bucket, create_document_encoder)
-    return create_document_app(DocumentSearchService(access, repository))
+    return DocumentSearchService(access, repository)
+
+
+def create_app():
+    service = create_document_service()
+    app = create_document_app(service)
+    if os.environ.get("DAILYLEARN_ENABLE_QUIZ_DRAFT") == "1":
+        from pathlib import Path
+
+        from .gemini_config import backend_environment, parse_settings
+        from .gemini_gateway import GeminiGateway
+        from .quiz_http import register_quiz
+        from .quiz_ledger import QuizLedger
+        from .quiz_service import QuizService
+        from .quota_service import QuotaStore
+
+        directory = Path(os.environ.get("DAILYLEARN_DOCUMENT_DATA_DIR", Path(__file__).parent / ".seminar-data"))
+        settings = parse_settings(backend_environment())
+        if not settings.free_only:
+            raise RuntimeError("Quiz generation requires AI_FREE_TIER_ONLY=true.")
+        gateway = GeminiGateway(settings, live_authorized=(
+            os.environ.get("DAILYLEARN_GEMINI_FREE_PROJECT_CONFIRMED") == "1"
+        ))
+        quiz = QuizService(service.access, service.repository, gateway,
+                           QuizLedger(directory / "quiz-requests.sqlite3", lease_seconds=300),
+                           QuotaStore(directory / "uploads.sqlite3").reserve_request)
+        register_quiz(app, service.authenticate, quiz)
+    return app
 
 
 if __name__ == "__main__":
