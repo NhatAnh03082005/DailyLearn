@@ -98,6 +98,8 @@ Run `python -m unittest backend.test_solve -v` from the repository root.
 
 Chạy `python -m backend.smoke_solver_hint --port 8082 --confirm-free-project` với Firebase Emulator và backend Free Tier. Ca thật cho `x^4` qua `gemini-3.5-flash-lite` trả gợi ý quy tắc lũy thừa rồi đáp án đúng `4x^3`. Gợi ý mất 2.857 ms HTTP, 2.828 ms upstream và 80/33 token vào/ra. Lời giải mất 1.552 ms HTTP, 1.516 ms upstream và 68/133 token vào/ra. Kiểm thêm 400, 401 và 403 với gợi ý. UI dùng định dạng bản địa cho số mũ và phân số LaTeX đơn giản, còn biểu thức phức tạp cần kiểm thử riêng.
 
+Khi backend có `GROQ_API_KEY` và `GROQ_FREE_PROJECT_CONFIRMED=true`, gợi ý và giải bài chọn model reasoning `GROQ_REASONING_MODEL`, mặc định `openai/gpt-oss-120b`. Đặt `STUDY_GEMINI_FALLBACK=true` để cho phép Gemini xử lý lỗi tạm thời với dự án đã xác nhận Free Tier. Khi chưa có Groq đã xác nhận, host vẫn dùng cấu hình Gemini hiện có. Không tự chuyển nhà cung cấp sau lỗi quota, quyền hoặc safety. Nhánh Groq đang chờ khóa Free Tier để nghiệm thu thật.
+
 For the separate Firebase smoke, use `python -m backend.smoke_firebase_solve`
 with Auth and Firestore emulators and the host's Python dependencies. See the
 [team handoff](../docs/assessment-integration-handoff.md) for setup and the
