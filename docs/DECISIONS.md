@@ -29,8 +29,8 @@ D03–D05 và quy tắc kiểm CI trong D11 áp dụng theo quyết định Git 
 | --- | --- | --- |
 | P01 | Ánh xạ package hiện có theo phân công proposal | cả nhóm |
 | P02 | Định dạng ID và workspace khách; trường `profileKind` | Huy + consumer |
-| P03 | Tên, kiểu các interface mới trong C1–C7 (`optionId`, port, model) | producer + consumer từng hợp đồng |
-| P04 | Số câu tối đa; số lựa chọn đề AI; các giới hạn độ dài/số lượng | Công, Việt |
+| P03 | Tên, kiểu các interface mới trong C1–C7 ngoài định dạng HTTP C2a v1 | producer + consumer từng hợp đồng |
+| P04 | Các giới hạn độ dài/số lượng ngoài số câu và số lựa chọn C2a v1 | Công, Việt |
 | P05 | `authorDisplayName`, `publishedAtMillis` trong nội dung công khai | Việt, Nhật Anh |
 | P06 | Migration bộ thẻ (`topic`, `importId`), giá trị cho dữ liệu cũ | Việt, Nhật Anh |
 | P07 | Định dạng `eventId`, `importId` | Việt, Thịnh, Nhật Anh, Công |
@@ -40,6 +40,10 @@ D03–D05 và quy tắc kiểm CI trong D11 áp dụng theo quyết định Git 
 | P11 | Giới hạn tệp chat | Thịnh, Huy, Công |
 | P12 | Cấu trúc collection/Storage và Rules | Huy, Nhật Anh, Thịnh, Việt |
 | P13 | Số phận code ngoài phạm vi | cả nhóm |
+
+### C2a v1 · quyết định của project leader
+
+Công và Việt dùng `POST /v1/quizzes` với Firebase ID token và DTO v1. Giữ ID đề và câu hỏi khi phát lại, dùng `optionId` để đối chiếu đáp án. Chốt đúng 4 phương án để khớp mô hình câu hỏi hiện có của Việt. Chấp nhận 1–10 câu để giới hạn khối lượng một lượt sinh và tránh đề thiếu câu khi chạm ngân sách đầu ra. Giới hạn áp dụng cho API mới, dữ liệu câu hỏi đã lưu vẫn đọc theo vị trí như trước. Việt triển khai adapter, xem lại và lưu đề trong Luyện tập. Công bàn giao schema, mã lỗi và cách kiểm tại [hướng dẫn đề AI](quiz-api-draft.md). Theo dõi ở [PR #10](https://github.com/NhatAnh03082005/DailyLearn/pull/10).
 
 ## C. Phát hiện kỹ thuật (D10)
 
