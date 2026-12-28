@@ -27,6 +27,7 @@ import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyPanel
 import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.feature.assessment.presentation.ExerciseMathText
+import com.example.dailylearn.feature.assessment.presentation.SolutionDraftAction
 
 @Composable
 internal fun AssessmentScreen(
@@ -129,6 +130,9 @@ internal fun AssessmentScreen(
             StudyPanel {
                 ExerciseMathText(stringResource(R.string.exercise_answer, result.answer), style = MaterialTheme.typography.titleLarge)
                 result.steps.forEach { ExerciseMathText(it) }
+                if (!fixtureMode) {
+                    SolutionDraftAction(state.question, (listOf(result.answer) + result.steps).joinToString("\n"))
+                }
                 result.citations.forEach { citation ->
                     CitationLink(citation, onOpenCitation)
                     onSaveCitation?.let { save ->
