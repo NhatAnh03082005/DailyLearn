@@ -290,6 +290,14 @@
     <string name="assessment_no_pdf">No PDF selected</string>
     <string name="assessment_image_review">Review and correct the recognized text before submitting.</string>
     <string name="assessment_image_error">Could not read the question from this image. Try a clearer image or type it instead.</string>
+    <string name="assessment_fast_ocr">Fast OCR</string>
+    <string name="assessment_advanced_ocr">Advanced OCR</string>
+    <string name="assessment_advanced_notice">Sends this JPEG or PNG to the DailyLearn backend for processing. Review the result, especially handwriting and Vietnamese in complex layouts.</string>
+    <string name="assessment_ocr_text">Text</string>
+    <string name="assessment_ocr_formula">Formula</string>
+    <string name="assessment_ocr_layout">Mixed or table</string>
+    <string name="assessment_ocr_send">Send image for recognition</string>
+    <string name="assessment_ocr_retry_local">Recognize on device again</string>
     <string name="assessment_sample_image">Sample worksheet image about the power rule</string>
     <string name="assessment_sample_ocr">Sample text for review</string>
     <string name="assessment_solve_from_image">Solve reviewed text</string>
