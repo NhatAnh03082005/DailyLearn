@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="community_compose_title">Compose a post</string>
+    <string name="community_loading_draft">Loading draft…</string>
+    <string name="community_missing_draft">This draft could not be found in your current workspace.</string>
+    <string name="community_retry">Try again</string>
+    <string name="community_type_question">Question</string>
+    <string name="community_type_solution">Solution</string>
+    <string name="community_title_optional">Title (optional)</string>
+    <string name="community_subject_optional">Subject (optional)</string>
+    <string name="community_body">Post content</string>
+    <string name="community_publish">Publish</string>
+    <string name="community_confirm_title">Publish this post?</string>
+    <string name="community_confirm_message">Review your text before confirming.</string>
+    <string name="community_confirm_publish">Confirm publish</string>
+    <string name="community_publishing">Publishing…</string>
+    <string name="community_published">Post published.</string>
+    <string name="community_discard_title">Leave without saving edits?</string>
+    <string name="community_discard_message">The original draft will still be available.</string>
+    <string name="community_discard">Discard and leave</string>
+    <string name="community_keep_editing">Keep editing</string>
+    <string name="community_done">Done</string>
+</resources>

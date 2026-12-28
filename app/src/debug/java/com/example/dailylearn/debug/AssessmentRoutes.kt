@@ -87,6 +87,9 @@ internal fun NavGraphBuilder.assessmentRoutes(
         ).forEach { (destination, label) ->
             TextButton(onClick = { navigate(destination) }) { Text(stringResource(label)) }
         }
+        TextButton(onClick = { navigate(COMMUNITY_SAMPLE_ROUTE) }) {
+            Text(stringResource(R.string.community_sample_title))
+        }
     }
     val openLiveCitation: (Citation) -> Unit = { navigate(assessmentSourceRoute(it)) }
     composable(route) {

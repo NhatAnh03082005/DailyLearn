@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="community_compose_title">Soạn bài</string>
+    <string name="community_loading_draft">Đang tải bản nháp…</string>
+    <string name="community_missing_draft">Không tìm thấy bản nháp trong không gian học hiện tại.</string>
+    <string name="community_retry">Thử lại</string>
+    <string name="community_type_question">Câu hỏi</string>
+    <string name="community_type_solution">Lời giải</string>
+    <string name="community_title_optional">Tiêu đề (không bắt buộc)</string>
+    <string name="community_subject_optional">Môn học (không bắt buộc)</string>
+    <string name="community_body">Nội dung bài</string>
+    <string name="community_publish">Đăng</string>
+    <string name="community_confirm_title">Đăng bài này?</string>
+    <string name="community_confirm_message">Kiểm tra lại nội dung trước khi xác nhận.</string>
+    <string name="community_confirm_publish">Xác nhận đăng</string>
+    <string name="community_publishing">Đang đăng…</string>
+    <string name="community_published">Đã đăng bài.</string>
+    <string name="community_discard_title">Thoát và bỏ phần đã sửa?</string>
+    <string name="community_discard_message">Bản nháp ban đầu vẫn còn để mở lại.</string>
+    <string name="community_discard">Bỏ sửa và thoát</string>
+    <string name="community_keep_editing">Tiếp tục soạn</string>
+    <string name="community_done">Xong</string>
+</resources>

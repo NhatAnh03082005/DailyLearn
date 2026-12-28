@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="community_sample_title">Thử bản nháp cộng đồng</string>
+    <string name="community_sample_notice">Chế độ thử. Bài đăng chỉ hiện trong phiên này và không gửi lên bảng tin cộng đồng.</string>
+    <string name="community_open_sample">Mở bản nháp mẫu</string>
+    <string name="community_sample_count">Số bài đăng thử: %1$d</string>
+</resources>
