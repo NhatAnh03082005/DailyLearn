@@ -85,3 +85,13 @@ Android build Debug, lint, JVM tests và APK instrumentation thành công. Trên
 Từ Thư viện đã đăng nhập, chọn **Tra cứu thư viện cá nhân**. Ở **Bản lưu ngoại tuyến**, Android tạo chỉ mục Room FTS4 từ các tệp đã tải. Chế độ **Tìm ngữ nghĩa online** gọi API riêng qua Firebase ID token. Một kết quả mở Reader theo ID, phiên bản và trang. PDF text layer trên thiết bị yêu cầu Android API 35 trở lên. Các bản lưu thiếu văn bản hiển thị số trang chưa thể tìm. Chỉ mục cục bộ được làm mới theo danh sách bản lưu khi tra cứu.
 
 `SavedPageSearchDatabaseTest` chạy thành công trên Pixel 8 API 34, xác minh truy vấn tiếng Việt, khóa tài khoản/workspace và thay thế chỉ mục từ phiên bản cũ sang phiên bản mới trong Room thật. Build Debug, lint và JVM regression đạt.
+
+## Tìm nội dung PDF trên Android đời cũ
+
+Reader ưu tiên text layer trên Android hỗ trợ, sau đó dùng OCR đã duyệt của bản tài liệu nếu có. Nếu cả hai nguồn trống, Reader dùng ML Kit đóng gói trong app để nhận dạng từng trang ngay trên thiết bị. Reader đệm kết quả theo trang của bản đang mở. Đổi truy vấn hoặc thoát màn sẽ hủy tác vụ chờ, và vẫn có thể đọc ảnh PDF nếu nhận dạng một trang thất bại.
+
+Trên Pixel 8 API 34 ở chế độ máy bay, bài instrumentation tìm `2x` trong PDF mẫu và mở đúng trang 2, rồi kiểm văn bản OCR ở trang đó. Bộ kiểm mất 20,849 giây trên emulator. Kết quả đo gồm khởi tạo và tương tác UI.
+
+```powershell
+adb shell am instrument -w -e class 'com.example.dailylearn.feature.account.ReaderScreenTest#recognizesAndFindsTextInOfflinePdfOnOlderAndroid' com.example.dailylearn.test/androidx.test.runner.AndroidJUnitRunner
+```

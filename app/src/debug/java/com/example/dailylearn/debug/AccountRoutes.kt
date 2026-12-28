@@ -24,6 +24,7 @@ import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.di.provideReaderNotes
+import com.example.dailylearn.di.providePdfPageOcr
 import com.example.dailylearn.di.providePrivateLibrarySearch
 import com.example.dailylearn.di.provideAdvancedPageOcr
 import com.example.dailylearn.feature.account.AccountServices
@@ -191,7 +192,7 @@ internal fun NavGraphBuilder.accountRoutes(
                 val model = viewModel(key = "reader-$documentId-$version") {
                     ReaderViewModel(
                         session, document, LibraryReaderFiles(context, session, services.library, services.offline),
-                        services.reader, initialPage = page,
+                        services.reader, initialPage = page, pdfOcr = providePdfPageOcr(),
                     )
                 }
                 ReaderScreen(

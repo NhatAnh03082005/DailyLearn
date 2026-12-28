@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performTextInput
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.di.providePdfPageOcr
 import com.example.dailylearn.feature.account.reader.ReaderDocument
 import com.example.dailylearn.feature.account.reader.ReaderFile
 import com.example.dailylearn.feature.account.reader.ReaderFileSource
@@ -101,6 +102,24 @@ class ReaderScreenTest {
         runBlocking { store.savePosition(sessionA, document.documentId, 1, 2) }
         show({ ReaderFile(pdf, isOfflineCopy = false) })
         awaitPage(2, 2)
+    }
+
+    @Test
+    fun recognizesAndFindsTextInOfflinePdfOnOlderAndroid() {
+        org.junit.Assume.assumeTrue(Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM)
+        val model = ReaderViewModel(sessionA, document, { ReaderFile(pdf, true) }, store, pdfOcr = providePdfPageOcr())
+        compose.setContent { DailyLearnTheme { ReaderScreen(document.fileName, model, onBack = {}) } }
+        awaitPage(1, 2)
+        compose.onNodeWithText(label(R.string.reader_search_hint)).performTextInput("2x")
+        click(label(R.string.reader_search))
+        val result = (1..20).map { label(R.string.reader_search_hit, 2, it) }
+        compose.waitUntil(45_000) {
+            model.state.value.searchResults?.any { it.pageNumber == 2 } == true
+        }
+        val hit = result.first { compose.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
+        click(hit)
+        awaitPage(2, 2)
+        compose.waitUntil(15_000) { model.state.value.extractedPdfText?.contains("2x", ignoreCase = true) == true }
     }
 
     @Test
