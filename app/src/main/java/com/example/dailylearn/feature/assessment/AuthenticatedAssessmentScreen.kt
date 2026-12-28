@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.domain.repository.FlashcardDraftInbox
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.IndexStatus
@@ -37,6 +38,8 @@ internal fun AuthenticatedAssessmentScreen(
     sourceInput: (@Composable (Boolean) -> Unit)? = null,
     question: String = "",
     onQuestionChanged: (String) -> Unit = {},
+    flashcardInbox: FlashcardDraftInbox? = null,
+    openFlashcardReview: ((String) -> Unit)? = null,
     assessmentLinks: @Composable ColumnScope.() -> Unit = {},
 ) {
     require(selectedDocuments.all { it.workspaceId == owner.workspaceId })
@@ -100,6 +103,12 @@ internal fun AuthenticatedAssessmentScreen(
         sourceInput = sourceInput,
         onQuestionChanged = onQuestionChanged,
         hint = repository::hint,
+        onReviewFlashcards = if (flashcardInbox != null && openFlashcardReview != null) { batch ->
+            latestSession.checkScope(owner)
+            val batchId = flashcardInbox.submit(owner, batch)
+            latestSession.checkScope(owner)
+            openFlashcardReview(batchId)
+        } else null,
         assessmentLinks = assessmentLinks,
     )
 }

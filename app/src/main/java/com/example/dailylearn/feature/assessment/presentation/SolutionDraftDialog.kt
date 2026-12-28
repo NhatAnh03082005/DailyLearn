@@ -15,17 +15,29 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.example.dailylearn.R
+import com.example.dailylearn.core.data.ErrorCode
+import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.domain.repository.FlashcardDraftBatch
+import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.feature.assessment.domain.CreateSolutionDraft
 import com.example.dailylearn.feature.assessment.domain.SolutionDraft
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 
 @Composable
-internal fun SolutionDraftAction(question: String, solution: String) {
+internal fun SolutionDraftAction(
+    question: String,
+    solution: String,
+    onReviewFlashcards: (suspend (FlashcardDraftBatch) -> Unit)? = null,
+) {
     var visible by remember(solution) { mutableStateOf(false) }
     TextButton(onClick = { visible = true }) { Text(stringResource(R.string.assessment_draft_open)) }
     if (!visible) return
@@ -33,15 +45,39 @@ internal fun SolutionDraftAction(question: String, solution: String) {
     var selection by remember(solution) { mutableStateOf(TextFieldValue(solution)) }
     var draft by remember(solution) { mutableStateOf<SolutionDraft?>(null) }
     var invalid by remember { mutableStateOf(false) }
+    var sending by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<ErrorCode?>(null) }
+    val scope = rememberCoroutineScope()
+    val draftId = remember(draft) { UUID.randomUUID().toString() }
+    val createdAt = remember(draft) { System.currentTimeMillis() }
     fun preview(community: Boolean) {
         val indexes = selection.selection.min until selection.selection.max
         draft = if (community) CreateSolutionDraft.community(solution, indexes)
         else CreateSolutionDraft.flashcard(question, solution, indexes)
         invalid = draft == null
     }
+    fun handoff(send: suspend () -> Unit) {
+        if (sending) return
+        sending = true
+        error = null
+        scope.launch {
+            try {
+                send()
+                visible = false
+            } catch (canceled: CancellationException) {
+                throw canceled
+            } catch (failure: StudyDataException) {
+                error = failure.code
+            } catch (_: Exception) {
+                error = ErrorCode.UNAVAILABLE
+            } finally {
+                sending = false
+            }
+        }
+    }
 
     AlertDialog(
-        onDismissRequest = { visible = false },
+        onDismissRequest = { if (!sending) visible = false },
         title = { Text(stringResource(R.string.assessment_draft_open)) },
         text = {
             Column(Modifier.heightIn(max = 350.dp).verticalScroll(rememberScrollState())) {
@@ -55,7 +91,7 @@ internal fun SolutionDraftAction(question: String, solution: String) {
                         Column {
                             Text(content.question, style = MaterialTheme.typography.titleSmall)
                             Text(content.answer)
-                            Text(stringResource(R.string.assessment_draft_practice_pending))
+                            if (onReviewFlashcards == null) Text(stringResource(R.string.assessment_draft_practice_pending))
                         }
                     }
                     is SolutionDraft.Community -> SelectionContainer {
@@ -65,6 +101,7 @@ internal fun SolutionDraftAction(question: String, solution: String) {
                         }
                     }
                 }
+                error?.let { StudyError(it) }
             }
         },
         confirmButton = {
@@ -75,10 +112,20 @@ internal fun SolutionDraftAction(question: String, solution: String) {
                 TextButton(enabled = !selection.selection.collapsed, onClick = { preview(true) }) {
                     Text(stringResource(R.string.assessment_draft_community))
                 }
+            } else {
+                when (val content = draft) {
+                    is SolutionDraft.Flashcard -> onReviewFlashcards?.let { send ->
+                        TextButton(enabled = !sending, onClick = { handoff { send(content.toBatch(draftId, createdAt)) } }) {
+                            Text(stringResource(R.string.reader_document_send_for_review))
+                        }
+                    }
+                    is SolutionDraft.Community -> Unit
+                    null -> Unit
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = { if (draft == null) visible = false else draft = null }) {
+            TextButton(enabled = !sending, onClick = { error = null; if (draft == null) visible = false else draft = null }) {
                 Text(stringResource(R.string.reader_note_close))
             }
         },

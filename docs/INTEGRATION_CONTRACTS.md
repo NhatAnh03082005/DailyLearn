@@ -113,7 +113,7 @@ interface SyncParticipant {
 | Mục đích | sinh đề có kiểm cấu trúc | đưa nháp sang màn duyệt |
 | Vào → ra | [quiz-request](../contracts/schemas/quiz-request.schema.json) → [quiz](../contracts/schemas/quiz.schema.json) | [flashcard-draft-batch](../contracts/schemas/flashcard-draft-batch.schema.json) → `batchId` |
 
-**C2a v1 đã chốt theo D09.** Bên Luyện tập gọi HTTP; khối Kotlin dưới đây mô tả adapter phía Việt.
+**C2a v1 đã chốt theo D09.** Bên Luyện tập gọi HTTP; `QuizGenerationRepository` dưới đây mô tả adapter phía Việt. C2b dùng [FlashcardDraftInbox](../app/src/main/java/com/example/dailylearn/core/domain/repository/StudyDraftInboxes.kt). Việt triển khai receiver và route review.
 
 **C2a là HTTP** vì F-TL06 yêu cầu API: `POST /v1/quizzes`, `Authorization: Bearer <ID token>`.
 
@@ -133,7 +133,7 @@ Draft: `batchId`, `origin`, `drafts{draftId, question, answer, citations}`. `que
 - Kiểm thêm ngoài schema (backend và client): `correctOptionId` thuộc `options`; `optionId`, `questionId` không trùng; text các lựa chọn khác nhau không phân biệt hoa thường; không trả đề thiếu một phần.
 - Lỗi: `INVALID_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN` (tài liệu), `NOT_FOUND`, `CONFLICT` (version cũ, hoặc `requestId` dùng lại với nội dung khác), `QUOTA_EXCEEDED`, `UNAVAILABLE` (AI lỗi/đầu ra hỏng), `OFFLINE`. Khi lỗi Việt giữ cấu hình để thử lại hoặc mở đề mẫu.
 - Sở hữu: đề/thẻ đã lưu thuộc người dùng, Việt lưu. Công kiểm quyền nguồn.
-- Trùng: cùng `requestId` + cùng body trả cùng đề, không trừ quota lần hai. `submit` cùng `batchId` không tạo batch mới. Lưu thẻ dùng `draftId` để không nhân đôi.
+- Trùng: với C2b, giữ nguyên batchId/draftId khi sửa nháp hoặc retry. Với C2a, cùng `requestId` + cùng body trả cùng đề, không trừ quota lần hai. `submit` cùng `batchId` không tạo batch mới. Lưu thẻ dùng `draftId` để không nhân đôi.
 - Tương thích: `Question.options: List<String>` + `correctOption: Int` → khi đọc dữ liệu cũ gán `opt-1…opt-4` theo vị trí; không xáo thứ tự dữ liệu cũ. Nháp học liệu F07 (`schemaVersion: 1`, `kind: FLASHCARD`) ánh xạ sang một draft. Thẻ hiện lưu một `citation`: lấy phần tử đầu.
 - Nghiệm thu: Việt làm đủ luồng bằng [quiz.example.json](../contracts/examples/quiz.example.json) không cần backend; thẻ nháp không được lưu khi người dùng chưa duyệt; đề AI có nhãn.
 

@@ -1,10 +1,9 @@
 package com.example.dailylearn.feature.account
 
 import android.graphics.BitmapFactory
-import android.graphics.pdf.PdfRenderer
 import android.net.Uri
 import android.os.Build
-import android.os.ParcelFileDescriptor
+import com.example.dailylearn.feature.account.reader.DocumentPages
 import com.example.dailylearn.feature.account.scan.ImageCopier
 import com.example.dailylearn.feature.account.scan.MlKitPageTextRecognizer
 import com.example.dailylearn.feature.account.scan.NormalizedPoint
@@ -110,13 +109,11 @@ class ScanPipelineTest {
         assertEquals("Quy tắc lũy thừa (đã sửa)", savedOcr[1])
 
         val pdf = requireNotNull(savedPdf)
-        ParcelFileDescriptor.open(pdf, ParcelFileDescriptor.MODE_READ_ONLY).use { descriptor ->
-            PdfRenderer(descriptor).use { renderer ->
-                assertEquals(2, renderer.pageCount)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                    val text = renderer.openPage(1).use { page -> page.textContents.joinToString(" ") { it.text } }
-                    assertTrue("PDF text was: $text", text.contains("đã sửa"))
-                }
+        DocumentPages.Pdf(pdf).use { pages ->
+            assertEquals(2, pages.pageCount)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                val text = requireNotNull(pages.textOnPage(2))
+                assertTrue("PDF text was: $text", text.contains("đã sửa"))
             }
         }
     }

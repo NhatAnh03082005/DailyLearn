@@ -3,6 +3,7 @@ package com.example.dailylearn.feature.account.reader.data
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dailylearn.feature.account.firebase.await
+import com.example.dailylearn.core.domain.repository.FlashcardDraftOrigin
 import com.example.dailylearn.feature.account.reader.domain.DocumentAnswerEvent
 import com.example.dailylearn.feature.account.reader.domain.DocumentAnswerMode
 import com.google.firebase.FirebaseApp
@@ -63,6 +64,15 @@ class DocumentAnswerAcceptanceTest {
                     assertEquals(document, citation.documentId)
                     assertEquals(1, citation.documentVersion)
                     assertTrue(done.citedPages.contains(2))
+                    val drafts = repository.flashcardDrafts("Quy tắc lũy thừa và định nghĩa đạo hàm")
+                    assertEquals(FlashcardDraftOrigin.DOCUMENT, drafts.origin)
+                    assertTrue(drafts.batchId.isNotBlank())
+                    assertEquals(10, drafts.drafts.map { it.draftId }.toSet().size)
+                    assertTrue(drafts.drafts.all { draft ->
+                        draft.citations.isNotEmpty() && draft.citations.all {
+                            it.documentId == document && it.documentVersion == 1
+                        }
+                    })
                 } finally {
                     runCatching { record.delete().await() }
                     runCatching { root.delete().await() }
