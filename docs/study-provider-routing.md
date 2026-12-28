@@ -27,4 +27,14 @@ SSE gửi `delta` có `text`; `done` trả `citations`, `providedPages`, `citedP
 | Q&A quy tắc lũy thừa, đáp án đúng 2x, trích đúng trang 2 | gemini-3.5-flash-lite | 8.308 ms | 8.345 ms | 3.969 ms | 316 / 21 |
 | Tóm tắt hai trang văn bản, trích cả hai | gemini-3.5-flash-lite | 2.129 ms | 2.563 ms | 2.297 ms | 309 / 184 |
 
-Kiểm thử đối chiếu sự kiện SSE, trích dẫn với PDF thật và loại trang trắng khỏi danh sách đã lập chỉ mục. Tài khoản khác hoặc yêu cầu chưa cho phép gửi nguồn bị từ chối trước model. Lượt thử đầu với `gemini-4-hydrogen` gặp lỗi kết nối sau khoảng 30 giây. Lần chạy tái lập ở trên chọn `AI_MODELS=gemini-3.5-flash-lite` và `AI_THINKING_LEVEL=low`, mỗi thao tác chỉ cho một lượt upstream. Groq chưa nghiệm thu thật vì thiếu khóa xác nhận Free Tier. Cần phép đo riêng cho Groq và gắn UI Android sau khi xác minh API.
+Kiểm thử đối chiếu sự kiện SSE, trích dẫn với PDF thật và loại trang trắng khỏi danh sách đã lập chỉ mục. Tài khoản khác hoặc yêu cầu chưa cho phép gửi nguồn bị từ chối trước model. Lượt thử đầu với `gemini-4-hydrogen` gặp lỗi kết nối sau khoảng 30 giây. Lần chạy tái lập ở trên chọn `AI_MODELS=gemini-3.5-flash-lite` và `AI_THINKING_LEVEL=low`, mỗi thao tác chỉ cho một lượt upstream. Groq chưa nghiệm thu thật vì thiếu khóa xác nhận Free Tier và cần phép đo riêng.
+
+## Android
+
+Trong Reader của PDF cá nhân, chọn **Hỏi hoặc tóm tắt PDF này** hoặc bôi đoạn văn bản và chọn **Hỏi AI về đoạn đã chọn**. Đoạn được chọn chỉ điền sẵn vào trường có thể sửa. Chọn loại yêu cầu và xác nhận cho phép nhà cung cấp xử lý phần nguồn liên quan. Người học có thể dừng luồng, gửi lại câu hỏi, xem trang đã dùng và bấm các liên kết trích dẫn đã xác thực.
+
+Nút **Tạo 10 thẻ nháp** gọi API nháp tài liệu. Màn Trợ lý hiển thị hai mặt để rà/sửa và liên kết nguồn. Việc lưu vào Luyện tập vẫn chờ C2b. Các dữ liệu nháp trên màn chưa ghi vào kho flashcard.
+
+Kiểm thử Android trên Pixel 8 API 34 dùng Firebase Auth, upload PDF thật qua Storage Emulator và gọi API tài liệu thật. `DocumentAnswerAcceptanceTest` đọc SSE chứa đáp án đúng và kiểm ID, phiên bản và trang 2 của trích dẫn. Phép thử xác minh dữ liệu liên kết từ transport, chưa mô phỏng thao tác bấm liên kết trong UI. Trace Gemini ghi 1.984 ms upstream, 316/21 token và kết thúc thành công. Giữ bản API 35+ cho kiểm thử chọn text layer từ PDF gốc.
+
+Ca thử PDF có một lệnh nhúng vô hại cũng trả đúng đáp án 2x và trích đúng trang, bỏ qua lệnh trong ngữ liệu. `--cancel-only` đóng kết nối SSE thật sau delta đầu. Kiểm tra log hiện tại phát hiện gateway gắn lần hủy thành `invalid_request`. Nhãn đã đổi thành `cancelled` và được xác minh qua regression test vòng lặp gateway, với circuit ở trạng thái trung tính.

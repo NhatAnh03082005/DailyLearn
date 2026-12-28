@@ -328,9 +328,11 @@ class GatewayTest(unittest.IsolatedAsyncioTestCase):
         task = asyncio.create_task(gateway.generate(REQUEST))
         await entered.wait()
         await self.error(Failure.OVERLOAD, gateway.generate(REQUEST))
-        task.cancel()
-        with self.assertRaises(asyncio.CancelledError):
-            await task
+        with self.assertLogs("dailylearn.gemini", level="INFO") as logs:
+            task.cancel()
+            with self.assertRaises(asyncio.CancelledError):
+                await task
+        self.assertEqual([record.category for record in logs.records if record.msg == "gemini_attempt"], ["cancelled"])
         self.assertEqual(gateway.metrics()["active"], 0)
         await gateway.generate(REQUEST)
 

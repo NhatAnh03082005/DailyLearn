@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -36,6 +37,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
@@ -53,6 +55,7 @@ internal fun ReaderScreen(
     onBack: () -> Unit,
     onSavePage: ((Int) -> Unit)? = null,
     notes: ReaderNotes? = null,
+    onDocumentAnswer: ((String) -> Unit)? = null,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     var notePage by remember(model) { mutableStateOf<ReaderNotePage?>(null) }
@@ -102,20 +105,23 @@ internal fun ReaderScreen(
                 }
                 state.pageText?.let { text ->
                     ElevatedCard(Modifier.fillMaxWidth().semantics { contentDescription = pageLabel }) {
-                        SelectionContainer {
-                            Text(text, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
-                        }
+                        ReaderSelectableText(text, onDocumentAnswer, Modifier.padding(16.dp))
                     }
                 }
                 state.extractedPdfText?.let { text ->
                     TextButton(onClick = { showPageText = !showPageText }) {
                         Text(stringResource(if (showPageText) R.string.reader_hide_text else R.string.reader_show_text))
                     }
-                    if (showPageText) SelectionContainer { Text(text) }
+                    if (showPageText) ReaderSelectableText(text, onDocumentAnswer)
                 }
                 if (state.isRendering) CircularProgressIndicator()
                 state.error?.let { StudyError(it) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (onDocumentAnswer != null && state.pageCount > 0) {
+                        TextButton(onClick = { onDocumentAnswer("") }) {
+                            Text(stringResource(R.string.reader_document_ai))
+                        }
+                    }
                     if (notes != null && state.pageCount > 0) {
                         TextButton(onClick = { notePage = model.notePage(state.pageNumber) }) {
                             Text(stringResource(R.string.reader_note_open))
@@ -188,5 +194,22 @@ internal fun ReaderScreen(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun ReaderSelectableText(text: String, onDocumentAnswer: ((String) -> Unit)?, modifier: Modifier = Modifier) {
+    if (onDocumentAnswer == null) {
+        SelectionContainer { Text(text, modifier, style = MaterialTheme.typography.bodyLarge) }
+        return
+    }
+    var selection by remember(text) { mutableStateOf(TextFieldValue(text)) }
+    BasicTextField(value = selection, onValueChange = { selection = it }, readOnly = true,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = MaterialTheme.colorScheme.onSurface),
+        modifier = modifier.fillMaxWidth())
+    if (!selection.selection.collapsed) {
+        TextButton(onClick = {
+            onDocumentAnswer(text.substring(selection.selection.min, selection.selection.max).take(3_800))
+        }) { Text(stringResource(R.string.reader_document_ask_selection)) }
     }
 }
