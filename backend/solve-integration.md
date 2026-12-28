@@ -104,3 +104,18 @@ For the separate Firebase smoke, use `python -m backend.smoke_firebase_solve`
 with Auth and Firestore emulators and the host's Python dependencies. See the
 [team handoff](../docs/assessment-integration-handoff.md) for setup and the
 full signed-in demonstration.
+
+## Kiểm Groq Free Tier qua mạng thật
+
+Chạy `python -m backend.smoke_groq --confirm-free-project`. Khi dùng worktree riêng, truyền thêm `--env-file` trỏ tới backend dotenv đã có. Script chạy Router và HTTPX trực tiếp, in câu trả lời tổng hợp và chỉ số. Đặt `GROQ_API_KEY` trong dotenv, `GROQ_FREE_PROJECT_CONFIRMED=true` sau khi xác minh Free Tier, và giữ hai ID chính thức `openai/gpt-oss-20b` và `openai/gpt-oss-120b`. Kiểm kê model bằng HTTPS trực tiếp xác nhận cả hai ID hoạt động.
+
+| Ca synthetic | Model | Đầu ra | TTFT | Tổng | Token vào / ra (suy luận) | Token ra / giây |
+| --- | --- | --- | --- | --- | --- | --- |
+| Cộng 17 + 25, JSON | 20B | 42, phép tách hàng chục và đơn vị đúng | — | 1.633 ms | 154 / 103 (10) | 63,06 |
+| Giải 7x − 5 = 51, JSON | 120B | x = 8, hai bước đúng | — | 798 ms | 207 / 266 (220) | 333,16 |
+| Giải thích màu lá, stream | 20B | Có diệp lục và phản xạ ánh sáng xanh. Có cụm từ giải thích hấp thụ chưa chính xác | 428 ms | 501 ms | 99 / 71 (7) | 141,61 |
+| Đạo hàm 3x² + 2x, stream | 120B | 6x + 2, giải thích đúng quy tắc lũy thừa | 942 ms | 1.241 ms | 114 / 340 (119) | 274,02 |
+
+Token/giây là số token hoàn thành Groq báo cáo chia cho toàn bộ thời gian yêu cầu, gồm token suy luận. Đây là các phép đo một lượt. Hai lần JSON đạt kiểm tra schema. Hủy sau delta đầu ở 572 ms, kết thúc mà không nhận terminal result, sau đó stream mới vẫn hoạt động. Deadline mô phỏng bằng ngân sách client 20 ms trên kết nối thật trả lỗi `deadline` trước nội dung. Upstream từ chối body thiếu message bằng HTTP 400. Kiểm ánh xạ HTTP 429 và `Retry-After` cục bộ, chưa tạo tình huống cạn quota thật. Fallback chỉ bật theo cấu hình. Ca Groq không cấu hình chủ động dùng Gemini thật `gemini-3.5-flash-lite`, đáp án 15, 1.243 ms, 14 token vào, 2 ra và 64 suy luận. Các prompt khác nhau nên số đo chưa dùng để xếp hạng Groq và Gemini.
+
+Chạy backend F20 thật với Auth/Firestore Emulator theo hướng dẫn ở trên, sau đó chạy `python -m backend.smoke_routed_solve --port 8088 --confirm-free-project` với các emulator mặc định 19099/18080 hoặc truyền hai tùy chọn cổng. Bằng chứng PR #18 dùng GPT-OSS 120B cho cả hai route. `POST /v1/solve/hint` trả HTTP 200 trong 1.580 ms và `POST /v1/solve` trả HTTP 200 trong 747 ms với kết quả `4x^3`, bước giải và danh sách nguồn rỗng cho đề không đính kèm tài liệu. HTTP 401, 403 khác tài khoản và 400 input rỗng đều đạt.

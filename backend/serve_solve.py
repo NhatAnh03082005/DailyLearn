@@ -96,7 +96,7 @@ def main():
     search = None
     storage_host = os.environ.get("FIREBASE_STORAGE_EMULATOR_HOST")
     if (auth_host and storage_host) or (not auth_host and args.storage_bucket):
-        from embeddings import MultilingualEncoder
+        from backend.embeddings import MultilingualEncoder
         from google.cloud import storage
 
         bucket = args.storage_bucket or f"{project_id}.appspot.com"
