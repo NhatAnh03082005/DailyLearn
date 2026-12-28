@@ -27,7 +27,7 @@ SSE gửi `delta` có `text`; `done` trả `citations`, `providedPages`, `citedP
 | Q&A quy tắc lũy thừa, đáp án đúng 2x, trích đúng trang 2 | gemini-3.5-flash-lite | 8.308 ms | 8.345 ms | 3.969 ms | 316 / 21 |
 | Tóm tắt hai trang văn bản, trích cả hai | gemini-3.5-flash-lite | 2.129 ms | 2.563 ms | 2.297 ms | 309 / 184 |
 
-Kiểm thử đối chiếu sự kiện SSE, trích dẫn với PDF thật và loại trang trắng khỏi danh sách đã lập chỉ mục. Tài khoản khác hoặc yêu cầu chưa cho phép gửi nguồn bị từ chối trước model. Lượt thử đầu với `gemini-4-hydrogen` gặp lỗi kết nối sau khoảng 30 giây. Lần chạy tái lập ở trên chọn `AI_MODELS=gemini-3.5-flash-lite` và `AI_THINKING_LEVEL=low`, mỗi thao tác chỉ cho một lượt upstream. Groq chưa nghiệm thu thật vì thiếu khóa xác nhận Free Tier và cần phép đo riêng.
+Kiểm thử đối chiếu sự kiện SSE, trích dẫn với PDF thật và loại trang trắng khỏi danh sách đã lập chỉ mục. Tài khoản khác hoặc yêu cầu chưa cho phép gửi nguồn bị từ chối trước model. Lượt thử đầu với `gemini-4-hydrogen` gặp lỗi kết nối sau khoảng 30 giây. Lần chạy tái lập ở trên chọn `AI_MODELS=gemini-3.5-flash-lite` và `AI_THINKING_LEVEL=low`, mỗi thao tác chỉ cho một lượt upstream. Groq 20B và 120B đã nghiệm thu qua HTTPX trực tiếp. Xem bảng đo và lệnh trong [F20](../backend/solve-integration.md).
 
 ## Android
 
@@ -38,3 +38,9 @@ Nút **Tạo 10 thẻ nháp** gọi API nháp tài liệu. Màn Trợ lý hiển
 Kiểm thử Android trên Pixel 8 API 34 dùng Firebase Auth, upload PDF thật qua Storage Emulator và gọi API tài liệu thật. `DocumentAnswerAcceptanceTest` đọc SSE chứa đáp án đúng và kiểm ID, phiên bản và trang 2 của trích dẫn. Phép thử xác minh dữ liệu liên kết từ transport, chưa mô phỏng thao tác bấm liên kết trong UI. Trace Gemini ghi 1.984 ms upstream, 316/21 token và kết thúc thành công. Giữ bản API 35+ cho kiểm thử chọn text layer từ PDF gốc.
 
 Ca thử PDF có một lệnh nhúng vô hại cũng trả đúng đáp án 2x và trích đúng trang, bỏ qua lệnh trong ngữ liệu. `--cancel-only` đóng kết nối SSE thật sau delta đầu. Kiểm tra log hiện tại phát hiện gateway gắn lần hủy thành `invalid_request`. Nhãn đã đổi thành `cancelled` và được xác minh qua regression test vòng lặp gateway, với circuit ở trạng thái trung tính.
+
+## Kiểm câu trả lời có căn cứ
+
+Một lượt kiểm Android trên Groq 20B trả đáp án nhưng thiếu nhãn trang 2. Backend chỉ trả SSE `done` nếu có nhãn hợp lệ hoặc nếu Q&A trả đúng thông báo thiếu thông tin đã định theo ngôn ngữ. Payload thiếu nguồn khác trả `error` theo chuẩn hiện tại. Android giữ câu hỏi, bỏ câu trả lời dở khi lỗi. Retry là thao tác mới của người dùng.
+
+Chạy `python -m backend.smoke_study_rag --port 8085 --confirm-free-project --check-insufficient`. Ca Groq 20B với Firebase Emulator và PDF thật đạt Q&A đúng 2x/trang 2 (6.013 ms delta đầu, 6.085 ms tổng khi index lạnh) và tóm tắt có nguồn trang 1–2 (884 ms / 1.036 ms khi index ấm). Hỏi ngoài PDF nhận đúng câu thiếu bằng chứng và citation rỗng. Groq báo Q&A 466/51 token vào/ra, tóm tắt 421/139.
