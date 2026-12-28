@@ -1,5 +1,6 @@
 """Run the signed-in F20 API on loopback for Android development."""
 import argparse
+from contextlib import nullcontext
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
 from pathlib import Path
@@ -8,10 +9,12 @@ from threading import BoundedSemaphore
 from backend.gemini_config import backend_environment, parse_settings
 from backend.gemini_gateway import GeminiGateway
 from backend.quota_service import QuotaStore
+from backend.routed_solve_gateway import RoutedSolveGateway
 from backend.solve_firebase import build_firebase_solve_service
 from backend.solve_http import handle_solve_post
 from backend.solve_pdf import FirebasePdfSearch
 from backend.solve_service import SolveError
+from backend.study_provider import GroqProvider, GroqSettings, StudyProviderRouter
 
 
 class SolveServer(ThreadingHTTPServer):
@@ -81,16 +84,19 @@ def main():
         app = firebase_admin.initialize_app(options={"projectId": project_id, "httpTimeout": 10})
         client = firestore.client(app)
 
-    gateway = GeminiGateway(parse_settings(backend_environment()), live_authorized=(
+    environment = backend_environment()
+    gateway = GeminiGateway(parse_settings(environment), live_authorized=(
         os.environ.get("DAILYLEARN_GEMINI_FREE_PROJECT_CONFIRMED") == "1"
     ))
-    if not gateway.configured:
-        parser.error("Set GEMINI_API_KEYS and start through gemini_cli run --confirm-free-project.")
+    groq = GroqSettings.parse(environment)
+    groq_configured = groq.confirmed and bool(groq.key)
+    if not gateway.configured and not groq_configured:
+        parser.error("Configure a confirmed Free Tier provider for F20.")
 
     search = None
     storage_host = os.environ.get("FIREBASE_STORAGE_EMULATOR_HOST")
     if (auth_host and storage_host) or (not auth_host and args.storage_bucket):
-        from embeddings import MultilingualEncoder
+        from backend.embeddings import MultilingualEncoder
         from google.cloud import storage
 
         bucket = args.storage_bucket or f"{project_id}.appspot.com"
@@ -109,13 +115,21 @@ def main():
         return search(*params)
 
     quota = QuotaStore(args.database)
-    service = build_firebase_solve_service(
-        app, client, search_scoped=search_scoped, reserve_request=quota.reserve_request,
-        gemini_gateway=gateway, require_index=False,
-    )
-    with SolveServer(("127.0.0.1", args.port), make_handler(service)) as server:
-        print(f"F20 listening on http://127.0.0.1:{server.server_port}", flush=True)
-        server.serve_forever()
+    active_gateway = nullcontext(gateway)
+    if groq_configured:
+        router = StudyProviderRouter(
+            GroqProvider(groq.key, free_confirmed=True, timeout=groq.timeout, retries=groq.retries),
+            gateway, fast_model=groq.fast_model, reasoning_model=groq.reasoning_model, fallback=groq.fallback,
+        )
+        active_gateway = RoutedSolveGateway(router)
+    with active_gateway as provider_gateway:
+        service = build_firebase_solve_service(
+            app, client, search_scoped=search_scoped, reserve_request=quota.reserve_request,
+            gemini_gateway=provider_gateway, require_index=False,
+        )
+        with SolveServer(("127.0.0.1", args.port), make_handler(service)) as server:
+            print(f"F20 listening on http://127.0.0.1:{server.server_port}", flush=True)
+            server.serve_forever()
 
 
 if __name__ == "__main__":
