@@ -126,6 +126,8 @@
     <string name="reader_title">Trình đọc</string>
     <string name="scan_ocr_advanced_text">Gửi trang để nhận dạng chữ</string>
     <string name="scan_ocr_advanced_layout">Gửi trang để nhận dạng bố cục</string>
+    <string name="scan_camera_permission">Bật quyền camera để chụp trang, hoặc chọn ảnh có sẵn.</string>
+    <string name="scan_system_camera">Mở camera hệ thống</string>
     <string name="library_private_search">Tra cứu thư viện cá nhân</string>
     <string name="library_search_saved">Bản lưu ngoại tuyến</string>
     <string name="library_search_semantic">Tìm ngữ nghĩa online</string>

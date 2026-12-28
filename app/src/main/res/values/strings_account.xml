@@ -126,6 +126,8 @@
     <string name="reader_title">Reader</string>
     <string name="scan_ocr_advanced_text">Send page for text OCR</string>
     <string name="scan_ocr_advanced_layout">Send page for layout OCR</string>
+    <string name="scan_camera_permission">Allow camera access to capture a page, or pick an existing image.</string>
+    <string name="scan_system_camera">Open system camera</string>
     <string name="library_private_search">Search my library</string>
     <string name="library_search_saved">Saved copies</string>
     <string name="library_search_semantic">Online semantic</string>
