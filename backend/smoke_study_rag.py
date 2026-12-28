@@ -27,7 +27,7 @@ def events(response):
             name = None
 
 
-def run(port, flashcards_only=False):
+def run(port, flashcards_only=False, cancel_only=False):
     project = os.environ.get("FIREBASE_PROJECT_ID")
     auth = os.environ.get("FIREBASE_AUTH_EMULATOR_HOST")
     database = os.environ.get("FIRESTORE_EMULATOR_HOST")
@@ -65,6 +65,14 @@ def run(port, flashcards_only=False):
         try:
             assert http.post(url, headers={"Authorization": f"Bearer {denied}"}, json=body).status_code == 403
             assert http.post(url, headers=headers, json={**body, "allowProviderProcessing": False}).status_code == 400
+            if cancel_only:
+                request = {**body, "kind": "summarize", "question": "Giải thích chi tiết từng phần của tài liệu."}
+                with http.stream("POST", url, headers=headers, json=request) as response:
+                    response.raise_for_status()
+                    first, payload = next(events(response))
+                    assert first == "delta" and payload["text"]
+                print("PASS: real SSE client disconnected immediately after the first model delta.")
+                return
             if flashcards_only:
                 draft_body = {key: value for key, value in body.items() if key not in ("kind", "question")}
                 started = perf_counter()
@@ -119,6 +127,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8085)
     parser.add_argument("--confirm-free-project", action="store_true", required=True)
-    parser.add_argument("--flashcards-only", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--flashcards-only", action="store_true")
+    mode.add_argument("--cancel-only", action="store_true")
     args = parser.parse_args()
-    run(args.port, args.flashcards_only)
+    run(args.port, args.flashcards_only, args.cancel_only)

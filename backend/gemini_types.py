@@ -11,6 +11,7 @@ class Failure(str, Enum):
     TRANSIENT = "transient"
     CONNECTION = "connection"
     DEADLINE = "deadline"
+    CANCELLED = "cancelled"
     QUOTA = "quota"
     AUTH = "authorization"
     SAFETY = "safety"

@@ -304,7 +304,7 @@ class GeminiGateway:
                     usage, version = None, None
                     buffer, text_parts = "", []
                     size, done = 0, False
-                    error = GatewayError(Failure.INVALID_REQUEST)  # Neutral circuit if consumer cancels.
+                    error = GatewayError(Failure.CANCELLED)  # Neutral circuit if the consumer ends the stream.
                     try:
                         iterator = self.transport.exchange(model, credential, payload, streaming=streaming,
                                                            timeout=attempt_deadline - attempt_started)
