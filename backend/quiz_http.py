@@ -1,4 +1,4 @@
-"""HTTP transport for the C2 draft quiz contract."""
+"""HTTP transport for the C2a quiz contract."""
 
 import json
 

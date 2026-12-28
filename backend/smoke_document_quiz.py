@@ -1,4 +1,4 @@
-"""Opt-in live C2 draft acceptance with a public local fixture and Firebase emulators."""
+"""Opt-in live C2a acceptance with a public local fixture and Firebase emulators."""
 
 import argparse
 import os
@@ -56,6 +56,7 @@ def run(port):
             assert generate(body, denied).status_code == 403
             assert generate({**body, "documentVersion": 2}).status_code == 409
             assert generate({**body, "questionCount": 0}).status_code == 400
+            assert generate({**body, "questionCount": 11}).status_code == 400
             started = perf_counter()
             response = generate(body)
             response.raise_for_status()
@@ -63,6 +64,8 @@ def run(port):
             result = response.json()
             RESPONSE.validate(result)
             question, = result["questions"]
+            assert len(question["options"]) == 4
+            assert question["sources"]
             for citation in question["sources"]:
                 assert citation["documentId"] == "derivatives" and citation["documentVersion"] == 1
                 assert citation["excerpt"] in " ".join(pages[citation["pageNumber"] - 1].extract_text().split())
@@ -70,7 +73,7 @@ def run(port):
             assert generate({**body, "language": "en"}).status_code == 409
             document.update({"deletedAtMillis": 1})
             assert generate(body).status_code == 404
-            print(f"PASS real Gemini quiz and C2 draft shape, citation and replay checks ({elapsed} ms)")
+            print(f"PASS real Gemini quiz and C2a shape, citation and replay checks ({elapsed} ms)")
             print(f"Question: {question['prompt']}")
             print(f"Answer: {next(option['text'] for option in question['options'] if option['optionId'] == question['correctOptionId'])}")
             print(f"Explanation: {question['explanation']}")

@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "quiz",
-  "$comment": "Proposed wire/storage (DTO) shape, not a domain model. Pending items: docs/DECISIONS.md.",
+  "$comment": "C2a response DTO, version 1. See docs/DECISIONS.md.",
   "type": "object",
   "properties": {
     "schemaVersion": {
@@ -58,7 +58,8 @@
                 "text"
               ]
             },
-            "minItems": 2
+            "minItems": 4,
+            "maxItems": 4
           },
           "correctOptionId": {
             "type": "string",
@@ -114,7 +115,8 @@
           "sources"
         ]
       },
-      "minItems": 1
+      "minItems": 1,
+      "maxItems": 10
     }
   },
   "required": [
