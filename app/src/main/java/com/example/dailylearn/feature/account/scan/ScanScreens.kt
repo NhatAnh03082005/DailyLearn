@@ -184,8 +184,22 @@ internal fun ScanReviewScreen(model: ScanViewModel, onSaved: (String) -> Unit, o
                 minLines = 4,
                 modifier = Modifier.fillMaxWidth(),
             )
-            TextButton(onClick = { model.onRetryOcr(page.pageId) }, enabled = page.processedPath != null && !page.isProcessing) {
-                Text(stringResource(R.string.scan_ocr_retry))
+            if (page.ocrStatus == OcrStatus.RUNNING) {
+                TextButton(onClick = { model.onCancelOcr(page.pageId) }) { Text(stringResource(R.string.assessment_cancel)) }
+            } else {
+                val canRead = page.processedPath != null && !page.isProcessing
+                TextButton(onClick = { model.onRetryOcr(page.pageId) }, enabled = canRead) {
+                    Text(stringResource(R.string.scan_ocr_retry))
+                }
+                if (model.advancedOcrAvailable && canRead) {
+                    Text(stringResource(R.string.assessment_advanced_notice), style = MaterialTheme.typography.bodySmall)
+                    TextButton(onClick = { model.onAdvancedOcr(page.pageId, layout = false) }) {
+                        Text(stringResource(R.string.scan_ocr_advanced_text))
+                    }
+                    TextButton(onClick = { model.onAdvancedOcr(page.pageId, layout = true) }) {
+                        Text(stringResource(R.string.scan_ocr_advanced_layout))
+                    }
+                }
             }
         }
         OutlinedTextField(

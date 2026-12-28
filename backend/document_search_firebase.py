@@ -50,7 +50,10 @@ class FirebaseDocumentIndex:
             blob.reload(timeout=5, retry=None)
             if blob.size is None or not 0 < blob.size <= MAX_PDF_BYTES or blob.generation is None:
                 raise SolveError("NOT_FOUND")
-            cache_key = (bounds.version, bounds.page_count, path, blob.generation)
+            version = document.collection("versions").document(str(bounds.version)).get(timeout=5, retry=None)
+            version_data = version.to_dict() or {}
+            reviewed_pages = self._reviewed_pages(version_data, path, bounds)
+            cache_key = (bounds.version, bounds.page_count, path, blob.generation, version.update_time)
             with self.lock:
                 cached = self.indices.pop(owner_document, None)
                 if cached is not None and cached[0] == cache_key:
@@ -61,7 +64,8 @@ class FirebaseDocumentIndex:
                     )
                     if self.encoder is None:
                         self.encoder = self.encoder_factory()
-                    index = DocumentIndex(contents, document_id, bounds.version, bounds.page_count, self.encoder)
+                    index = DocumentIndex(contents, document_id, bounds.version, bounds.page_count, self.encoder,
+                                          reviewed_pages=reviewed_pages)
                 self.indices[owner_document] = (cache_key, index)
                 if len(self.indices) > self.cache_size:
                     self.indices.popitem(last=False)
@@ -70,3 +74,14 @@ class FirebaseDocumentIndex:
             raise SolveError("NOT_FOUND") from None
         except GoogleAPICallError:
             raise SolveError("UNAVAILABLE") from None
+
+    @staticmethod
+    def _reviewed_pages(version, path, bounds):
+        if (version.get("version") != bounds.version or version.get("storagePath") != path
+                or version.get("pageCount") != bounds.page_count or version.get("mimeType") != "application/pdf"):
+            return ()
+        pages = version.get("ocrPages")
+        if (not isinstance(pages, list) or len(pages) != bounds.page_count
+                or not all(isinstance(text, str) for text in pages)):
+            return ()
+        return tuple(pages)

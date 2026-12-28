@@ -53,7 +53,7 @@ class Coverage:
                 "partiallyIndexedPages": self.partial_pages}
 
 
-def extract_passages(contents, document_id, version, page_count):
+def extract_passages(contents, document_id, version, page_count, reviewed_pages=()):
     if (not 0 < len(contents) <= MAX_PDF_BYTES or b"%PDF-" not in contents[:1024]
             or not 1 <= page_count <= MAX_PDF_PAGES):
         raise ValueError("PDF header or import limits are invalid.")
@@ -64,6 +64,8 @@ def extract_passages(contents, document_id, version, page_count):
     passages, complete, partial = [], [], []
     for page_number, page in enumerate(reader.pages, 1):
         page_text = " ".join((page.extract_text() or "").split())
+        if not page_text and page_number <= len(reviewed_pages):
+            page_text = " ".join(reviewed_pages[page_number - 1].split())
         start = 0
         for number in range(1, MAX_CHUNKS_PER_PAGE + 1):
             if start >= len(page_text):
@@ -82,8 +84,8 @@ def extract_passages(contents, document_id, version, page_count):
 
 
 class DocumentIndex:
-    def __init__(self, contents, document_id, version, page_count, encoder):
-        self.passages, self.coverage = extract_passages(contents, document_id, version, page_count)
+    def __init__(self, contents, document_id, version, page_count, encoder, reviewed_pages=()):
+        self.passages, self.coverage = extract_passages(contents, document_id, version, page_count, reviewed_pages)
         self.vector_index = None
         self.sql_lock = Lock()
         self.keywords = sqlite3.connect(":memory:", check_same_thread=False)

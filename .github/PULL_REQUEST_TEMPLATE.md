@@ -24,7 +24,7 @@ Screen or command, input, expected result:
 ## Impact
 - [ ] Contract change — producers/consumers tagged, compatibility:
 - [ ] Database change (migration, schema JSON, old-data test):
-- [ ] Dependency change (reason and scope). Record affected parties' agreement for shared or build changes.
+- [ ] Dependency change (reason and scope). Record the applicable D09 decision for shared or build changes.
 - [ ] Firebase Rules change:
 - [ ] Removes legacy code (dependencies checked and affected parties agreed):
 - [ ] None of the above
@@ -36,7 +36,7 @@ Screen or command, input, expected result:
 - [ ] Strings in both languages
 - [ ] Checked build, lint, tests and GitHub Actions for the final changes. Baseline failures have evidence.
 - [ ] Resolved merge conflicts and blocking issues raised on the PR.
-- [ ] Recorded affected parties' agreement for any contract, shared component, shared database, build or cross-feature change.
+- [ ] Recorded the agreement or project-leader decision (D09), rationale, compatibility impact and affected members for shared changes.
 
 The author can merge using a Merge Commit after completing self-review and the applicable gates.
 Retain the head branch locally and on the remote after merging.

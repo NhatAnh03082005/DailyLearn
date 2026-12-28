@@ -8,7 +8,7 @@
 2. Đọc mã F trong proposal, mở hợp đồng, xem code hiện có.
 3. Viết theo tầng domain (model, interface, quy tắc) → data → presentation → `di/`. Dùng [ví dụ hợp đồng](../contracts/examples) để tạo fixture độc lập. Các điểm đang chờ duyệt xem trong [DECISIONS](DECISIONS.md#b-chờ-quyết-định).
 4. Kiểm: `./gradlew :app:assembleDebug :app:lintDebug :app:testDebugUnitTest`, `python tools/check_architecture.py`, và cổng khác nếu [áp dụng](QUALITY_STANDARDS.md#2-cổng-chất-lượng-d11).
-5. Tự xem `git diff`; commit trên nhánh công việc, push nhánh đó và mở PR theo mẫu. Kiểm tra CI và ghi đồng thuận nếu thay đổi phần dùng chung. Khi đủ điều kiện, tác giả được tự merge bằng Merge Commit.
+5. Tự xem `git diff`; commit trên nhánh công việc, push nhánh đó và mở PR theo mẫu. Kiểm tra CI và ghi quyết định theo D09 nếu thay đổi phần dùng chung. Khi đủ điều kiện, tác giả được tự merge bằng Merge Commit.
 6. Kiểm lại trên `main`, giữ nhánh local và remote, rồi báo các bên liên quan theo [mẫu nội dung bàn giao](GIT_WORKFLOW.md#4-thông-báo-sau-merge).
 
 ### Các mục cần xác nhận cùng nhóm
@@ -23,7 +23,7 @@ Cả nhóm đọc C1, xác nhận nguyên tắc giữ nhánh D03–D04, đọc q
 | Nhật Anh | P05, P06, P07, P08, P10, P12 |
 | Thịnh | P07, P10, P11, P12 |
 
-Các consumer liên quan cũng xác nhận P02. Bảng này chỉ tóm tắt đầu mối trong sổ quyết định. Nội dung C1–C7 và P01–P13 vẫn chờ thống nhất.
+Các consumer liên quan cũng xác nhận P02. Bảng này chỉ tóm tắt đầu mối trong sổ quyết định. Tra trạng thái mới nhất của C1–C7 và P01–P13 trong sổ quyết định.
 
 ## Phạm Bảo Huy · F-TK01–04
 - Hợp đồng: [C1](INTEGRATION_CONTRACTS.md#c1-phiên-điều-hướng-đồng-bộ-huy--cả-nhóm).

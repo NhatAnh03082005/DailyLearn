@@ -26,6 +26,7 @@ import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyPanel
 import com.example.dailylearn.core.ui.StudyError
+import com.example.dailylearn.feature.assessment.presentation.ExerciseMathText
 
 @Composable
 internal fun AssessmentScreen(
@@ -57,11 +58,12 @@ internal fun AssessmentScreen(
     sourceInput: (@Composable (Boolean) -> Unit)? = null,
     questionInput: (@Composable (Boolean, (String) -> Unit) -> Unit)? = null,
     onQuestionChanged: (String) -> Unit = {},
+    hint: (suspend (SolveRequest) -> String)? = null,
     assessmentLinks: @Composable ColumnScope.() -> Unit = {},
 ) {
     val key = (listOf(userId.orEmpty(), initialRequest.workspaceId, fixtureMode.toString(), solverScope) +
         initialRequest.documentIds).joinToString("") { "${it.length}:$it" }
-    val model = viewModel(key = key) { SolveViewModel(initialRequest, solve, eventSink, userId, eventOutbox) }
+    val model = viewModel(key = key) { SolveViewModel(initialRequest, solve, eventSink, userId, eventOutbox, hint) }
     val state by model.state.collectAsStateWithLifecycle()
     LaunchedEffect(model) {
         if (sourceInput != null) model.edit(initialRequest.question)
@@ -90,12 +92,24 @@ internal fun AssessmentScreen(
             modifier = Modifier.fillMaxWidth(),
             isError = state.error == ErrorCode.INVALID_INPUT,
         )
-        Button(
+        if (hint != null && state.hint == null && state.solution == null) {
+            Button(enabled = !state.loading, onClick = model::requestHint, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.assessment_hint_request))
+            }
+        }
+        state.hint?.let { content ->
+            StudyPanel {
+                Text(stringResource(R.string.assessment_hint_title), style = MaterialTheme.typography.titleMedium)
+                ExerciseMathText(content)
+            }
+        }
+        if (hint == null || state.hint != null || state.hintFailed) Button(
             enabled = !state.loading && state.solution == null,
             onClick = model::submit,
             modifier = Modifier.fillMaxWidth(),
         ) {
             val action = when {
+                hint != null -> R.string.assessment_show_solution
                 fromImage -> R.string.assessment_solve_from_image
                 fixtureMode -> R.string.solve_exercise
                 else -> R.string.assessment_solve_live
@@ -113,8 +127,8 @@ internal fun AssessmentScreen(
         }
         state.solution?.let { result ->
             StudyPanel {
-                Text(stringResource(R.string.exercise_answer, result.answer), style = MaterialTheme.typography.titleLarge)
-                result.steps.forEach { Text(it) }
+                ExerciseMathText(stringResource(R.string.exercise_answer, result.answer), style = MaterialTheme.typography.titleLarge)
+                result.steps.forEach { ExerciseMathText(it) }
                 result.citations.forEach { citation ->
                     CitationLink(citation, onOpenCitation)
                     onSaveCitation?.let { save ->

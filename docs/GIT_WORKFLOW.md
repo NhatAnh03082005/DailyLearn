@@ -71,9 +71,9 @@ Type: `feat fix docs refactor test chore style perf ci`. Scope tùy chọn (`qui
 - Title theo đúng định dạng commit. Dùng [mẫu PR](../.github/PULL_REQUEST_TEMPLATE.md).
 - MUST ghi mã F, cách thử, kết quả test thực tế; ảnh cho thay đổi UI; nêu thay đổi hợp đồng, database, dependency.
 - Review từ đồng đội là tùy chọn. Mọi tác giả phải self-review và được phép tự merge PR của mình bằng Merge Commit sau khi hoàn thành cổng chất lượng (D05).
-- Thay đổi ảnh hưởng ranh giới phải được các bên liên quan thống nhất **trước khi merge**. Ghi rõ kết quả thống nhất hoặc đường dẫn trao đổi trong PR.
+- Trước khi merge thay đổi ảnh hưởng ranh giới, ghi trong PR quyết định của các bên liên quan hoặc quyết định được project leader chốt theo D09. Nêu lý do, ảnh hưởng tương thích và các thành viên cần nhận bàn giao. Các cổng chất lượng vẫn áp dụng.
 
-| Thay đổi | Bên cần thống nhất |
+| Thay đổi | Bên cần phối hợp và nhận bàn giao |
 | --- | --- |
 | Hợp đồng, `core/domain`, `core/model`, port trong `core/data` | producer **và** consumer liên quan (D09) |
 | `core/ui`, theme, điều hướng, session, sync, `di/`, Gradle, Manifest | Huy và người bị ảnh hưởng |
@@ -82,7 +82,7 @@ Type: `feat fix docs refactor test chore style perf ci`. Scope tùy chọn (`qui
 | Thay đổi ảnh hưởng tính năng khác | chủ các tính năng bị ảnh hưởng |
 | Xóa code ngoài phạm vi | người bị ảnh hưởng, theo D06 |
 
-Giữ hợp đồng đã thống nhất. Khi cần đổi, làm theo [quy trình hợp đồng](INTEGRATION_CONTRACTS.md#đổi-hợp-đồng-d09) với producer và consumer. Ghi nhận sự đồng thuận trong PR hoặc issue.
+Giữ hợp đồng đã thống nhất. Khi cần đổi, làm theo [quy trình hợp đồng](INTEGRATION_CONTRACTS.md#đổi-hợp-đồng-d09) với producer và consumer. Ghi quyết định trong PR hoặc issue, đồng bộ sổ quyết định và chuẩn bị thông báo cho các bên bị ảnh hưởng.
 
 - Chỉ merge sau khi kiểm tra kết quả build, lint, test và CI của bản cuối, ghi bằng chứng cho lỗi baseline nếu có, xử lý các vấn đề chặn đã nêu và giải quyết conflict. [Cổng chất lượng](QUALITY_STANDARDS.md#2-cổng-chất-lượng-d11)
 - Khi có góp ý, xử lý trên nhánh công việc và chạy lại các kiểm tra liên quan.

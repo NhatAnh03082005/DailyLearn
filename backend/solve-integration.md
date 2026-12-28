@@ -91,6 +91,13 @@ dispatches a model call. F07 and other feature consumers can adopt the shared
 interface with their owners; their feature implementations are independent.
 
 Run `python -m unittest backend.test_solve -v` from the repository root.
+
+### F-TL05 · Gợi ý trước lời giải
+
+`POST /v1/solve/hint` nhận cùng body và Firebase ID token với `POST /v1/solve`. Response trả `{"hint":"..."}`. Backend kiểm workspace, nguồn và quota như luồng giải bài, dùng JSON Schema riêng cho gợi ý. Trên Android, **Xin gợi ý** hiển thị hướng đi trước. **Xem lời giải đầy đủ** gọi endpoint giải bài hiện có và giữ nguyên đề. Nếu gợi ý lỗi, có thể thử lại hoặc chủ động mở lời giải. Một gợi ý và một lời giải là hai yêu cầu AI.
+
+Chạy `python -m backend.smoke_solver_hint --port 8082 --confirm-free-project` với Firebase Emulator và backend Free Tier. Ca thật cho `x^4` qua `gemini-3.5-flash-lite` trả gợi ý quy tắc lũy thừa rồi đáp án đúng `4x^3`. Gợi ý mất 2.857 ms HTTP, 2.828 ms upstream và 80/33 token vào/ra. Lời giải mất 1.552 ms HTTP, 1.516 ms upstream và 68/133 token vào/ra. Kiểm thêm 400, 401 và 403 với gợi ý. UI dùng định dạng bản địa cho số mũ và phân số LaTeX đơn giản, còn biểu thức phức tạp cần kiểm thử riêng.
+
 For the separate Firebase smoke, use `python -m backend.smoke_firebase_solve`
 with Auth and Firestore emulators and the host's Python dependencies. See the
 [team handoff](../docs/assessment-integration-handoff.md) for setup and the

@@ -290,6 +290,9 @@
     <string name="assessment_no_pdf">Chưa chọn PDF</string>
     <string name="assessment_image_review">Kiểm tra và sửa nội dung nhận dạng trước khi gửi đề bài.</string>
     <string name="assessment_image_error">Không đọc được đề từ ảnh này. Thử ảnh rõ hơn hoặc nhập đề bằng chữ.</string>
+    <string name="assessment_hint_request">Xin gợi ý</string>
+    <string name="assessment_hint_title">Gợi ý</string>
+    <string name="assessment_show_solution">Xem lời giải đầy đủ</string>
     <string name="assessment_fast_ocr">OCR nhanh</string>
     <string name="assessment_advanced_ocr">OCR nâng cao</string>
     <string name="assessment_advanced_notice">Gửi ảnh JPEG hoặc PNG lên máy chủ DailyLearn để nhận dạng. Hãy rà kết quả, nhất là chữ viết tay và tiếng Việt trong bố cục phức tạp.</string>

@@ -65,9 +65,9 @@ Android đang có [AuthRepository](../app/src/main/java/com/example/dailylearn/f
 
 | Yêu cầu | Trạng thái | Bằng chứng và phần cần làm |
 | --- | --- | --- |
-| F-TL01 / MH-TL01 | PARTIALLY_IMPLEMENTED | Library/scan hiện có nhập PDF, chụp nhiều trang, phân thư mục và hàng đợi WorkManager. Cần kiểm tình trạng chỉ mục cá nhân trên UI, OCR nâng cao và C7 |
+| F-TL01 / MH-TL01 | PARTIALLY_IMPLEMENTED | Library/scan có nhập PDF, chụp nhiều trang, phân thư mục, hàng đợi WorkManager và lựa chọn OCR theo trang. Nghiệm thu HTTP đã tra cứu được PDF ảnh từ OCR thật. Cần nghiệm thu toàn màn, trạng thái chỉ mục cá nhân và C7 |
 | F-TL02 / MH-TL02 | PARTIALLY_IMPLEMENTED | Reader dùng PdfRenderer, tìm chữ, lưu vị trí và đánh dấu. Ghi chú Room theo trang đã qua kiểm thử trên Android. Có văn bản chọn được khi có text layer trên API 35+ hoặc dữ liệu OCR cục bộ. Cần hành động hỏi trên đoạn đã chọn, C2b và bài kiểm thử chọn text layer trên API 35+ |
-| F-TL03 / MH-TL03 | API_VERIFIED | Cổng tra cứu cá nhân đã qua nghiệm thu HTTP. Cần nối Android, tra cứu offline qua dữ liệu cá nhân đã lưu, đo trên tập lớn và kiểm citation navigation |
+| F-TL03 / MH-TL03 | API_VERIFIED | API HTTP thật, màn tra cứu riêng và Room FTS cho các bản lưu đã có. Đã kiểm FTS trên thiết bị. Cần nghiệm thu toàn màn Android với PDF cá nhân thật, kiểm navigation từ kết quả sang đúng trang và đo trên tập lớn |
 | F-TL04 / MH-TL04 | PARTIALLY_IMPLEMENTED | Chat và summary hiện hữu cần chuyển sang nguồn cá nhân, hỗ trợ SSE/cancel, coverage, và mười thẻ nháp trước khi gửi C2b |
 | F-TL05 / MH-TL05 | PARTIALLY_IMPLEMENTED | `POST /v1/solve` và OCR nhanh hiện hữu. Cần OCR nâng cao, gợi ý trước lời giải, công thức và bàn giao bản nháp C2b/C3 |
 | F-TL06 | NOT_IMPLEMENTED | Schema C2a hiện có, còn chờ chốt giới hạn. Cần sinh đề thật bằng Gemini, kiểm nguồn, kiểm kết quả và nghiệm thu HTTP |
@@ -79,3 +79,9 @@ Lần chạy đầu sau khi khởi động lại API đo 1.144 ms cho truy vấn
 Vào Thư viện, mở tài liệu và chọn **Ghi chú trang**. Ghi chú rỗng khi lưu tương đương xóa ghi chú trang đó. [ReaderNotes](../app/src/main/java/com/example/dailylearn/feature/account/reader/domain/ReaderNotes.kt) và [ReaderNotesDatabase](../app/src/main/java/com/example/dailylearn/feature/account/reader/data/ReaderNotesDatabase.kt) lưu dữ liệu theo tài khoản, workspace, tài liệu, phiên bản và trang. Database riêng của Reader nằm trong thư mục cục bộ loại trừ sao lưu. Phạm vi đồng bộ cần thống nhất với Huy.
 
 Android build Debug, lint, JVM tests và APK instrumentation thành công. Trên Pixel 8 API 34, ba ca `ReaderScreenTest` và một ca `ReaderNotesDatabaseTest` đã qua. Test Room đóng và mở lại database thật, kiểm tra tách namespace theo đủ năm khóa và kiểm tra ghi chú đã xóa. Để chạy riêng ca ghi chú, dùng `gradlew.bat :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.dailylearn.feature.account.reader.data.ReaderNotesDatabaseTest`.
+
+### Tra cứu từ Thư viện F-TL03
+
+Từ Thư viện đã đăng nhập, chọn **Tra cứu thư viện cá nhân**. Ở **Bản lưu ngoại tuyến**, Android tạo chỉ mục Room FTS4 từ các tệp đã tải. Chế độ **Tìm ngữ nghĩa online** gọi API riêng qua Firebase ID token. Một kết quả mở Reader theo ID, phiên bản và trang. PDF text layer trên thiết bị yêu cầu Android API 35 trở lên. Các bản lưu thiếu văn bản hiển thị số trang chưa thể tìm. Chỉ mục cục bộ được làm mới theo danh sách bản lưu khi tra cứu.
+
+`SavedPageSearchDatabaseTest` chạy thành công trên Pixel 8 API 34, xác minh truy vấn tiếng Việt, khóa tài khoản/workspace và thay thế chỉ mục từ phiên bản cũ sang phiên bản mới trong Room thật. Build Debug, lint và JVM regression đạt.
