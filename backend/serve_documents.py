@@ -43,7 +43,15 @@ def create_app():
         bucket = storage.bucket(app=admin_app)
     access = FirebaseSolveAccess(admin_app, client, require_index=False)
     repository = FirebaseDocumentIndex(client, bucket, create_document_encoder)
-    return create_document_app(DocumentSearchService(access, repository))
+    service = DocumentSearchService(access, repository)
+    if os.environ.get("DAILYLEARN_ENABLE_ADVANCED_OCR") == "1":
+        from .advanced_ocr_http import OcrWorker, register_ocr
+
+        worker = OcrWorker(deadline_seconds=float(os.environ.get("DAILYLEARN_OCR_DEADLINE_SECONDS", "120")))
+        app = create_document_app(service, lifespan=worker.lifespan)
+        register_ocr(app, service.authenticate, worker)
+        return app
+    return create_document_app(service)
 
 
 if __name__ == "__main__":

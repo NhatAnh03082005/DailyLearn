@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.StudyDataException
@@ -14,6 +15,8 @@ import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.IndexStatus
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.core.model.UploadStatus
+import com.example.dailylearn.di.provideFastExerciseOcr
+import com.example.dailylearn.feature.assessment.data.HttpExerciseOcr
 
 internal const val ANDROID_EMULATOR_SOLVE_BASE_URL = "http://10.0.2.2:8081"
 
@@ -27,6 +30,7 @@ internal fun AuthenticatedAssessmentScreen(
     onOpenCitation: (Citation) -> Unit,
     onBack: () -> Unit,
     allowEmulatorHttp: Boolean = false,
+    advancedOcrBaseUrl: String? = null,
     onSaveCitation: ((Citation) -> Unit)? = null,
     fromImage: Boolean = false,
     requireIndexedSource: Boolean = true,
@@ -39,6 +43,15 @@ internal fun AuthenticatedAssessmentScreen(
     val latestSession by rememberUpdatedState(session)
     val latestDocuments by rememberUpdatedState(selectedDocuments)
     val latestEventSink by rememberUpdatedState(eventSink)
+    val locale = LocalConfiguration.current.locales[0]?.language
+    val fastOcr = remember(fromImage) { if (fromImage) provideFastExerciseOcr() else null }
+    val advancedOcr = remember(owner, fromImage, advancedOcrBaseUrl, locale, allowEmulatorHttp) {
+        if (fromImage && advancedOcrBaseUrl != null) {
+            HttpExerciseOcr(advancedOcrBaseUrl, allowEmulatorHttp, if (locale == "vi") "vi" else "en",
+                token = { latestSession.authenticate(owner)?.idToken },
+                checkSession = { latestSession.checkScope(owner) })
+        } else null
+    }
     val repository = remember(owner, baseUrl, allowEmulatorHttp) {
         HttpSolveRepository(
             baseUrl, owner, { latestSession.authenticate(owner) }, allowEmulatorHttp,
@@ -83,7 +96,7 @@ internal fun AuthenticatedAssessmentScreen(
         onSaveCitation = onSaveCitation?.let { save ->
             { citation -> if (canUseCitation(citation)) save(citation) }
         },
-        questionInput = if (fromImage) {{ busy, edit -> AssessmentImageInput(busy, edit) }} else null,
+        questionInput = fastOcr?.let { local -> { busy, edit -> AssessmentImageInput(busy, edit, local, advancedOcr) } },
         sourceInput = sourceInput,
         onQuestionChanged = onQuestionChanged,
         assessmentLinks = assessmentLinks,

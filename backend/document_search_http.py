@@ -57,8 +57,8 @@ def unique_fields(pairs):
     return fields
 
 
-def create_document_app(service):
-    app = FastAPI(title="DailyLearn Documents")
+def create_document_app(service, *, lifespan=None):
+    app = FastAPI(title="DailyLearn Documents", lifespan=lifespan)
 
     @app.exception_handler(SolveError)
     def handle_error(_request, error):

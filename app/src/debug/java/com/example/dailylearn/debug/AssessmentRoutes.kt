@@ -58,6 +58,7 @@ import com.example.dailylearn.feature.assessment.QuestionDraft
 import com.example.dailylearn.feature.assessment.QuizScreen
 import com.example.dailylearn.feature.assessment.SolveEventOutbox
 import java.io.IOException
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.withContext
@@ -217,9 +218,16 @@ private fun OnlineAssessment(
     var question by rememberSaveable { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     val selected = available.firstOrNull { it.documentId == selectedId }
+    val ocrUrl = remember(baseUrl, emulator) {
+        val endpoint = URL(baseUrl)
+        if (emulator && endpoint.protocol == "http" && endpoint.host in setOf("127.0.0.1", "10.0.2.2")) {
+            "http://${endpoint.host}:8083"
+        } else baseUrl
+    }
     AuthenticatedAssessmentScreen(
         owner, listOfNotNull(selected), baseUrl, session, eventSink, onOpenCitation, onBack,
         allowEmulatorHttp = emulator, onSaveCitation = onSaveCitation,
+        advancedOcrBaseUrl = ocrUrl,
         fromImage = fromImage, requireIndexedSource = false,
         question = question, onQuestionChanged = { question = it },
         sourceInput = { busy ->
