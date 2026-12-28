@@ -124,6 +124,8 @@
     <string name="profile_message_verification_sent">Đã gửi email xác minh.</string>
     <string name="profile_message_still_unverified">Chưa xác minh. Hãy mở liên kết trong email rồi thử lại.</string>
     <string name="reader_title">Trình đọc</string>
+    <string name="scan_ocr_advanced_text">Gửi trang để nhận dạng chữ</string>
+    <string name="scan_ocr_advanced_layout">Gửi trang để nhận dạng bố cục</string>
     <string name="library_private_search">Tra cứu thư viện cá nhân</string>
     <string name="library_search_saved">Bản lưu ngoại tuyến</string>
     <string name="library_search_semantic">Tìm ngữ nghĩa online</string>

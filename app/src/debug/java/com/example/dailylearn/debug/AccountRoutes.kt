@@ -9,6 +9,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
@@ -24,6 +25,7 @@ import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.di.provideReaderNotes
 import com.example.dailylearn.di.providePrivateLibrarySearch
+import com.example.dailylearn.di.provideAdvancedPageOcr
 import com.example.dailylearn.feature.account.AccountServices
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
 import com.example.dailylearn.feature.account.firebase.toErrorCode
@@ -229,8 +231,24 @@ internal fun NavGraphBuilder.accountRoutes(
 private fun scanViewModel(account: AccountIntegration): ScanViewModel {
     val context = LocalContext.current
     val session = account.ready.session
+    val language = if (LocalConfiguration.current.locales[0]?.language == "vi") "vi" else "en"
     return viewModel {
         val appContext = context.applicationContext
+        val emulator = FirebaseEnvironment.usesEmulator
+        val configured = BuildConfig.F20_BASE_URL.takeIf(String::isNotBlank)?.let(::URL)
+        val documentsUrl = when {
+            emulator && configured == null -> "http://127.0.0.1:8083"
+            emulator && configured?.protocol == "http" && configured.host in setOf("127.0.0.1", "10.0.2.2") ->
+                "http://${configured.host}:8083"
+            else -> configured?.toString()
+        }
+        fun checkScope() {
+            val active = account.ready.session
+            if (active.userId != session.userId || account.services.firebaseAuth.currentUser?.uid != session.userId) {
+                throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+            }
+            if (active.workspaceId != session.workspaceId) throw StudyDataException(ErrorCode.FORBIDDEN)
+        }
         ScanViewModel(
             workDirectory = File(appContext.filesDir, "scan-sessions/${UUID.randomUUID()}"),
             processor = ScanImageProcessor(),
@@ -257,6 +275,9 @@ private fun scanViewModel(account: AccountIntegration): ScanViewModel {
                 val fileName = LibraryValidation.safeFileName(name, LibraryValidation.MIME_PDF)
                 val imported = DocumentImporter(appContext).importLocal(pdf, fileName, ocrPages)
                 account.services.library.enqueueUpload(session, imported, folderId = null, origin = DocumentOrigin.SCAN)
+            },
+            advancedRecognizer = documentsUrl?.let {
+                provideAdvancedPageOcr(it, emulator, language, { checkScope(); account.services.auth.idToken() }, ::checkScope)
             },
         )
     }
