@@ -86,6 +86,7 @@ internal fun NavGraphBuilder.accountRoutes(
 ) {
     val services = account.services
     val session = account.ready.session
+    documentAnswerRoutes(account, nav, onBack)
     fun openReader(documentId: String, version: Int, page: Int? = null) =
         nav.navigate("account/reader/${Uri.encode(documentId)}/$version" + (page?.let { "?page=$it" } ?: ""))
 
@@ -196,6 +197,7 @@ internal fun NavGraphBuilder.accountRoutes(
                 ReaderScreen(
                     stringResource(R.string.reader_version_title, document.fileName, version),
                     model, onBack, notes = remember(context) { provideReaderNotes(context) },
+                    onDocumentAnswer = { selected -> openDocumentAnswer(nav, documentId, version, selected) },
                 )
             }
         }
