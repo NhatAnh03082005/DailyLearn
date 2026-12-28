@@ -47,13 +47,13 @@ Android đang có [AuthRepository](../app/src/main/java/com/example/dailylearn/f
 
 > C2a đề xuất `POST /v1/quizzes` với Firebase ID token. Nhờ Việt chốt số lựa chọn, giới hạn và cách dùng ID ổn định cùng mình trước khi nối giao diện. C2b cần inbox để nhận bản nháp và mở màn duyệt.
 
-`POST /v1/quizzes` C2a v1 đã nghiệm thu API. Việt triển khai `QuizGenerationRepository` ở Luyện tập. `FlashcardDraftInbox` còn PENDING theo [C2](INTEGRATION_CONTRACTS.md#c2-đề-ai-và-thẻ-nháp-công--việt). Đối chiếu [request đề mẫu](../contracts/examples/quiz-request.example.json), [response đề mẫu](../contracts/examples/quiz.example.json), [nháp thẻ mẫu](../contracts/examples/flashcard-draft-batch.example.json). Chạy `python contracts/validate.py` để kiểm schema và fixture. Cần giữ cấu hình khi lỗi, dùng ID lựa chọn đã trả về để so đáp án và kiểm phiên bản nguồn khi mở trích dẫn. Các ví dụ hiện là dữ liệu hợp đồng.
+`POST /v1/quizzes` C2a v1 đã nghiệm thu API. Việt triển khai `QuizGenerationRepository` ở Luyện tập. `FlashcardDraftInbox` C2b v1 đã có chữ ký, chờ Việt triển khai receiver theo [C2](INTEGRATION_CONTRACTS.md#c2-đề-ai-và-thẻ-nháp-công--việt). Đối chiếu [request đề mẫu](../contracts/examples/quiz-request.example.json), [response đề mẫu](../contracts/examples/quiz.example.json), [nháp thẻ mẫu](../contracts/examples/flashcard-draft-batch.example.json). Chạy `python contracts/validate.py` để kiểm schema và fixture. Cần giữ cấu hình khi lỗi, dùng ID lựa chọn đã trả về để so đáp án và kiểm phiên bản nguồn khi mở trích dẫn. Các ví dụ hiện là dữ liệu hợp đồng.
 
 ### Gửi Nhật Anh
 
 > Phần giải bài chỉ chuyển đoạn người dùng chọn vào bản nháp. Nhờ Nhật Anh chốt inbox và route mở màn soạn. Nháp sẽ không mang đường dẫn Storage, ID tài liệu hay ghi chú riêng.
 
-`CommunityDraftInbox.submit(session, draft): String` thuộc giao diện PENDING trong [C3](INTEGRATION_CONTRACTS.md#c3-bản-nháp-cộng-đồng-công--nhật-anh). Xem [community-draft.example.json](../contracts/examples/community-draft.example.json) và schema để thống nhất `draftId`, `origin`, `postType`, `body`, `title?`, `subject?`. Khi khách chuyển nháp, yêu cầu đăng nhập. Khi nội dung hợp lệ, mở màn sửa nháp và chỉ đăng sau thao tác xác nhận thuộc phân hệ Cộng đồng.
+`CommunityDraftInbox.submit(session, draft): String` được phía Nhật Anh triển khai trong [PR #28](https://github.com/NhatAnh03082005/DailyLearn/pull/28). Khi nối, theo [C3](INTEGRATION_CONTRACTS.md#c3-bản-nháp-cộng-đồng-công--nhật-anh). Xem [community-draft.example.json](../contracts/examples/community-draft.example.json) và schema để thống nhất `draftId`, `origin`, `postType`, `body`, `title?`, `subject?`. Khi khách chuyển nháp, yêu cầu đăng nhập. Khi nội dung hợp lệ, mở màn sửa nháp và chỉ đăng sau thao tác xác nhận thuộc phân hệ Cộng đồng.
 
 ### Gửi Thịnh
 

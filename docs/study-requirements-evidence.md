@@ -1,0 +1,25 @@
+# Theo dõi nghiệm thu phân hệ Trợ lý
+
+Phạm vi theo [proposal mục Trợ lý](Proposal-DailyLearn-Tro-ly-hoc-tap.md). Trạng thái dưới đây phân biệt API thật, thành phần Android, tích hợp phân hệ và APK Release.
+
+| Yêu cầu | Trạng thái | Điểm triển khai và tiêu chí đã kiểm | Phần cần kiểm hoặc tích hợp |
+| --- | --- | --- | --- |
+| F-TL01 / MH-TL01 · thư viện cá nhân | PARTIALLY_IMPLEMENTED | `FirebaseLibraryRepository`, `DocumentImporter`, `UploadWorker`, `ScanCameraDialog`. Điều hướng scan, hai chế độ OCR và upload theo tài khoản. CameraX chụp JPEG Pixel 8 API 34 [#20](https://github.com/NhatAnh03082005/DailyLearn/pull/20). C7 receiver nhập PDF thật và upload qua Firebase Emulator, trùng attachment chỉ có một tài liệu [#24](https://github.com/NhatAnh03082005/DailyLearn/pull/24). | Gắn quyền hội thoại phía Thịnh. Kiểm toàn luồng scan nhiều trang/đổi workspace và theo dõi trạng thái index trên setup tích hợp. |
+| F-TL02 / MH-TL02 · đọc PDF | PARTIALLY_IMPLEMENTED | `ReaderViewModel`, `DocumentPages`, `ReaderNotesDatabase`, `DocumentAnswerRoutes`. 3 ca hiển thị Reader, 1 ca Room ghi chú theo UID/workspace/version/trang, 1 ca Android SSE qua Groq thật và tọa độ nguồn trang 2 [#11](https://github.com/NhatAnh03082005/DailyLearn/pull/11), [#19](https://github.com/NhatAnh03082005/DailyLearn/pull/19). | ML Kit offline Pixel 8 API 34 tìm đúng trang 2 với chế độ máy bay [#25](https://github.com/NhatAnh03082005/DailyLearn/pull/25). Cần xác minh route trích dẫn trong APK Release. |
+| F-TL03 / MH-TL03 · tìm kiếm | API_VERIFIED | `DocumentIndex` và `SavedPageSearchDatabase`. PDF/Firebase Emulator/E5/FAISS/FTS5/RRF thật. Test quyền, đổi phiên bản, xóa, Unicode và workspace. Truy xuất lạnh 1.144 ms, ấm 32/31 ms trên ca mẫu [#9](https://github.com/NhatAnh03082005/DailyLearn/pull/9), [#14](https://github.com/NhatAnh03082005/DailyLearn/pull/14), [#17](https://github.com/NhatAnh03082005/DailyLearn/pull/17). | Chạy UI semantic search từ PDF người dùng, đo tập lớn và kiểm cập nhật sau khởi động lại. |
+| F-TL04 / MH-TL04 · hỏi và tóm tắt | API_VERIFIED | `StudyRagService.stream`, `DocumentFlashcards.generate`. Q&A Groq 20B trả 2x, nguồn đúng trang 2, delta đầu 2.730 ms cold; tóm tắt dùng trang 1–2, delta đầu 731 ms; SSE cancellation thật. 10 thẻ Groq có trích đoạn hợp lệ trong 1.296 ms HTTP. API báo coverage 2/3 trang. [#13](https://github.com/NhatAnh03082005/DailyLearn/pull/13), [#16](https://github.com/NhatAnh03082005/DailyLearn/pull/16), [#23](https://github.com/NhatAnh03082005/DailyLearn/pull/23). | Nối inbox C2b, chạy thao tác review với persistence thật của Việt. |
+| F-TL05 / MH-TL05 · giải bài | API_VERIFIED | `/v1/solve` và `/v1/solve/hint` qua Groq 120B, Firebase Emulator, đáp án 4x³. HTTP 200/401/403/400. OCR nâng cao Paddle thực, OCR nhanh Android, preview chọn đoạn Compose 1/1 [#12](https://github.com/NhatAnh03082005/DailyLearn/pull/12), [#15](https://github.com/NhatAnh03082005/DailyLearn/pull/15), [#18](https://github.com/NhatAnh03082005/DailyLearn/pull/18), [#21](https://github.com/NhatAnh03082005/DailyLearn/pull/21). | Kiểm toàn màn Android từ ảnh đến lời giải, biểu thức phức tạp, C2b/C3 trong các phân hệ nhận. OCR viết tay chỉ đạt 1/4 ca khớp toàn bộ trên mẫu trước đây. |
+| F-TL06 · API sinh đề | API_VERIFIED | `POST /v1/quizzes`, `QuizService.generate`, `QuizLedger`. Gemini Flash Lite và Firebase Emulator: 4 phương án, đáp án 2x, đúng nguồn, replay nguyên đề, xử lý lỗi quyền/phiên bản, HTTP 5.552 ms [#10](https://github.com/NhatAnh03082005/DailyLearn/pull/10). | Việt nối màn tạo, review, lưu đề. Phạm vi recovery của ledger và quota ghi ở [hướng dẫn](quiz-api-draft.md). |
+| Cấu hình Release | BLOCKED | Đóng gói unsigned Release đạt cùng Debug, lint và JVM. | Huy nối điểm vào, URL HTTPS, Firebase và signing. Cần nghiệm thu bản APK trên thiết bị với tài khoản được cấp quyền. |
+
+## Lệnh tái lập
+
+- `python contracts/validate.py` và `python tools/check_architecture.py`.
+- `python -m backend.smoke_document_search`, `python -m backend.smoke_scanned_index` với Firebase Emulator và PDF fixture theo [hướng dẫn](study-assistant-integration.md).
+- `python -m backend.smoke_groq --confirm-free-project`, `python -m backend.smoke_routed_solve --confirm-free-project` và `python -m backend.smoke_study_rag --port 8085 --confirm-free-project`. Cần Free Tier được xác nhận, backend được cấu hình và fixture synthetic. Xem [F20](../backend/solve-integration.md) và [RAG](study-provider-routing.md).
+- `python -m backend.smoke_document_quiz --port 8083 --confirm-free-project` cho C2a Gemini. Bắt đầu với 1 câu mẫu.
+- `gradlew.bat --offline --no-configuration-cache --max-workers=2 :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :app:testDebugUnitTest :app:assembleRelease`. Xem lệnh `adb shell am instrument` ở từng bàn giao. Thiết bị đã dùng là Pixel 8 API 34.
+
+## Bàn giao theo thành viên
+
+[Huy · C1, HTTPS, điều hướng](handoff-huy-study.md) · [Việt · C2](handoff-viet-study.md) · [Nhật Anh · C3](handoff-nhat-anh-study.md) · [Thịnh · C7](handoff-thinh-pdf-import.md)

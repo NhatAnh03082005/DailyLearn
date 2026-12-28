@@ -6,7 +6,9 @@ import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.feature.account.reader.domain.DocumentAnswerEvent
 import com.example.dailylearn.feature.account.reader.domain.DocumentAnswerMode
 import com.example.dailylearn.feature.account.reader.domain.DocumentAnswerRepository
-import com.example.dailylearn.feature.account.reader.domain.DocumentFlashcardDraft
+import com.example.dailylearn.core.domain.repository.FlashcardDraft
+import com.example.dailylearn.core.domain.repository.FlashcardDraftBatch
+import com.example.dailylearn.core.domain.repository.FlashcardDraftOrigin
 import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -105,7 +107,7 @@ internal class HttpDocumentAnswer(
         }
     }
 
-    override suspend fun flashcardDrafts(focus: String): List<DocumentFlashcardDraft> = coroutineScope {
+    override suspend fun flashcardDrafts(focus: String): FlashcardDraftBatch = coroutineScope {
         val idToken = authenticatedToken()
         suspendCancellableCoroutine { continuation ->
             launch(Dispatchers.IO) {
@@ -160,18 +162,26 @@ internal class HttpDocumentAnswer(
         if (connection.responseCode != 200) throw StudyDataException(httpError(connection.responseCode))
     }
 
-    private fun parseDrafts(body: JSONObject): List<DocumentFlashcardDraft> {
+    private fun parseDrafts(body: JSONObject): FlashcardDraftBatch {
         val drafts = body.getJSONArray("drafts")
-        if (body.getInt("schemaVersion") != 1 || body.getString("origin") != "DOCUMENT" || drafts.length() != 10) {
+        val batchId = body.getString("batchId")
+        val createdAt = body.getLong("createdAtMillis")
+        if (body.getInt("schemaVersion") != 1 || body.getString("origin") != "DOCUMENT" || drafts.length() != 10
+            || batchId.isBlank() || createdAt < 0) {
             throw StudyDataException(ErrorCode.UNAVAILABLE)
         }
-        return List(drafts.length()) { index ->
+        val cards = List(drafts.length()) { index ->
             val draft = drafts.getJSONObject(index)
             val refs = draft.getJSONArray("citations")
             if (refs.length() == 0) throw StudyDataException(ErrorCode.NOT_FOUND)
-            DocumentFlashcardDraft(draft.getString("draftId"), draft.getString("question"), draft.getString("answer"),
+            FlashcardDraft(draft.getString("draftId"), draft.getString("question"), draft.getString("answer"),
                 List(refs.length()) { cite -> citation(refs.getJSONObject(cite), Int.MAX_VALUE) })
         }
+        if (cards.any { it.draftId.isBlank() || it.question.isBlank() || it.answer.isBlank() }
+            || cards.map(FlashcardDraft::draftId).toSet().size != cards.size) {
+            throw StudyDataException(ErrorCode.UNAVAILABLE)
+        }
+        return FlashcardDraftBatch(batchId, FlashcardDraftOrigin.DOCUMENT, createdAt, cards)
     }
 
     private fun citation(item: JSONObject, pages: Int): Citation {

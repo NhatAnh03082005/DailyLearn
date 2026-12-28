@@ -27,6 +27,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.domain.repository.FlashcardDraft
+import com.example.dailylearn.core.domain.repository.FlashcardDraftBatch
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
@@ -34,7 +36,6 @@ import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.feature.account.reader.domain.DocumentAnswerEvent
 import com.example.dailylearn.feature.account.reader.domain.DocumentAnswerMode
 import com.example.dailylearn.feature.account.reader.domain.DocumentAnswerRepository
-import com.example.dailylearn.feature.account.reader.domain.DocumentFlashcardDraft
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -50,14 +51,19 @@ internal data class DocumentAnswerState(
     val stopped: Boolean = false,
     val error: ErrorCode? = null,
     val sources: DocumentAnswerEvent.Done? = null,
-    val flashcards: List<DocumentFlashcardDraft> = emptyList(),
+    val flashcards: FlashcardDraftBatch? = null,
 )
 
-internal class DocumentAnswerViewModel(repository: DocumentAnswerRepository, initialQuestion: String) : ViewModel() {
+internal class DocumentAnswerViewModel(
+    repository: DocumentAnswerRepository,
+    initialQuestion: String,
+    private val onReviewDrafts: (suspend (FlashcardDraftBatch) -> Unit)? = null,
+) : ViewModel() {
     private val remote = repository
     private val mutableState = MutableStateFlow(DocumentAnswerState(question = initialQuestion))
     val state = mutableState.asStateFlow()
     private var active: Job? = null
+    val canSendDrafts: Boolean get() = onReviewDrafts != null
 
     fun edit(question: String) { mutableState.update { it.copy(question = question) } }
 
@@ -117,8 +123,36 @@ internal class DocumentAnswerViewModel(repository: DocumentAnswerRepository, ini
         }
     }
 
-    fun editDraft(draft: DocumentFlashcardDraft) {
-        mutableState.update { state -> state.copy(flashcards = state.flashcards.map { if (it.id == draft.id) draft else it }) }
+    fun editDraft(draft: FlashcardDraft) {
+        mutableState.update { state ->
+            val batch = state.flashcards ?: return@update state
+            state.copy(flashcards = batch.copy(drafts = batch.drafts.map { if (it.draftId == draft.draftId) draft else it }))
+        }
+    }
+
+    fun sendDraftsToReview() {
+        val current = state.value
+        val batch = current.flashcards ?: return
+        val send = onReviewDrafts ?: return
+        if (current.running) return
+        if (batch.drafts.any { it.question.isBlank() || it.answer.isBlank() }) {
+            mutableState.update { it.copy(error = ErrorCode.INVALID_INPUT) }
+            return
+        }
+        mutableState.update { it.copy(running = true, error = null, stopped = false) }
+        active = viewModelScope.launch {
+            try {
+                send(batch)
+            } catch (canceled: CancellationException) {
+                throw canceled
+            } catch (error: StudyDataException) {
+                mutableState.update { it.copy(error = error.code) }
+            } catch (_: Exception) {
+                mutableState.update { it.copy(error = ErrorCode.UNAVAILABLE) }
+            } finally {
+                mutableState.update { it.copy(running = false) }
+            }
+        }
     }
 }
 
@@ -164,19 +198,27 @@ internal fun DocumentAnswerScreen(model: DocumentAnswerViewModel, onCitation: (C
             }
             result.citations.forEach { citation -> CitationLink(citation, onCitation) }
         }
-        if (state.flashcards.isNotEmpty()) Text(stringResource(R.string.reader_document_draft_review))
-        state.flashcards.forEachIndexed { index, draft ->
+        val cards = state.flashcards?.drafts.orEmpty()
+        if (cards.isNotEmpty()) Text(stringResource(R.string.reader_document_draft_review))
+        cards.forEachIndexed { index, draft ->
             ElevatedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp)) {
                     Text(stringResource(R.string.reader_document_draft_number, index + 1))
                     OutlinedTextField(value = draft.question, onValueChange = { model.editDraft(draft.copy(question = it)) },
+                        enabled = !state.running,
                         label = { Text(stringResource(R.string.reader_document_draft_question)) },
                         modifier = Modifier.fillMaxWidth())
                     OutlinedTextField(value = draft.answer, onValueChange = { model.editDraft(draft.copy(answer = it)) },
+                        enabled = !state.running,
                         label = { Text(stringResource(R.string.reader_document_draft_answer)) },
                         modifier = Modifier.fillMaxWidth())
                     draft.citations.forEach { CitationLink(it, onCitation) }
                 }
+            }
+        }
+        if (cards.isNotEmpty() && model.canSendDrafts) {
+            Button(onClick = model::sendDraftsToReview, enabled = !state.running) {
+                Text(stringResource(R.string.reader_document_send_for_review))
             }
         }
     }
