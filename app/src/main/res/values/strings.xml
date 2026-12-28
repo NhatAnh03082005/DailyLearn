@@ -292,6 +292,13 @@
     <string name="assessment_image_error">Could not read the question from this image. Try a clearer image or type it instead.</string>
     <string name="assessment_hint_request">Get a hint</string>
     <string name="assessment_hint_title">Hint</string>
+    <string name="assessment_draft_open">Create a draft from the solution</string>
+    <string name="assessment_draft_select">Select the text to include</string>
+    <string name="assessment_draft_flashcard">Flashcard</string>
+    <string name="assessment_draft_community">Community draft</string>
+    <string name="assessment_draft_invalid">Select text without private file links.</string>
+    <string name="assessment_draft_practice_pending">Draft preview. Saving to Practice is pending integration.</string>
+    <string name="assessment_draft_community_pending">Draft preview. Publishing remains off and the Community handoff is pending.</string>
     <string name="assessment_show_solution">Show the full solution</string>
     <string name="assessment_fast_ocr">Fast OCR</string>
     <string name="assessment_advanced_ocr">Advanced OCR</string>
