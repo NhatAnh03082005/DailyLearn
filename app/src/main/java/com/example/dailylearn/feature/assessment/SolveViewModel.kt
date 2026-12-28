@@ -21,6 +21,8 @@ internal data class SolveUiState(
     val error: ErrorCode? = null,
     val solution: Solution? = null,
     val eventPending: Boolean = false,
+    val hint: String? = null,
+    val hintFailed: Boolean = false,
 )
 
 internal class SolveViewModel(
@@ -29,6 +31,7 @@ internal class SolveViewModel(
     private val eventSink: LearningEventSink? = null,
     private val userId: String? = null,
     private val eventOutbox: SolveEventOutbox? = null,
+    private val loadHint: (suspend (SolveRequest) -> String)? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(SolveUiState(initial.question))
     val state = mutableState.asStateFlow()
@@ -55,15 +58,11 @@ internal class SolveViewModel(
     fun submit() {
         val current = state.value
         if (current.loading || current.solution != null) return
-        val question = current.question.trim()
-        if (question.isEmpty() || question.codePointCount(0, question.length) > 4_000) {
-            mutableState.value = current.copy(error = ErrorCode.INVALID_INPUT)
-            return
-        }
+        val exercise = exercise(current) ?: return
         mutableState.value = current.copy(loading = true, error = null, solution = null)
         request = viewModelScope.launch {
             try {
-                val solution = solve(initial.copy(question = question))
+                val solution = solve(exercise)
                 ensureActive()
                 if (eventSink != null && userId != null) {
                     val event = learningEvent(
@@ -94,6 +93,36 @@ internal class SolveViewModel(
                 )
             }
         }
+    }
+
+    fun requestHint() {
+        val provider = loadHint ?: return
+        val current = state.value
+        if (current.loading || current.hint != null || current.solution != null) return
+        val exercise = exercise(current) ?: return
+        mutableState.value = current.copy(loading = true, error = null, hintFailed = false)
+        request = viewModelScope.launch {
+            try {
+                val hint = provider(exercise)
+                ensureActive()
+                mutableState.value = state.value.copy(loading = false, hint = hint)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                ensureActive()
+                mutableState.value = state.value.copy(loading = false, hintFailed = true,
+                    error = (failure as? StudyDataException)?.code ?: ErrorCode.UNAVAILABLE)
+            }
+        }
+    }
+
+    private fun exercise(current: SolveUiState): SolveRequest? {
+        val question = current.question.trim()
+        if (question.isEmpty() || question.codePointCount(0, question.length) > 4_000) {
+            mutableState.value = current.copy(error = ErrorCode.INVALID_INPUT)
+            return null
+        }
+        return initial.copy(question = question)
     }
 
     fun retryEvent() {
