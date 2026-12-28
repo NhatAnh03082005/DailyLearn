@@ -13,6 +13,7 @@ from google.cloud import firestore, storage
 import httpx
 from pypdf import PdfReader, PdfWriter
 
+from .document_flashcards import DRAFT_CONTRACT
 from .smoke_document_search import sign_up
 
 
@@ -26,7 +27,7 @@ def events(response):
             name = None
 
 
-def run(port):
+def run(port, flashcards_only=False):
     project = os.environ.get("FIREBASE_PROJECT_ID")
     auth = os.environ.get("FIREBASE_AUTH_EMULATOR_HOST")
     database = os.environ.get("FIRESTORE_EMULATOR_HOST")
@@ -64,6 +65,24 @@ def run(port):
         try:
             assert http.post(url, headers={"Authorization": f"Bearer {denied}"}, json=body).status_code == 403
             assert http.post(url, headers=headers, json={**body, "allowProviderProcessing": False}).status_code == 400
+            if flashcards_only:
+                draft_body = {key: value for key, value in body.items() if key not in ("kind", "question")}
+                started = perf_counter()
+                response = http.post(f"http://127.0.0.1:{port}/v1/documents/flashcard-drafts",
+                                     headers=headers, json=draft_body)
+                response.raise_for_status()
+                batch = response.json()
+                DRAFT_CONTRACT.validate(batch)
+                assert len(batch["drafts"]) == 10
+                for draft in batch["drafts"]:
+                    assert draft["citations"]
+                    for source in draft["citations"]:
+                        assert source["documentId"] == "lesson" and source["documentVersion"] == 1
+                        assert source["excerpt"] in " ".join(pages[source["pageNumber"] - 1].extract_text().split())
+                    print(f"{draft['question']} -> {draft['answer']}")
+                print(f"PASS: ten document flashcard drafts with authorized citations, "
+                      f"{(perf_counter()-started)*1000:.0f} ms HTTP")
+                return
             for request in (body, {**body, "kind": "summarize", "question": ""}):
                 start = perf_counter()
                 first_delta = None
@@ -100,4 +119,6 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8085)
     parser.add_argument("--confirm-free-project", action="store_true", required=True)
-    run(parser.parse_args().port)
+    parser.add_argument("--flashcards-only", action="store_true")
+    args = parser.parse_args()
+    run(args.port, args.flashcards_only)
