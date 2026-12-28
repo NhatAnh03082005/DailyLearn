@@ -47,7 +47,7 @@ CATALOG = {
     "gemini-3.6-flash": Model(),
     "gemini-3.5-flash-lite": Model(),
 }
-FEATURES = frozenset(("F07", "F11", "F16", "F19", "F20", "F21", "F-TL06", "smoke"))
+FEATURES = frozenset(("F07", "F11", "F16", "F19", "F20", "F21", "F-TL04", "F-TL06", "smoke"))
 
 
 @dataclass(frozen=True)

@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.feature.account.firebase.toErrorCode
+import com.example.dailylearn.feature.account.reader.domain.ReaderNotePage
 import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,7 @@ internal data class ReaderUiState(
     val pageNumber: Int = 1,
     val pageImage: Bitmap? = null,
     val pageText: String? = null,
+    val extractedPdfText: String? = null,
     val isRendering: Boolean = false,
     val isOfflineCopy: Boolean = false,
     val bookmarks: List<Int> = emptyList(),
@@ -93,6 +95,9 @@ internal class ReaderViewModel(
 
     fun onOpenPage(pageNumber: Int) = showPage(pageNumber)
 
+    fun notePage(pageNumber: Int): ReaderNotePage =
+        ReaderNotePage(session.userId, session.workspaceId, document.documentId, document.documentVersion, pageNumber)
+
     fun onQueryChanged(query: String) = mutableState.update { it.copy(query = query, searchResults = null) }
 
     fun onSearch() {
@@ -101,11 +106,16 @@ internal class ReaderViewModel(
         if (query.isEmpty() || state.value.isSearching) return
         mutableState.update { it.copy(isSearching = true, isSearchUnavailable = false) }
         viewModelScope.launch {
-            val texts = withContext(pdfDispatcher) {
+            val extracted = withContext(pdfDispatcher) {
                 runCatching { opened.pageTexts() }.getOrNull()
-            }?.takeIf { list -> list.any { it.isNotBlank() } } ?: document.ocrPages.takeIf { it.isNotEmpty() }
+            }
+            val texts = List(opened.pageCount) { index ->
+                extracted?.getOrNull(index)?.takeIf(String::isNotBlank) ?: document.ocrPages.getOrNull(index).orEmpty()
+            }
             mutableState.update {
-                if (texts == null) {
+                if (it.query.trim() != query) {
+                    it.copy(isSearching = false)
+                } else if (texts.none(String::isNotBlank)) {
                     it.copy(isSearching = false, isSearchUnavailable = true, searchResults = null)
                 } else {
                     it.copy(isSearching = false, searchResults = PageTextSearch.search(texts, query))
@@ -165,14 +175,22 @@ internal class ReaderViewModel(
     private fun showPage(pageNumber: Int) {
         val opened = pages ?: return
         if (pageNumber !in 1..opened.pageCount) return
-        mutableState.update { it.copy(pageNumber = pageNumber, isRendering = opened is DocumentPages.Pdf) }
+        mutableState.update {
+            it.copy(pageNumber = pageNumber, isRendering = opened is DocumentPages.Pdf,
+                pageImage = null, pageText = null, extractedPdfText = null)
+        }
         renderJob?.cancel()
         renderJob = viewModelScope.launch {
             try {
                 when (opened) {
                     is DocumentPages.Pdf -> {
-                        val image = withContext(pdfDispatcher) { opened.render(pageNumber) }
-                        mutableState.update { it.copy(pageImage = image, pageText = null, isRendering = false) }
+                        val (image, text) = withContext(pdfDispatcher) {
+                            val extracted = runCatching { opened.textOnPage(pageNumber) }.getOrNull()
+                            val available = extracted?.takeIf(String::isNotBlank)
+                                ?: document.ocrPages.getOrNull(pageNumber - 1)?.takeIf(String::isNotBlank)
+                            opened.render(pageNumber) to available
+                        }
+                        mutableState.update { it.copy(pageImage = image, extractedPdfText = text, isRendering = false) }
                     }
                     is DocumentPages.Text -> mutableState.update {
                         it.copy(pageText = opened.pages[pageNumber - 1], pageImage = null, isRendering = false)

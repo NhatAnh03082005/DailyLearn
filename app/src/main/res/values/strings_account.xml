@@ -124,6 +124,14 @@
     <string name="profile_message_verification_sent">Verification email sent.</string>
     <string name="profile_message_still_unverified">Not verified yet. Open the link in the email, then try again.</string>
     <string name="reader_title">Reader</string>
+    <string name="reader_note_open">Page note</string>
+    <string name="reader_note_title">Notes for page %1$d</string>
+    <string name="reader_note_label">Private note</string>
+    <string name="reader_note_save">Save note</string>
+    <string name="reader_note_close">Close</string>
+    <string name="reader_note_error">Could not open or save the note. Try again.</string>
+    <string name="reader_hide_text">Hide selectable text</string>
+    <string name="reader_show_text">Show selectable text</string>
     <string name="reader_version_title">%1$s · v%2$d</string>
     <string name="reader_offline_copy">Reading the copy saved on this device</string>
     <string name="reader_previous">Previous</string>

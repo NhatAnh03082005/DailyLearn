@@ -52,9 +52,16 @@ internal sealed interface DocumentPages : Closeable {
         }
 
         @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
-        private fun extractTexts(): List<String> = List(renderer.pageCount) { index ->
+        private fun extractText(index: Int): String =
             renderer.openPage(index).use { page -> page.textContents.joinToString("\n") { it.text } }
+
+        fun textOnPage(pageNumber: Int): String? = synchronized(lock) {
+            if (closed || Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return null
+            texts?.get(pageNumber - 1) ?: extractText(pageNumber - 1)
         }
+
+        @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+        private fun extractTexts(): List<String> = List(renderer.pageCount, ::extractText)
 
         override fun close() = synchronized(lock) {
             if (closed) return

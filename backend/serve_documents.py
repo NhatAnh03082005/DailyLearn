@@ -1,7 +1,9 @@
 """Run the authorized private document API locally using the existing Firebase data."""
 
+from contextlib import AsyncExitStack, asynccontextmanager
 import logging
 import os
+from pathlib import Path
 
 import firebase_admin
 from firebase_admin import storage
@@ -16,7 +18,7 @@ from .document_search_service import DocumentSearchService
 from .solve_firebase import FirebaseSolveAccess
 
 
-def create_document_service():
+def create_app():
     project = os.environ.get("FIREBASE_PROJECT_ID")
     auth_host = os.environ.get("FIREBASE_AUTH_EMULATOR_HOST")
     firestore_host = os.environ.get("FIRESTORE_EMULATOR_HOST")
@@ -43,32 +45,46 @@ def create_document_service():
         bucket = storage.bucket(app=admin_app)
     access = FirebaseSolveAccess(admin_app, client, require_index=False)
     repository = FirebaseDocumentIndex(client, bucket, create_document_encoder)
-    return DocumentSearchService(access, repository)
+    service = DocumentSearchService(access, repository)
 
+    @asynccontextmanager
+    async def lifespan(app):
+        async with AsyncExitStack() as cleanups:
+            if ocr_worker is not None:
+                await cleanups.enter_async_context(ocr_worker.lifespan(app))
+            if router is not None:
+                cleanups.push_async_callback(router.groq.close)
+            yield
 
-def create_app():
-    service = create_document_service()
-    app = create_document_app(service)
-    if os.environ.get("DAILYLEARN_ENABLE_QUIZ_DRAFT") == "1":
-        from pathlib import Path
+    ocr_worker, router = None, None
+    app = create_document_app(service, lifespan=lifespan)
+    if os.environ.get("DAILYLEARN_ENABLE_ADVANCED_OCR") == "1":
+        from .advanced_ocr_http import OcrWorker, register_ocr
 
-        from .gemini_config import backend_environment, parse_settings
-        from .gemini_gateway import GeminiGateway
+        ocr_worker = OcrWorker(deadline_seconds=float(os.environ.get("DAILYLEARN_OCR_DEADLINE_SECONDS", "120")))
+        register_ocr(app, service.authenticate, ocr_worker)
+    study_enabled = os.environ.get("DAILYLEARN_ENABLE_STUDY_AI") == "1"
+    quiz_enabled = os.environ.get("DAILYLEARN_ENABLE_QUIZ_DRAFT") == "1"
+    if study_enabled or quiz_enabled:
+        from .quota_service import QuotaStore
+        from .study_provider import create_study_router
+
+        router = create_study_router()
+        directory = Path(os.environ.get("DAILYLEARN_DOCUMENT_DATA_DIR", Path(__file__).parent / ".seminar-data"))
+        reserve = QuotaStore(directory / "uploads.sqlite3").reserve_request
+
+    if study_enabled:
+        from .study_rag_http import register_study_rag
+        from .study_rag_service import StudyRagService
+
+        register_study_rag(app, service.authenticate, StudyRagService(service, router, reserve))
+    if quiz_enabled:
         from .quiz_http import register_quiz
         from .quiz_ledger import QuizLedger
         from .quiz_service import QuizService
-        from .quota_service import QuotaStore
 
-        directory = Path(os.environ.get("DAILYLEARN_DOCUMENT_DATA_DIR", Path(__file__).parent / ".seminar-data"))
-        settings = parse_settings(backend_environment())
-        if not settings.free_only:
-            raise RuntimeError("Quiz generation requires AI_FREE_TIER_ONLY=true.")
-        gateway = GeminiGateway(settings, live_authorized=(
-            os.environ.get("DAILYLEARN_GEMINI_FREE_PROJECT_CONFIRMED") == "1"
-        ))
-        quiz = QuizService(service.access, service.repository, gateway,
-                           QuizLedger(directory / "quiz-requests.sqlite3", lease_seconds=300),
-                           QuotaStore(directory / "uploads.sqlite3").reserve_request)
+        quiz = QuizService(access, repository, router.gemini,
+                           QuizLedger(directory / "quiz-requests.sqlite3", lease_seconds=300), reserve)
         register_quiz(app, service.authenticate, quiz)
     return app
 

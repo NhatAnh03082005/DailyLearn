@@ -124,6 +124,14 @@
     <string name="profile_message_verification_sent">Đã gửi email xác minh.</string>
     <string name="profile_message_still_unverified">Chưa xác minh. Hãy mở liên kết trong email rồi thử lại.</string>
     <string name="reader_title">Trình đọc</string>
+    <string name="reader_note_open">Ghi chú trang</string>
+    <string name="reader_note_title">Ghi chú trang %1$d</string>
+    <string name="reader_note_label">Ghi chú riêng</string>
+    <string name="reader_note_save">Lưu ghi chú</string>
+    <string name="reader_note_close">Đóng</string>
+    <string name="reader_note_error">Không mở hoặc lưu được ghi chú. Hãy thử lại.</string>
+    <string name="reader_hide_text">Ẩn văn bản có thể chọn</string>
+    <string name="reader_show_text">Hiện văn bản có thể chọn</string>
     <string name="reader_version_title">%1$s · v%2$d</string>
     <string name="reader_offline_copy">Đang đọc bản lưu trên thiết bị</string>
     <string name="reader_previous">Trang trước</string>
