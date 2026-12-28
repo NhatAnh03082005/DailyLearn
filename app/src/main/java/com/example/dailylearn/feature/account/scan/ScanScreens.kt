@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.account.scan
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.pm.PackageManager
@@ -43,16 +44,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
+import com.example.dailylearn.feature.account.scan.presentation.ScanCameraDialog
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** F05 step 1: capture pages with the camera app or pick images, then continue to the review. */
+/** F-TL01 capture pages or pick images before review. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun ScanScreen(model: ScanViewModel, onReview: () -> Unit, onBack: () -> Unit) {
@@ -60,6 +63,12 @@ internal fun ScanScreen(model: ScanViewModel, onReview: () -> Unit, onBack: () -
     val context = LocalContext.current
     var capturePath by rememberSaveable { mutableStateOf<String?>(null) }
     var cameraUnavailable by rememberSaveable { mutableStateOf(false) }
+    var showCamera by rememberSaveable { mutableStateOf(false) }
+    var deniedCamera by rememberSaveable { mutableStateOf(false) }
+    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        showCamera = granted
+        deniedCamera = !granted
+    }
     val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         capturePath?.let { model.onCaptured(File(it), success) }
         capturePath = null
@@ -67,15 +76,34 @@ internal fun ScanScreen(model: ScanViewModel, onReview: () -> Unit, onBack: () -
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.GetMultipleContents()) { uris ->
         model.onImagesPicked(uris)
     }
+    if (showCamera) {
+        ScanCameraDialog(
+            onClose = { showCamera = false },
+            newFile = model::newCaptureFile,
+            onCaptured = {
+                showCamera = false
+                model.onCaptured(it, true)
+            },
+            onFallback = {
+                showCamera = false
+                val file = model.newCaptureFile()
+                capturePath = file.path
+                cameraUnavailable = !launchCamera(context, file) { camera.launch(it) }
+                if (cameraUnavailable) capturePath = null
+            },
+        )
+    }
     FeatureScreen(stringResource(R.string.scan_title), onBack) {
         Text(stringResource(R.string.scan_intro))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(
-                enabled = !state.isSaving,
+                enabled = !state.isSaving && state.pages.size < ScanEdits.MAX_PAGES,
                 onClick = {
-                    val file = model.newCaptureFile()
-                    capturePath = file.path
-                    cameraUnavailable = !launchCamera(context, file) { camera.launch(it) }
+                    cameraUnavailable = false
+                    if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
+                        deniedCamera = false
+                        showCamera = true
+                    } else permission.launch(Manifest.permission.CAMERA)
                 },
             ) { Text(stringResource(R.string.scan_capture)) }
             OutlinedButton(onClick = { gallery.launch("image/*") }, enabled = !state.isSaving) {
@@ -83,6 +111,7 @@ internal fun ScanScreen(model: ScanViewModel, onReview: () -> Unit, onBack: () -
             }
         }
         if (cameraUnavailable) Text(stringResource(R.string.scan_camera_unavailable), color = MaterialTheme.colorScheme.error)
+        if (deniedCamera) Text(stringResource(R.string.scan_camera_permission), color = MaterialTheme.colorScheme.error)
         if (state.isPageLimitReached) {
             Text(stringResource(R.string.scan_page_limit, ScanEdits.MAX_PAGES), color = MaterialTheme.colorScheme.error)
         }
@@ -271,6 +300,8 @@ private fun launchCamera(context: Context, file: File, launch: (android.net.Uri)
     } catch (_: ActivityNotFoundException) {
         false
     } catch (_: IllegalArgumentException) {
+        false
+    } catch (_: SecurityException) {
         false
     }
 }
