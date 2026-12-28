@@ -1,0 +1,4 @@
+<resources>
+    <string name="library_index_pending">Waiting to be indexed</string>
+    <string name="library_index_start">Build index</string>
+</resources>

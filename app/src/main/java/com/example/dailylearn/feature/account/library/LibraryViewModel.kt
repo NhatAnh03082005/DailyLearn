@@ -8,6 +8,7 @@ import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.feature.account.data.NameError
 import com.example.dailylearn.feature.account.data.OfflineDocumentEntity
 import com.example.dailylearn.feature.account.firebase.toErrorCode
+import com.example.dailylearn.feature.account.library.domain.PrivateLibraryIndex
 import com.example.dailylearn.feature.account.offline.OfflineStore
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -59,9 +60,11 @@ internal class LibraryViewModel(
     private val library: LibraryRepository,
     private val importer: FileImporter,
     private val offline: OfflineStore,
+    private val indexer: PrivateLibraryIndex? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(LibraryUiState())
     val state = mutableState.asStateFlow()
+    val isIndexAvailable: Boolean get() = indexer != null
     private var observation: Job? = null
     private val versionsTarget = MutableStateFlow<String?>(null)
 
@@ -92,6 +95,10 @@ internal class LibraryViewModel(
     }
 
     fun onRetryUpload(document: LibraryDocument) = work { library.retryUpload(session, document.documentId) }
+
+    fun onPrepareIndex(document: LibraryDocument) = work {
+        indexer?.prepare(document.metadata)
+    }
 
     fun onStartCreateFolder() = mutableState.update { it.copy(folderDraft = FolderDraft(null, "")) }
 

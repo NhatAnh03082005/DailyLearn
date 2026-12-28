@@ -4,6 +4,7 @@ from collections import OrderedDict
 from threading import Lock
 
 from google.api_core.exceptions import GoogleAPICallError, NotFound, PreconditionFailed
+from google.cloud import firestore
 import numpy as np
 from pypdf.errors import PyPdfError
 
@@ -32,6 +33,37 @@ class FirebaseDocumentIndex:
                 semantics.extend(dense)
         passages = reciprocal_rank_fusion(keywords, semantics, limit=10)
         return [passage.citation() for passage in passages], [index.coverage.as_dict() for index in indices]
+
+    def prepare_index(self, uid, workspace, document_id, bounds):
+        document = self.firestore.document(f"users/{uid}/workspaces/{workspace}/documents/{document_id}")
+        self._set_index_status(document, bounds, "INDEXING")
+        try:
+            index = self._index(uid, workspace, document_id, bounds)
+        except Exception:
+            # Preserve the original failure when the version was deleted, replaced, or went offline.
+            try:
+                self._set_index_status(document, bounds, "FAILED")
+            except SolveError:
+                pass
+            raise
+        state = "READY" if index.passages else "FAILED"
+        self._set_index_status(document, bounds, state)
+        return {"indexStatus": state, "coverage": index.coverage.as_dict()}
+
+    def _set_index_status(self, document, bounds, state):
+        @firestore.transactional
+        def update(transaction):
+            metadata = document.get(transaction=transaction, timeout=5, retry=None).to_dict() or {}
+            if (metadata.get("documentVersion") != bounds.version or metadata.get("pageCount") != bounds.page_count
+                    or metadata.get("uploadStatus") != "UPLOADED" or metadata.get("deletedAtMillis") is not None
+                    or metadata.get("mimeType") != "application/pdf"):
+                raise SolveError("NOT_FOUND")
+            transaction.update(document, {"indexStatus": state})
+
+        try:
+            update(self.firestore.transaction(max_attempts=3))
+        except GoogleAPICallError:
+            raise SolveError("UNAVAILABLE") from None
 
     def _index(self, uid, workspace, document_id, bounds):
         document = self.firestore.document(f"users/{uid}/workspaces/{workspace}/documents/{document_id}")

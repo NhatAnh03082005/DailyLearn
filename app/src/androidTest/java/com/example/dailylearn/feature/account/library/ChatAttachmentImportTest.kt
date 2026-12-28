@@ -1,13 +1,17 @@
 package com.example.dailylearn.feature.account.library
 
 import android.graphics.pdf.PdfDocument
+import android.graphics.Paint
 import androidx.test.core.app.ApplicationProvider
+import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.domain.repository.DocumentImportRequest
 import com.example.dailylearn.core.domain.repository.LocalFileRef
 import com.example.dailylearn.core.model.StudySession
+import com.example.dailylearn.core.model.IndexStatus
 import com.example.dailylearn.core.model.UploadStatus
+import com.example.dailylearn.di.providePrivateLibraryIndex
 import com.example.dailylearn.feature.account.AccountServices
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
 import com.example.dailylearn.feature.account.firebase.await
@@ -42,6 +46,8 @@ class ChatAttachmentImportTest {
             val testPdf = PdfDocument()
             try {
                 val page = testPdf.startPage(PdfDocument.PageInfo.Builder(400, 500, 1).create())
+                page.canvas.drawText("The power rule gives 2x for the derivative of x squared.",
+                    16f, 40f, Paint().apply { textSize = 12f })
                 testPdf.finishPage(page)
                 pdf.outputStream().use(testPdf::writeTo)
             } finally {
@@ -74,6 +80,18 @@ class ChatAttachmentImportTest {
             assertEquals(1, document.metadata.documentVersion)
             val bytes = services.storage.reference.child(document.metadata.storagePath).getBytes(1024 * 1024).await()
             assertTrue(pdf.readBytes().contentEquals(bytes))
+            if (InstrumentationRegistry.getArguments().getString("privateIndexAcceptance") == "true") {
+                val index = providePrivateLibraryIndex(
+                    session, "http://127.0.0.1:8083", allowEmulatorHttp = true,
+                    token = { services.auth.idToken() }, checkSession = { check(auth.currentUser?.uid == user.uid) },
+                )
+                index.prepare(document.metadata)
+                withTimeout(15_000) {
+                    services.library.observeDocuments(session).first { items ->
+                        items.any { it.documentId == result.documentId && it.metadata.indexStatus == IndexStatus.READY }
+                    }
+                }
+            }
         } finally {
             documentId?.let {
                 runCatching { services.library.moveToTrash(session, it) }

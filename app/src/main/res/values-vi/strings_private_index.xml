@@ -1,0 +1,4 @@
+<resources>
+    <string name="library_index_pending">Chờ lập chỉ mục</string>
+    <string name="library_index_start">Lập chỉ mục</string>
+</resources>
