@@ -37,3 +37,10 @@ class StudyProviderTest(unittest.TestCase):
         self.assertEqual(markers.feed("1], not [S99]."), "[S1], not .")
         self.assertEqual(markers.used, {"S1": source})
         self.assertEqual(markers.feed(" [x]"), " [x]")
+
+    def test_grouped_citations_keep_only_authorized_labels(self):
+        first, second = {"pageNumber": 1}, {"pageNumber": 2}
+        markers = CitationMarkers({"S1": first, "S2": second})
+        self.assertEqual(markers.feed("Summary [S1, "), "Summary ")
+        self.assertEqual(markers.feed("S2; S99]."), "[S1][S2].")
+        self.assertEqual(markers.used, {"S1": first, "S2": second})
