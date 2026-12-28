@@ -45,6 +45,10 @@ D03–D05 và quy tắc kiểm CI trong D11 áp dụng theo quyết định Git 
 
 Công và Việt dùng `POST /v1/quizzes` với Firebase ID token và DTO v1. Giữ ID đề và câu hỏi khi phát lại, dùng `optionId` để đối chiếu đáp án. Chốt đúng 4 phương án để khớp mô hình câu hỏi hiện có của Việt. Chấp nhận 1–10 câu để giới hạn khối lượng một lượt sinh và tránh đề thiếu câu khi chạm ngân sách đầu ra. Giới hạn áp dụng cho API mới, dữ liệu câu hỏi đã lưu vẫn đọc theo vị trí như trước. Việt triển khai adapter, xem lại và lưu đề trong Luyện tập. Công bàn giao schema, mã lỗi và cách kiểm tại [hướng dẫn đề AI](quiz-api-draft.md). Theo dõi ở [PR #10](https://github.com/NhatAnh03082005/DailyLearn/pull/10).
 
+### C7 v1 · quyết định của project leader
+
+Thịnh xác minh quyền hội thoại và tải file thành công theo Storage Rules. Thành phần của Công nhận PDF ở app-private cache, xác minh lại phiên/workspace và kiểm PDF, rồi lưu bản mới qua WorkManager vào đường dẫn của người nhận. Giữ DTO C7 và các giới hạn thư viện hiện tại. Nhận diện trùng theo UID, workspace và bộ ID attachment để xử lý retry mà không ghi metadata chat. Huy cấp cổng bằng DI hiện có. Công bàn giao cho Huy và Thịnh theo [hướng dẫn C7](handoff-thinh-pdf-import.md). Phạm vi này không quyết định các định dạng ID khác của P07 hoặc giới hạn chat P11.
+
 ## C. Phát hiện kỹ thuật (D10)
 
 | Phát hiện | Người phụ trách theo proposal | Mức xác minh |

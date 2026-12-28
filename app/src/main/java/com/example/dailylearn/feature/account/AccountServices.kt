@@ -1,6 +1,8 @@
 package com.example.dailylearn.feature.account
 
 import android.content.Context
+import com.example.dailylearn.core.domain.repository.AttachmentDocumentImporter
+import com.example.dailylearn.di.ChatPdfImportModule
 import com.example.dailylearn.feature.account.auth.AuthRepository
 import com.example.dailylearn.feature.account.auth.FirebaseAuthRepository
 import com.example.dailylearn.feature.account.data.AccountDatabase
@@ -24,7 +26,11 @@ internal class AccountServices private constructor(context: Context) {
 
     val auth: AuthRepository = FirebaseAuthRepository(firebaseAuth)
     val profiles: ProfileRepository = FirestoreProfileRepository(paths)
-    val library: LibraryRepository = FirebaseLibraryRepository(appContext, firestore, storage, database.uploads())
+    private val libraryBackend = FirebaseLibraryRepository(appContext, firestore, storage, database.uploads())
+    val library: LibraryRepository = libraryBackend
+    val attachmentDocuments: AttachmentDocumentImporter = ChatPdfImportModule.create(
+        appContext, { firebaseAuth.currentUser?.takeUnless { it.isAnonymous }?.uid }, libraryBackend,
+    )
     val reader = ReaderStore(appContext, database.reader(), paths)
     val offline = OfflineRepository(appContext, database.offline())
 

@@ -11,6 +11,7 @@ import androidx.work.WorkManager
 import androidx.work.workDataOf
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.domain.repository.DocumentImportResult
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.IndexStatus
 import com.example.dailylearn.core.model.StudySession
@@ -26,12 +27,17 @@ import com.example.dailylearn.feature.account.firebase.awaitWrite
 import com.example.dailylearn.feature.account.firebase.toErrorCode
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.storage.FirebaseStorage
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeout
 
 internal class FirebaseLibraryRepository(
     context: Context,
@@ -42,6 +48,7 @@ internal class FirebaseLibraryRepository(
 ) : LibraryRepository {
     private val appContext = context.applicationContext
     private val paths = FirestorePaths(firestore)
+    private val chatUploads = Mutex()
     private val workManager get() = WorkManager.getInstance(appContext)
 
     override fun observeFolders(session: StudySession): Flow<List<LibraryFolder>> =
@@ -158,6 +165,89 @@ internal class FirebaseLibraryRepository(
                 )
             ).awaitWrite()
         }
+        queueLocalUpload(session, file, documentId, version, fileName, now)
+        schedule(session, documentId)
+        return documentId
+    }
+
+    /** Claims the stable C7 destination and reuses the library's upload worker. */
+    suspend fun enqueueChatUpload(
+        session: StudySession,
+        file: ImportedFile,
+        documentId: String,
+    ): DocumentImportResult = chatUploads.withLock {
+        val now = clock()
+        val name = LibraryValidation.safeFileName(file.fileName, file.mimeType)
+        val workspace = paths.workspace(session.userId, session.workspaceId)
+        val reference = paths.document(session.userId, session.workspaceId, documentId)
+        val existing = try {
+            withTimeout(10_000) {
+                firestore.runTransaction { transaction ->
+                    if (!transaction.get(workspace).exists()) {
+                        throw FirebaseFirestoreException("Workspace unavailable", FirebaseFirestoreException.Code.PERMISSION_DENIED)
+                    }
+                    val document = transaction.get(reference)
+                    if (!document.exists()) {
+                        transaction.set(reference, mapOf(
+                            "documentId" to documentId,
+                            "workspaceId" to session.workspaceId,
+                            "documentVersion" to 1,
+                            "fileName" to name,
+                            "mimeType" to file.mimeType,
+                            "storagePath" to FirestorePaths.storagePath(
+                                session.userId, session.workspaceId, documentId, 1, name,
+                            ),
+                            "pageCount" to file.pageCount,
+                            "fileSizeBytes" to file.fileSizeBytes,
+                            "uploadStatus" to UploadStatus.QUEUED.name,
+                            "indexStatus" to IndexStatus.PENDING.name,
+                            "origin" to DocumentOrigin.CHAT.name,
+                            "createdAtMillis" to now,
+                            "updatedAtMillis" to now,
+                        ))
+                        null
+                    } else {
+                        val previous = document.toLibraryDocument(session.workspaceId) ?: throw FirebaseFirestoreException(
+                            "Invalid document metadata", FirebaseFirestoreException.Code.INVALID_ARGUMENT,
+                        )
+                        if (previous.origin != DocumentOrigin.CHAT || previous.isDeleted) {
+                            throw FirebaseFirestoreException("Document unavailable", FirebaseFirestoreException.Code.NOT_FOUND)
+                        }
+                        previous
+                    }
+                }.await()
+            }
+        } catch (_: TimeoutCancellationException) {
+            // The stable ID allows retry if acknowledgement was lost after commit.
+            throw StudyDataException(ErrorCode.OFFLINE)
+        }
+        val metadata = existing?.metadata
+        val status = metadata?.uploadStatus ?: UploadStatus.QUEUED
+        if (status == UploadStatus.QUEUED && (metadata?.documentVersion ?: 1) == 1) {
+            if (existing != null && (existing.metadata.fileName != name || existing.fileSizeBytes != file.fileSizeBytes
+                    || existing.metadata.pageCount != file.pageCount)) {
+                throw StudyDataException(ErrorCode.INVALID_INPUT)
+            }
+            val localTask = uploads.find(documentId)
+            if (localTask == null || !File(localTask.localPath).exists()) {
+                queueLocalUpload(session, file, documentId, 1, name, now)
+            }
+            schedule(session, documentId, ExistingWorkPolicy.KEEP)
+        }
+        DocumentImportResult(
+            documentId, metadata?.documentVersion ?: 1, status, metadata?.indexStatus ?: IndexStatus.PENDING,
+            alreadyImported = existing != null,
+        )
+    }
+
+    private suspend fun queueLocalUpload(
+        session: StudySession,
+        file: ImportedFile,
+        documentId: String,
+        version: Int,
+        fileName: String,
+        now: Long,
+    ) {
         val queued = File(File(appContext.filesDir, UPLOAD_DIRECTORY).apply { mkdirs() }, "$documentId-v$version")
         if (!file.file.renameTo(queued)) {
             file.file.copyTo(queued, overwrite = true)
@@ -179,8 +269,6 @@ internal class FirebaseLibraryRepository(
                 createdAtMillis = now,
             )
         )
-        schedule(session, documentId)
-        return documentId
     }
 
     override suspend fun retryUpload(session: StudySession, documentId: String) {
@@ -236,14 +324,14 @@ internal class FirebaseLibraryRepository(
         storage.reference.child(storagePath).getFile(destination).await()
     }
 
-    private fun schedule(session: StudySession, documentId: String) {
+    private fun schedule(session: StudySession, documentId: String, policy: ExistingWorkPolicy = ExistingWorkPolicy.REPLACE) {
         val request = OneTimeWorkRequestBuilder<UploadWorker>()
             .setInputData(workDataOf(UploadWorker.KEY_DOCUMENT_ID to documentId))
             .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 15, TimeUnit.SECONDS)
             .addTag(UploadWorker.tag(session.userId, session.workspaceId))
             .build()
-        workManager.enqueueUniqueWork(UploadWorker.workName(documentId), ExistingWorkPolicy.REPLACE, request)
+        workManager.enqueueUniqueWork(UploadWorker.workName(documentId), policy, request)
     }
 
     companion object {

@@ -75,8 +75,22 @@ internal class DocumentImporter(context: Context) {
     suspend fun importLocal(source: File, fileName: String, ocrPages: List<String>): ImportedFile =
         withContext(Dispatchers.IO) {
             val file = stagingFile()
-            source.copyTo(file, overwrite = true)
             try {
+                val size = source.length()
+                if (size !in 1..LibraryValidation.MAX_PDF_BYTES) throw StudyDataException(ErrorCode.INVALID_INPUT)
+                source.inputStream().use { input ->
+                    file.outputStream().use { output ->
+                        val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                        var remaining = size
+                        while (remaining > 0) {
+                            val count = input.read(buffer, 0, minOf(remaining, buffer.size.toLong()).toInt())
+                            if (count < 0) throw StudyDataException(ErrorCode.INVALID_INPUT)
+                            output.write(buffer, 0, count)
+                            remaining -= count
+                        }
+                        if (input.read() != -1) throw StudyDataException(ErrorCode.INVALID_INPUT)
+                    }
+                }
                 inspect(file, fileName, LibraryValidation.MIME_PDF, file.length()).copy(ocrPages = ocrPages)
             } catch (failure: Exception) {
                 file.delete()
