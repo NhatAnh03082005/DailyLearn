@@ -65,7 +65,7 @@ Android đang có [AuthRepository](../app/src/main/java/com/example/dailylearn/f
 
 | Yêu cầu | Trạng thái | Bằng chứng và phần cần làm |
 | --- | --- | --- |
-| F-TL01 / MH-TL01 | PARTIALLY_IMPLEMENTED | Library/scan hiện có nhập PDF, chụp nhiều trang, phân thư mục và hàng đợi WorkManager. Cần kiểm tình trạng chỉ mục cá nhân trên UI, OCR nâng cao và C7 |
+| F-TL01 / MH-TL01 | PARTIALLY_IMPLEMENTED | Library/scan có nhập PDF, chụp nhiều trang, phân thư mục, hàng đợi WorkManager và lựa chọn OCR theo trang. Nghiệm thu HTTP đã tra cứu được PDF ảnh từ OCR thật. Cần nghiệm thu toàn màn, trạng thái chỉ mục cá nhân và C7 |
 | F-TL02 / MH-TL02 | PARTIALLY_IMPLEMENTED | Reader dùng PdfRenderer, tìm chữ, lưu vị trí và đánh dấu. Ghi chú Room theo trang đã qua kiểm thử trên Android. Có văn bản chọn được khi có text layer trên API 35+ hoặc dữ liệu OCR cục bộ. Cần hành động hỏi trên đoạn đã chọn, C2b và bài kiểm thử chọn text layer trên API 35+ |
 | F-TL03 / MH-TL03 | API_VERIFIED | API HTTP thật, màn tra cứu riêng và Room FTS cho các bản lưu đã có. Đã kiểm FTS trên thiết bị. Cần nghiệm thu toàn màn Android với PDF cá nhân thật, kiểm navigation từ kết quả sang đúng trang và đo trên tập lớn |
 | F-TL04 / MH-TL04 | PARTIALLY_IMPLEMENTED | Chat và summary hiện hữu cần chuyển sang nguồn cá nhân, hỗ trợ SSE/cancel, coverage, và mười thẻ nháp trước khi gửi C2b |

@@ -14,6 +14,7 @@ import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -53,11 +54,14 @@ internal class ScanViewModel(
     private val recognizer: PageTextRecognizer,
     private val copier: ImageCopier,
     private val saver: ScanSaver,
+    private val advancedRecognizer: (suspend (File, Boolean) -> OcrResult)? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow(ScanUiState())
     val state = mutableState.asStateFlow()
     private val pageJobs = mutableMapOf<String, Job>()
+    private val recognitionJobs = mutableMapOf<String, Job>()
     private var previewJob: Job? = null
+    val advancedOcrAvailable: Boolean get() = advancedRecognizer != null
 
     /** File for the camera app to write the next capture into. */
     fun newCaptureFile(): File = File(workDirectory, "capture-${UUID.randomUUID()}.jpg").also { workDirectory.mkdirs() }
@@ -123,6 +127,7 @@ internal class ScanViewModel(
 
     fun onDeletePage(pageId: String) {
         pageJobs.remove(pageId)?.cancel()
+        recognitionJobs.remove(pageId)?.cancel()
         mutableState.update { current ->
             val pages = current.pages.filterNot { it.pageId == pageId }
             current.pages.firstOrNull { it.pageId == pageId }?.let { page ->
@@ -143,6 +148,21 @@ internal class ScanViewModel(
     fun onRetryOcr(pageId: String) {
         updatePage(pageId) { copy(isTextEdited = false) }
         state.value.pages.firstOrNull { it.pageId == pageId }?.let { recognize(it) }
+    }
+
+    fun onAdvancedOcr(pageId: String, layout: Boolean) {
+        val recognizeAdvanced = advancedRecognizer ?: return
+        val page = state.value.pages.firstOrNull { it.pageId == pageId } ?: return
+        if (page.isProcessing || page.ocrStatus == OcrStatus.RUNNING) return
+        updatePage(pageId) { copy(isTextEdited = false) }
+        recognize(page) { file -> recognizeAdvanced(file, layout) }
+    }
+
+    fun onCancelOcr(pageId: String) {
+        recognitionJobs.remove(pageId)?.cancel()
+        updatePage(pageId) {
+            copy(ocrStatus = if (ocrText.isNotBlank()) OcrStatus.DONE else OcrStatus.FAILED)
+        }
     }
 
     fun onDocumentNameChanged(name: String) = mutableState.update { it.copy(documentName = name) }
@@ -195,7 +215,10 @@ internal class ScanViewModel(
 
     private fun process(page: ScanPage) {
         pageJobs.remove(page.pageId)?.cancel()
-        updatePage(page.pageId) { copy(isProcessing = true) }
+        recognitionJobs.remove(page.pageId)?.cancel()
+        updatePage(page.pageId) {
+            copy(isProcessing = true, ocrStatus = if (isTextEdited) OcrStatus.DONE else OcrStatus.PENDING)
+        }
         pageJobs[page.pageId] = viewModelScope.launch {
             val output = File(workDirectory, "page-${page.pageId}-${page.processingVersion}.jpg")
             try {
@@ -216,15 +239,18 @@ internal class ScanViewModel(
         }
     }
 
-    private fun recognize(page: ScanPage) {
+    private fun recognize(page: ScanPage, read: suspend (File) -> OcrResult = recognizer::recognize) {
         val image = page.processedPath ?: return
+        recognitionJobs.remove(page.pageId)?.cancel()
         updatePage(page.pageId) { copy(ocrStatus = OcrStatus.RUNNING) }
-        viewModelScope.launch {
+        recognitionJobs[page.pageId] = viewModelScope.launch {
             try {
-                val result = recognizer.recognize(File(image))
+                val result = read(File(image))
+                ensureActive()
                 updatePage(page.pageId) {
                     // Keep the user's corrections if they started editing while recognition was running.
-                    if (isTextEdited) copy(ocrStatus = OcrStatus.DONE) else
+                    if (processingVersion != page.processingVersion) this
+                    else if (isTextEdited) copy(ocrStatus = OcrStatus.DONE) else
                         copy(ocrStatus = OcrStatus.DONE, ocrText = result.text, ocrLines = result.lines)
                 }
             } catch (canceled: CancellationException) {
