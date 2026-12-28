@@ -113,6 +113,8 @@ interface SyncParticipant {
 | Mục đích | sinh đề có kiểm cấu trúc | đưa nháp sang màn duyệt |
 | Vào → ra | [quiz-request](../contracts/schemas/quiz-request.schema.json) → [quiz](../contracts/schemas/quiz.schema.json) | [flashcard-draft-batch](../contracts/schemas/flashcard-draft-batch.schema.json) → `batchId` |
 
+**C2a v1 đã chốt theo D09.** Bên Luyện tập gọi HTTP; khối Kotlin dưới đây mô tả adapter phía Việt.
+
 **C2a là HTTP** vì F-TL06 yêu cầu API: `POST /v1/quizzes`, `Authorization: Bearer <ID token>`.
 
 ```kotlin
@@ -124,8 +126,8 @@ interface FlashcardDraftInbox {
 }
 ```
 
-Request: `requestId`, `workspaceId`, `sourceType` (`DOCUMENT` cần `documentId`, `documentVersion`; `TOPIC` cần `topic`), `questionCount` ≥1 (giới hạn trên: chờ P04), `language` (`vi`/`en` như `/v1/summary` hiện có).
-Response: `quizId`, `quizVersion`, `generatedByAi`, mỗi câu có `questionId`, `prompt`, `topic` (tùy chọn), ít nhất 2 `options{optionId,text}` (số cố định: chờ P04; kho câu hỏi của Việt hiện nhận đúng 4), `correctOptionId`, `explanation`, `sources` (rỗng với `TOPIC`).
+Request: `requestId`, `workspaceId`, `sourceType` (`DOCUMENT` cần `documentId`, `documentVersion`; `TOPIC` cần `topic`), `questionCount` từ 1 đến 10, `language` (`vi`/`en` như `/v1/summary` hiện có).
+Response: `quizId`, `quizVersion`, `generatedByAi`, mỗi câu có `questionId`, `prompt`, `topic` (tùy chọn), đúng 4 `options{optionId,text}`, `correctOptionId`, `explanation`, `sources` (rỗng với `TOPIC`).
 Draft: `batchId`, `origin`, `drafts{draftId, question, answer, citations}`. `question`/`answer` là hai mặt thẻ, giữ tên đang dùng.
 
 - Kiểm thêm ngoài schema (backend và client): `correctOptionId` thuộc `options`; `optionId`, `questionId` không trùng; text các lựa chọn khác nhau không phân biệt hoa thường; không trả đề thiếu một phần.

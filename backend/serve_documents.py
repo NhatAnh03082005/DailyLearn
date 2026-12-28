@@ -63,17 +63,29 @@ def create_app():
 
         ocr_worker = OcrWorker(deadline_seconds=float(os.environ.get("DAILYLEARN_OCR_DEADLINE_SECONDS", "120")))
         register_ocr(app, service.authenticate, ocr_worker)
-    if os.environ.get("DAILYLEARN_ENABLE_STUDY_AI") == "1":
+    study_enabled = os.environ.get("DAILYLEARN_ENABLE_STUDY_AI") == "1"
+    quiz_enabled = os.environ.get("DAILYLEARN_ENABLE_QUIZ_DRAFT") == "1"
+    if study_enabled or quiz_enabled:
         from .quota_service import QuotaStore
         from .study_provider import create_study_router
-        from .study_rag_http import register_study_rag
-        from .study_rag_service import StudyRagService
 
         router = create_study_router()
         directory = Path(os.environ.get("DAILYLEARN_DOCUMENT_DATA_DIR", Path(__file__).parent / ".seminar-data"))
         reserve = QuotaStore(directory / "uploads.sqlite3").reserve_request
 
+    if study_enabled:
+        from .study_rag_http import register_study_rag
+        from .study_rag_service import StudyRagService
+
         register_study_rag(app, service.authenticate, StudyRagService(service, router, reserve))
+    if quiz_enabled:
+        from .quiz_http import register_quiz
+        from .quiz_ledger import QuizLedger
+        from .quiz_service import QuizService
+
+        quiz = QuizService(access, repository, router.gemini,
+                           QuizLedger(directory / "quiz-requests.sqlite3", lease_seconds=300), reserve)
+        register_quiz(app, service.authenticate, quiz)
     return app
 
 
