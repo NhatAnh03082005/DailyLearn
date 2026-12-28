@@ -1,13 +1,23 @@
 package com.example.dailylearn.feature.assessment.domain
 
+import com.example.dailylearn.core.domain.repository.FlashcardDraft
+import com.example.dailylearn.core.domain.repository.FlashcardDraftBatch
+import com.example.dailylearn.core.domain.repository.FlashcardDraftOrigin
+
 internal sealed interface SolutionDraft {
-    data class Flashcard(val question: String, val answer: String) : SolutionDraft
+    data class Flashcard(val question: String, val answer: String) : SolutionDraft {
+        fun toBatch(batchId: String, createdAtMillis: Long) = FlashcardDraftBatch(
+            batchId, FlashcardDraftOrigin.SOLUTION, createdAtMillis,
+            listOf(FlashcardDraft(batchId, question, answer, emptyList())),
+        )
+    }
+
     data class Community(val body: String) : SolutionDraft
 }
 
 internal object CreateSolutionDraft {
     private val privateLocation = Regex(
-        """(?i)(?:gs://|file://|https?://(?:firebasestorage\.googleapis\.com|storage\.googleapis\.com)/|users/[^/\s]+/workspaces/[^/\s]+/)""",
+        """(?i)(?:gs://|file://|content://|https?://(?:firebasestorage\.googleapis\.com|storage\.googleapis\.com)/|users/[^/\s]+/workspaces/[^/\s]+/|[a-z]:\\|/(?:data/(?:user|data)|storage/emulated)/)""",
     )
 
     fun flashcard(question: String, solution: String, selection: IntRange): SolutionDraft.Flashcard? =

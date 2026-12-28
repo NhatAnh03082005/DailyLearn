@@ -21,6 +21,7 @@ import com.example.dailylearn.core.data.AiGateway
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.Solution
 import com.example.dailylearn.core.data.SolveRequest
+import com.example.dailylearn.core.domain.repository.FlashcardDraftBatch
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
 import com.example.dailylearn.core.ui.FeatureScreen
@@ -60,6 +61,7 @@ internal fun AssessmentScreen(
     questionInput: (@Composable (Boolean, (String) -> Unit) -> Unit)? = null,
     onQuestionChanged: (String) -> Unit = {},
     hint: (suspend (SolveRequest) -> String)? = null,
+    onReviewFlashcards: (suspend (FlashcardDraftBatch) -> Unit)? = null,
     assessmentLinks: @Composable ColumnScope.() -> Unit = {},
 ) {
     val key = (listOf(userId.orEmpty(), initialRequest.workspaceId, fixtureMode.toString(), solverScope) +
@@ -131,7 +133,10 @@ internal fun AssessmentScreen(
                 ExerciseMathText(stringResource(R.string.exercise_answer, result.answer), style = MaterialTheme.typography.titleLarge)
                 result.steps.forEach { ExerciseMathText(it) }
                 if (!fixtureMode) {
-                    SolutionDraftAction(state.question, (listOf(result.answer) + result.steps).joinToString("\n"))
+                    SolutionDraftAction(
+                        state.question, (listOf(result.answer) + result.steps).joinToString("\n"),
+                        onReviewFlashcards,
+                    )
                 }
                 result.citations.forEach { citation ->
                     CitationLink(citation, onOpenCitation)

@@ -14,6 +14,7 @@ import com.example.dailylearn.BuildConfig
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.domain.repository.FlashcardDraftInbox
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.di.provideDocumentAnswer
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
@@ -32,6 +33,8 @@ internal fun NavGraphBuilder.documentAnswerRoutes(
     account: AccountIntegration,
     nav: NavHostController,
     onBack: () -> Unit,
+    flashcardInbox: FlashcardDraftInbox? = null,
+    openFlashcardReview: ((String) -> Unit)? = null,
 ) {
     composable("account/document-answer/{id}/{version}", arguments = listOf(
         navArgument("id") { type = NavType.StringType },
@@ -70,6 +73,12 @@ internal fun NavGraphBuilder.documentAnswerRoutes(
                 provideDocumentAnswer(baseUrl, owner.workspaceId, id, version, language, emulator,
                     token = { checkScope(); services.auth.idToken() }, checkScope = ::checkScope),
                 draft,
+                onReviewDrafts = if (flashcardInbox != null && openFlashcardReview != null) { batch ->
+                    checkScope()
+                    val batchId = flashcardInbox.submit(owner, batch)
+                    checkScope()
+                    openFlashcardReview(batchId)
+                } else null,
             )
         }
         DocumentAnswerScreen(model, onCitation = { nav.navigate(assessmentSourceRoute(it)) }, onBack = onBack)

@@ -141,7 +141,8 @@
     <string name="reader_document_partial">Missing searchable text on %1$d pages. Pages supplied: %2$s.</string>
     <string name="reader_document_stopped">Response stopped.</string>
     <string name="reader_document_flashcards">Generate 10 draft flashcards</string>
-    <string name="reader_document_draft_review">Review and edit the drafts here. Saving to Practice is pending integration.</string>
+    <string name="reader_document_draft_review">Review and edit the drafts here.</string>
+    <string name="reader_document_send_for_review">Review in Practice</string>
     <string name="reader_document_draft_number">Draft %1$d</string>
     <string name="reader_document_draft_question">Front</string>
     <string name="reader_document_draft_answer">Back</string>

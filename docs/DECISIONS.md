@@ -29,7 +29,7 @@ D03–D05 và quy tắc kiểm CI trong D11 áp dụng theo quyết định Git 
 | --- | --- | --- |
 | P01 | Ánh xạ package hiện có theo phân công proposal | cả nhóm |
 | P02 | Định dạng ID và workspace khách; trường `profileKind` | Huy + consumer |
-| P03 | Tên, kiểu các interface mới trong C1–C7 ngoài định dạng HTTP C2a v1 | producer + consumer từng hợp đồng |
+| P03 | Tên, kiểu các interface mới ngoài C2a v1, C2b v1 và C7 v1 | producer + consumer từng hợp đồng |
 | P04 | Các giới hạn độ dài/số lượng ngoài số câu và số lựa chọn C2a v1 | Công, Việt |
 | P05 | `authorDisplayName`, `publishedAtMillis` trong nội dung công khai | Việt, Nhật Anh |
 | P06 | Migration bộ thẻ (`topic`, `importId`), giá trị cho dữ liệu cũ | Việt, Nhật Anh |
@@ -48,6 +48,16 @@ Công và Việt dùng `POST /v1/quizzes` với Firebase ID token và DTO v1. Gi
 ### C7 v1 · quyết định của project leader
 
 Thịnh xác minh quyền hội thoại và tải file thành công theo Storage Rules. Thành phần của Công nhận PDF ở app-private cache, xác minh lại phiên/workspace và kiểm PDF, rồi lưu bản mới qua WorkManager vào đường dẫn của người nhận. Giữ DTO C7 và các giới hạn thư viện hiện tại. Nhận diện trùng theo UID, workspace và bộ ID attachment để xử lý retry mà không ghi metadata chat. Huy cấp cổng bằng DI hiện có. Công bàn giao cho Huy và Thịnh theo [hướng dẫn C7](handoff-thinh-pdf-import.md). Phạm vi này không quyết định các định dạng ID khác của P07 hoặc giới hạn chat P11.
+
+### Reader và CameraX · quyết định của project leader
+
+[F-TL02/F-TL04 #19](https://github.com/NhatAnh03082005/DailyLearn/pull/19) dùng DI thủ công, factory Reader trong src/main và dữ liệu phiên do Huy cấp. Màn Debug gọi factory theo route hiện có. Huy nối Release vào cùng factory qua HTTPS để giữ token phía client Android và khóa AI phía server. Trích dẫn luôn mang ID, version và trang.
+
+[F-TL01 #20](https://github.com/NhatAnh03082005/DailyLearn/pull/20) dùng CameraX 1.7.0 qua version catalog, xin CAMERA khi mở camera, hardware tùy chọn. Phương án giữ hỗ trợ thiết bị không có camera và đường nhập ảnh có sẵn. Huy cần giữ cấu hình khi ghép app, không thay Firebase Rules.
+
+### C2b v1 · quyết định của project leader
+
+Chốt port Kotlin `FlashcardDraftInbox` theo chữ ký hợp đồng C2b. Dùng DTO v1 và ID do producer cấp, giữ ID khi thử lại, để các tính năng truyền dữ liệu trong cùng module qua DI. Việt sở hữu inbox/review/lưu thẻ. Công gửi dữ liệu đã rà qua callback khi có receiver. Huy nối receiver và callback điều hướng theo phiên của app. Giữ schema và luồng hiện tại nếu chưa nối receiver, dùng tài liệu bàn giao cho [Việt](handoff-viet-study.md) và [Huy](handoff-huy-study.md).
 
 ## C. Phát hiện kỹ thuật (D10)
 

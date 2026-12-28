@@ -75,6 +75,7 @@ def run(port, flashcards_only=False, cancel_only=False, check_insufficient=False
                 return
             if flashcards_only:
                 draft_body = {key: value for key, value in body.items() if key not in ("kind", "question")}
+                draft_body["focus"] = "Quy tắc lũy thừa và định nghĩa đạo hàm"
                 started = perf_counter()
                 response = http.post(f"http://127.0.0.1:{port}/v1/documents/flashcard-drafts",
                                      headers=headers, json=draft_body)

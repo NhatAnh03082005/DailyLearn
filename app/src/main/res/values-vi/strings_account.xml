@@ -141,7 +141,8 @@
     <string name="reader_document_partial">Có %1$d trang thiếu văn bản để tra cứu. Trang đã dùng làm ngữ cảnh: %2$s.</string>
     <string name="reader_document_stopped">Đã dừng phản hồi.</string>
     <string name="reader_document_flashcards">Tạo 10 thẻ nháp</string>
-    <string name="reader_document_draft_review">Bạn có thể rà và sửa thẻ nháp tại đây. Tính năng lưu sang Luyện tập đang chờ tích hợp.</string>
+    <string name="reader_document_draft_review">Bạn có thể rà và sửa thẻ nháp tại đây.</string>
+    <string name="reader_document_send_for_review">Rà thẻ trong Luyện tập</string>
     <string name="reader_document_draft_number">Thẻ nháp %1$d</string>
     <string name="reader_document_draft_question">Mặt trước</string>
     <string name="reader_document_draft_answer">Mặt sau</string>
