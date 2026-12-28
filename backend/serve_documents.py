@@ -1,7 +1,9 @@
 """Run the authorized private document API locally using the existing Firebase data."""
 
+from contextlib import AsyncExitStack, asynccontextmanager
 import logging
 import os
+from pathlib import Path
 
 import firebase_admin
 from firebase_admin import storage
@@ -44,14 +46,35 @@ def create_app():
     access = FirebaseSolveAccess(admin_app, client, require_index=False)
     repository = FirebaseDocumentIndex(client, bucket, create_document_encoder)
     service = DocumentSearchService(access, repository)
+
+    @asynccontextmanager
+    async def lifespan(app):
+        async with AsyncExitStack() as cleanups:
+            if ocr_worker is not None:
+                await cleanups.enter_async_context(ocr_worker.lifespan(app))
+            if router is not None:
+                cleanups.push_async_callback(router.groq.close)
+            yield
+
+    ocr_worker, router = None, None
+    app = create_document_app(service, lifespan=lifespan)
     if os.environ.get("DAILYLEARN_ENABLE_ADVANCED_OCR") == "1":
         from .advanced_ocr_http import OcrWorker, register_ocr
 
-        worker = OcrWorker(deadline_seconds=float(os.environ.get("DAILYLEARN_OCR_DEADLINE_SECONDS", "120")))
-        app = create_document_app(service, lifespan=worker.lifespan)
-        register_ocr(app, service.authenticate, worker)
-        return app
-    return create_document_app(service)
+        ocr_worker = OcrWorker(deadline_seconds=float(os.environ.get("DAILYLEARN_OCR_DEADLINE_SECONDS", "120")))
+        register_ocr(app, service.authenticate, ocr_worker)
+    if os.environ.get("DAILYLEARN_ENABLE_STUDY_AI") == "1":
+        from .quota_service import QuotaStore
+        from .study_provider import create_study_router
+        from .study_rag_http import register_study_rag
+        from .study_rag_service import StudyRagService
+
+        router = create_study_router()
+        directory = Path(os.environ.get("DAILYLEARN_DOCUMENT_DATA_DIR", Path(__file__).parent / ".seminar-data"))
+        reserve = QuotaStore(directory / "uploads.sqlite3").reserve_request
+
+        register_study_rag(app, service.authenticate, StudyRagService(service, router, reserve))
+    return app
 
 
 if __name__ == "__main__":
