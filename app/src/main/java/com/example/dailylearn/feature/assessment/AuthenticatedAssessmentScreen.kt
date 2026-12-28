@@ -99,6 +99,7 @@ internal fun AuthenticatedAssessmentScreen(
         questionInput = fastOcr?.let { local -> { busy, edit -> AssessmentImageInput(busy, edit, local, advancedOcr) } },
         sourceInput = sourceInput,
         onQuestionChanged = onQuestionChanged,
+        hint = repository::hint,
         assessmentLinks = assessmentLinks,
     )
 }

@@ -37,7 +37,16 @@ internal class HttpSolveRepository(
             (allowEmulatorHttp && it.protocol == "http" && it.host in setOf("10.0.2.2", "127.0.0.1")))
     }
 
-    suspend fun solve(request: SolveRequest): Solution {
+    suspend fun solve(request: SolveRequest): Solution =
+        authorizedRequest(request, endpoint) { readSolution(it, request.documentIds) }
+
+    suspend fun hint(request: SolveRequest): String =
+        authorizedRequest(request, URL("$endpoint/hint")) {
+            it.strictText("hint").takeIf { hint -> hint.codePointCount(0, hint.length) <= 2_000 }
+                ?: throw StudyDataException(ErrorCode.UNAVAILABLE)
+        }
+
+    private suspend fun <T> authorizedRequest(request: SolveRequest, url: URL, read: (JSONObject) -> T): T {
         val auth = session() ?: throw StudyDataException(ErrorCode.UNAUTHENTICATED)
         if (auth.session.userId != owner.userId || auth.idToken.isBlank() ||
             auth.idToken.length > 8192 || auth.idToken.any(Char::isWhitespace)
@@ -47,17 +56,17 @@ internal class HttpSolveRepository(
         if (auth.session.workspaceId != owner.workspaceId || request.workspaceId != owner.workspaceId) {
             throw StudyDataException(ErrorCode.FORBIDDEN)
         }
-        val solution = send(request, auth.idToken)
+        val response = send(request, auth.idToken, url, read)
         val active = currentSession()
         if (active?.userId != owner.userId) throw StudyDataException(ErrorCode.UNAUTHENTICATED)
         if (active.workspaceId != owner.workspaceId) throw StudyDataException(ErrorCode.FORBIDDEN)
-        return solution
+        return response
     }
 
-    private suspend fun send(request: SolveRequest, token: String): Solution = coroutineScope {
+    private suspend fun <T> send(request: SolveRequest, token: String, url: URL, read: (JSONObject) -> T): T = coroutineScope {
         suspendCancellableCoroutine { result ->
             launch(Dispatchers.IO) {
-                val connection = endpoint.openConnection() as HttpURLConnection
+                val connection = url.openConnection() as HttpURLConnection
                 result.invokeOnCancellation { connection.disconnect() }
                 try {
                     if (!result.isActive) return@launch
@@ -88,7 +97,7 @@ internal class HttpSolveRepository(
                         output.toString("UTF-8")
                     }
                     if (status != 200) throw StudyDataException(readError(status, payload))
-                    result.resume(readSolution(JSONObject(payload ?: ""), request.documentIds))
+                    result.resume(read(JSONObject(payload ?: "")))
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: StudyDataException) {

@@ -18,7 +18,8 @@ _ERRORS = {
 
 def handle_solve_post(handler, service):
     """Return False for other routes. The shared host owns connection lifecycle."""
-    if urlsplit(handler.path).path != "/v1/solve":
+    path = urlsplit(handler.path).path
+    if path not in ("/v1/solve", "/v1/solve/hint"):
         return False
     retry_after = None
     try:
@@ -38,7 +39,8 @@ def handle_solve_post(handler, service):
     else:
         try:
             headers = handler.headers.get_all("Authorization", [])
-            status, result = 200, service.solve(headers[0] if len(headers) == 1 else None, body)
+            action = service.hint if path.endswith("/hint") else service.solve
+            status, result = 200, action(headers[0] if len(headers) == 1 else None, body)
         except ProviderNotConfigured:
             status, result = _error("UNAVAILABLE", "Gemini is not configured. Check GEMINI_API_KEYS and project authorization.")
         except SolveError as failure:
