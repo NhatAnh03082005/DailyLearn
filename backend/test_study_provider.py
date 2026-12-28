@@ -5,7 +5,7 @@ import unittest
 from .gemini_types import Failure, GatewayError
 from .groq_provider import guard_chunk, retry_seconds, status_failure
 from .study_provider import FALLBACK_CAUSES, provider_plan
-from .study_rag_service import CitationMarkers
+from .study_rag_service import CitationMarkers, INSUFFICIENT_EVIDENCE
 
 
 class StudyProviderTest(unittest.TestCase):
@@ -44,3 +44,13 @@ class StudyProviderTest(unittest.TestCase):
         self.assertEqual(markers.feed("Summary [S1, "), "Summary ")
         self.assertEqual(markers.feed("S2; S99]."), "[S1][S2].")
         self.assertEqual(markers.used, {"S1": first, "S2": second})
+
+    def test_answer_without_grounding_can_only_finish_as_explicit_insufficient_evidence(self):
+        markers = CitationMarkers({"S1": {"pageNumber": 2}})
+        self.assertFalse(markers.verified_result("qa", "en", "The derivative is 2x."))
+        self.assertTrue(markers.verified_result("qa", "en", INSUFFICIENT_EVIDENCE["en"]))
+        self.assertFalse(markers.verified_result("summarize", "en", INSUFFICIENT_EVIDENCE["en"]))
+        markers.feed("The derivative is 2x. [S99]")
+        self.assertFalse(markers.verified_result("qa", "en", "The derivative is 2x."))
+        markers.feed("[S1]")
+        self.assertTrue(markers.verified_result("qa", "en", "The derivative is 2x. [S1]"))

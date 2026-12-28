@@ -13,6 +13,10 @@ from .solve_service import SolveError
 
 MARKER = re.compile(r"S[0-9]+")
 MARKER_GROUP = re.compile(r"\s*S[0-9]+(?:\s*[,;]\s*S[0-9]+)*\s*\Z")
+INSUFFICIENT_EVIDENCE = {
+    "vi": "Tài liệu không đủ thông tin để trả lời.",
+    "en": "The excerpts do not contain enough information to answer.",
+}
 
 
 class CitationMarkers:
@@ -48,6 +52,11 @@ class CitationMarkers:
                 output.append("[" + label + "]")
             value = rest
         return "".join(output)
+
+    def verified_result(self, kind, language, text):
+        return bool(self.used) or (
+            kind == "qa" and text.strip() == INSUFFICIENT_EVIDENCE[language]
+        )
 
 
 @dataclass(frozen=True)
@@ -94,9 +103,14 @@ class StudyRagService:
                              "one label from the actual evidence. End each point with its supporting labels.")
         else:
             payload["question"] = search.query
-            instructions += "If the evidence does not answer the question, say so and use no citations."
+            instructions += (
+                "For an answer supported by the evidence, end the first sentence with its source label. "
+                "Copy the label of the exact excerpt that provides the answer. "
+                "If the evidence does not answer the question, return exactly this sentence with no citation: "
+                + INSUFFICIENT_EVIDENCE[request.language]
+            )
         model_request = GenerationRequest(feature="F-TL04", prompt=json.dumps(payload, ensure_ascii=False),
-                                          instructions=instructions)
+                                          instructions=instructions, temperature=0)
         markers = CitationMarkers(sources)
         try:
             async with aclosing(self.router.stream(request.kind, model_request)) as events:
@@ -111,7 +125,7 @@ class StudyRagService:
                         raise SolveError("NOT_FOUND")
                     if tail := markers.feed("", final=True):
                         yield "delta", {"text": tail}
-                    if request.kind == "summarize" and not markers.used:
+                    if not markers.verified_result(request.kind, request.language, event.result.text):
                         raise GatewayError(Failure.INVALID_RESPONSE)
                     used_pages = {}
                     provided_pages = {}

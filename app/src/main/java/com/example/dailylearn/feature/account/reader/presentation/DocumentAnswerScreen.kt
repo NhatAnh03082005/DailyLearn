@@ -82,9 +82,9 @@ internal class DocumentAnswerViewModel(repository: DocumentAnswerRepository, ini
             } catch (canceled: CancellationException) {
                 throw canceled
             } catch (error: StudyDataException) {
-                mutableState.update { it.copy(error = error.code) }
+                mutableState.update { it.copy(answer = "", sources = null, error = error.code) }
             } catch (_: Exception) {
-                mutableState.update { it.copy(error = ErrorCode.UNAVAILABLE) }
+                mutableState.update { it.copy(answer = "", sources = null, error = ErrorCode.UNAVAILABLE) }
             } finally {
                 mutableState.update { it.copy(running = false) }
             }

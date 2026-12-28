@@ -27,7 +27,7 @@ def events(response):
             name = None
 
 
-def run(port, flashcards_only=False, cancel_only=False):
+def run(port, flashcards_only=False, cancel_only=False, check_insufficient=False):
     project = os.environ.get("FIREBASE_PROJECT_ID")
     auth = os.environ.get("FIREBASE_AUTH_EMULATOR_HOST")
     database = os.environ.get("FIRESTORE_EMULATOR_HOST")
@@ -117,6 +117,15 @@ def run(port, flashcards_only=False, cancel_only=False):
                       f"{round((perf_counter()-start)*1000)} ms total, {len(received)-1} deltas, "
                       f"provided {done['providedPages']}, cited {done['citedPages']}")
                 print(answer)
+            if check_insufficient:
+                request = {**body, "question": "Thủ đô của Argentina là gì?"}
+                with http.stream("POST", url, headers=headers, json=request) as response:
+                    response.raise_for_status()
+                    refusal = list(events(response))
+                assert refusal[-1][0] == "done" and refusal[-1][1]["citations"] == []
+                text = "".join(value["text"] for name, value in refusal if name == "delta").strip()
+                assert text == "Tài liệu không đủ thông tin để trả lời."
+                print("PASS: out-of-document question returned the explicit insufficient-evidence answer.")
         finally:
             doc.delete()
             workspace.delete()
@@ -130,5 +139,6 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--flashcards-only", action="store_true")
     mode.add_argument("--cancel-only", action="store_true")
+    mode.add_argument("--check-insufficient", action="store_true")
     args = parser.parse_args()
-    run(args.port, args.flashcards_only, args.cancel_only)
+    run(args.port, args.flashcards_only, args.cancel_only, args.check_insufficient)
