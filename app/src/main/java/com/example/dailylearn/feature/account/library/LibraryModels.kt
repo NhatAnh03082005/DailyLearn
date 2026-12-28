@@ -7,7 +7,7 @@ import com.example.dailylearn.feature.account.data.NameError
 import java.io.File
 import kotlinx.coroutines.flow.Flow
 
-internal enum class DocumentOrigin { UPLOAD, SCAN }
+internal enum class DocumentOrigin { UPLOAD, SCAN, CHAT }
 
 internal data class LibraryFolder(val folderId: String, val name: String, val createdAtMillis: Long)
 

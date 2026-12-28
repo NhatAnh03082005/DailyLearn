@@ -296,6 +296,6 @@ interface AttachmentDocumentImporter {
 - Kiểm: PDF thật; Công kiểm lại nội dung, không tin metadata; tên qua `safeFileName`. Thư viện hiện giới hạn 10 MiB, 100 trang (`LibraryValidation`); giới hạn tệp chat do Thịnh thống nhất với Huy (proposal), chờ P11. Tệp vượt giới hạn thư viện trả `INVALID_INPUT`.
 - Lỗi: `INVALID_INPUT`, `UNAUTHENTICATED`, `FORBIDDEN`, `NOT_FOUND` (tệp bị gỡ), `QUOTA_EXCEEDED`, `OFFLINE`.
 - Sở hữu: tài liệu mới thuộc người nhận, `documentId` mới; không trỏ vào tệp của người gửi.
-- Trùng: `importId` ổn định theo tệp đính kèm (chờ P07).
+- Trùng: chat giữ `importId` ổn định khi retry. C7 xác định tài liệu nhận bằng UID, workspace, hội thoại, tin nhắn và attachment. Các định dạng ID ngoài C7 tiếp tục theo P07.
 - Tương thích: dùng `LibraryRepository.enqueueUpload`; thêm `DocumentOrigin.CHAT` (bản cũ đọc thành `UPLOAD` nhờ `enumOrDefault`).
-- Nghiệm thu: fake trả `QUEUED` để Thịnh làm độc lập; bấm hai lần chỉ có một tài liệu; Công xử lý tiếp từ thư viện.
+- Nghiệm thu: cổng nhận thật chạy qua Android và Firebase Emulator; bấm hai lần chỉ có một tài liệu theo phạm vi workspace. Xem [bàn giao C7](handoff-thinh-pdf-import.md).

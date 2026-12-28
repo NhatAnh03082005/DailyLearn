@@ -59,7 +59,7 @@ Android đang có [AuthRepository](../app/src/main/java/com/example/dailylearn/f
 
 > Trước khi chuyển PDF sang Thư viện, phía chat cần kiểm thành viên hội thoại và tải tệp qua Storage Rules vào vùng riêng của app. Nhờ Thịnh cùng chốt `importId` ổn định cho một tệp đính kèm và cách báo lỗi tải tệp.
 
-`AttachmentDocumentImporter.import(session, request, file)` thuộc giao diện PENDING trong [C7](INTEGRATION_CONTRACTS.md#c7-nhập-pdf-từ-chat-thịnh--công). [Request mẫu](../contracts/examples/document-import-request.example.json) có `importId`, `conversationId`, `messageId`, `attachmentId`, `fileName`, `mimeType`, `sizeBytes`; [result mẫu](../contracts/examples/document-import-result.example.json) có ID tài liệu, phiên bản và trạng thái upload/index. Thư viện hiện có [DocumentImporter.importLocal(source: File, fileName: String, ocrPages: List<String>): ImportedFile](../app/src/main/java/com/example/dailylearn/feature/account/library/DocumentImporter.kt) và [LibraryRepository.enqueueUpload(session, file, folderId, replacing, origin): String](../app/src/main/java/com/example/dailylearn/feature/account/library/LibraryModels.kt). Hai hàm là nội bộ, chưa có cổng C7 để gọi từ chat. Sau khi thống nhất cổng, nghiệm thu với quyền hội thoại thật và thử nhập cùng tệp hai lần.
+`AttachmentDocumentImporter.import(session, request, file)` có receiver trong Android. [Hướng dẫn C7](handoff-thinh-pdf-import.md) mô tả quyền phía chat, cách gọi và test. Tích hợp với chat cần Thịnh nối thao tác thực.
 
 ## Theo dõi theo yêu cầu
 
