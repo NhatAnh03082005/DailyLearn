@@ -28,6 +28,7 @@ import androidx.navigation.navArgument
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.dailylearn.BuildConfig
 import com.example.dailylearn.R
+import com.example.dailylearn.di.provideReaderNotes
 import com.example.dailylearn.core.data.AiGateway
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.model.Citation
@@ -175,7 +176,7 @@ internal fun NavGraphBuilder.assessmentRoutes(
                     ReaderViewModel(owner, document, LibraryReaderFiles(context, owner, services.library, services.offline),
                         services.reader, initialPage = page)
                 }
-                ReaderScreen(document.fileName, model, onBack)
+                ReaderScreen(document.fileName, model, onBack, notes = remember(context) { provideReaderNotes(context) })
             }
         }
     }

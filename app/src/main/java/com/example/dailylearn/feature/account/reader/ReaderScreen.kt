@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AssistChip
@@ -24,6 +25,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
@@ -37,6 +41,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
+import com.example.dailylearn.feature.account.reader.domain.ReaderNotePage
+import com.example.dailylearn.feature.account.reader.domain.ReaderNotes
+import com.example.dailylearn.feature.account.reader.presentation.ReaderNoteEditor
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -45,8 +52,15 @@ internal fun ReaderScreen(
     model: ReaderViewModel,
     onBack: () -> Unit,
     onSavePage: ((Int) -> Unit)? = null,
+    notes: ReaderNotes? = null,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
+    var notePage by remember(model) { mutableStateOf<ReaderNotePage?>(null) }
+    var showPageText by remember(state.pageNumber) { mutableStateOf(false) }
+    val editing = notePage
+    if (notes != null && editing != null) {
+        ReaderNoteEditor(notes, editing, onDismiss = { notePage = null })
+    }
     FeatureScreen(title, onBack) {
         when {
             state.isLoading -> CircularProgressIndicator()
@@ -88,12 +102,25 @@ internal fun ReaderScreen(
                 }
                 state.pageText?.let { text ->
                     ElevatedCard(Modifier.fillMaxWidth().semantics { contentDescription = pageLabel }) {
-                        Text(text, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+                        SelectionContainer {
+                            Text(text, modifier = Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
+                        }
                     }
+                }
+                state.extractedPdfText?.let { text ->
+                    TextButton(onClick = { showPageText = !showPageText }) {
+                        Text(stringResource(if (showPageText) R.string.reader_hide_text else R.string.reader_show_text))
+                    }
+                    if (showPageText) SelectionContainer { Text(text) }
                 }
                 if (state.isRendering) CircularProgressIndicator()
                 state.error?.let { StudyError(it) }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (notes != null && state.pageCount > 0) {
+                        TextButton(onClick = { notePage = model.notePage(state.pageNumber) }) {
+                            Text(stringResource(R.string.reader_note_open))
+                        }
+                    }
                     TextButton(onClick = model::onToggleBookmark) {
                         Text(
                             stringResource(

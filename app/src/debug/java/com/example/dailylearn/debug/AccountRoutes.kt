@@ -21,6 +21,7 @@ import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
+import com.example.dailylearn.di.provideReaderNotes
 import com.example.dailylearn.feature.account.AccountServices
 import com.example.dailylearn.feature.account.firebase.toErrorCode
 import com.example.dailylearn.feature.account.library.DocumentImporter
@@ -154,7 +155,10 @@ internal fun NavGraphBuilder.accountRoutes(
                         services.reader,
                     )
                 }
-                ReaderScreen(stringResource(R.string.reader_version_title, document.fileName, version), model, onBack)
+                ReaderScreen(
+                    stringResource(R.string.reader_version_title, document.fileName, version),
+                    model, onBack, notes = remember(context) { provideReaderNotes(context) },
+                )
             }
         }
     }
@@ -177,7 +181,8 @@ internal fun NavGraphBuilder.accountRoutes(
                 services.reader,
             )
         }
-        ReaderScreen(sample.fileName, model, onBack, onSavePage = onSaveSamplePage)
+        ReaderScreen(sample.fileName, model, onBack, onSavePage = onSaveSamplePage,
+            notes = remember(context) { provideReaderNotes(context) })
     }
     if (seminarAccount != null) {
         composable("account/seminar") { seminarAccount() }

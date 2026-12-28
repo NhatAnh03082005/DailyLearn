@@ -66,10 +66,16 @@ Android đang có [AuthRepository](../app/src/main/java/com/example/dailylearn/f
 | Yêu cầu | Trạng thái | Bằng chứng và phần cần làm |
 | --- | --- | --- |
 | F-TL01 / MH-TL01 | PARTIALLY_IMPLEMENTED | Library/scan hiện có nhập PDF, chụp nhiều trang, phân thư mục và hàng đợi WorkManager. Cần kiểm tình trạng chỉ mục cá nhân trên UI, OCR nâng cao và C7 |
-| F-TL02 / MH-TL02 | PARTIALLY_IMPLEMENTED | Reader hiện có PdfRenderer, tìm chữ, lưu vị trí và đánh dấu. Cần ghi chú, hỏi trên đoạn được chọn, gửi thẻ nháp và nghiệm thu mở nguồn theo phiên bản |
+| F-TL02 / MH-TL02 | PARTIALLY_IMPLEMENTED | Reader dùng PdfRenderer, tìm chữ, lưu vị trí và đánh dấu. Ghi chú Room theo trang đã qua kiểm thử trên Android. Có văn bản chọn được khi có text layer trên API 35+ hoặc dữ liệu OCR cục bộ. Cần hành động hỏi trên đoạn đã chọn, C2b và bài kiểm thử chọn text layer trên API 35+ |
 | F-TL03 / MH-TL03 | API_VERIFIED | Cổng tra cứu cá nhân đã qua nghiệm thu HTTP. Cần nối Android, tra cứu offline qua dữ liệu cá nhân đã lưu, đo trên tập lớn và kiểm citation navigation |
 | F-TL04 / MH-TL04 | PARTIALLY_IMPLEMENTED | Chat và summary hiện hữu cần chuyển sang nguồn cá nhân, hỗ trợ SSE/cancel, coverage, và mười thẻ nháp trước khi gửi C2b |
 | F-TL05 / MH-TL05 | PARTIALLY_IMPLEMENTED | `POST /v1/solve` và OCR nhanh hiện hữu. Cần OCR nâng cao, gợi ý trước lời giải, công thức và bàn giao bản nháp C2b/C3 |
 | F-TL06 | NOT_IMPLEMENTED | Schema C2a hiện có, còn chờ chốt giới hạn. Cần sinh đề thật bằng Gemini, kiểm nguồn, kiểm kết quả và nghiệm thu HTTP |
 
 Lần chạy đầu sau khi khởi động lại API đo 1.144 ms cho truy vấn đầu và 32, 31 ms cho hai truy vấn kế tiếp. Môi trường này có biến Gemini trong cấu hình cục bộ. Chưa có `GROQ_API_KEY`. Nghiệm thu tra cứu ở trên không gọi LLM. Đây chưa phải nghiệm thu tích hợp APK hay Release.
+
+### Ghi chú trang F-TL02
+
+Vào Thư viện, mở tài liệu và chọn **Ghi chú trang**. Ghi chú rỗng khi lưu tương đương xóa ghi chú trang đó. [ReaderNotes](../app/src/main/java/com/example/dailylearn/feature/account/reader/domain/ReaderNotes.kt) và [ReaderNotesDatabase](../app/src/main/java/com/example/dailylearn/feature/account/reader/data/ReaderNotesDatabase.kt) lưu dữ liệu theo tài khoản, workspace, tài liệu, phiên bản và trang. Database riêng của Reader nằm trong thư mục cục bộ loại trừ sao lưu. Phạm vi đồng bộ cần thống nhất với Huy.
+
+Android build Debug, lint, JVM tests và APK instrumentation thành công. Trên Pixel 8 API 34, ba ca `ReaderScreenTest` và một ca `ReaderNotesDatabaseTest` đã qua. Test Room đóng và mở lại database thật, kiểm tra tách namespace theo đủ năm khóa và kiểm tra ghi chú đã xóa. Để chạy riêng ca ghi chú, dùng `gradlew.bat :app:connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.class=com.example.dailylearn.feature.account.reader.data.ReaderNotesDatabaseTest`.
