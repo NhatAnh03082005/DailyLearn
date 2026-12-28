@@ -46,6 +46,7 @@ ERRORS = {
     "UNAUTHENTICATED": (401, "A valid session is required."),
     "FORBIDDEN": (403, "Access denied."),
     "NOT_FOUND": (404, "Source unavailable."),
+    "QUOTA_EXCEEDED": (429, "AI quota exceeded."),
     "UNAVAILABLE": (503, "Document search temporarily unavailable."),
 }
 
