@@ -4,6 +4,7 @@ import android.graphics.Bitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.dailylearn.core.data.ErrorCode
+import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.feature.account.firebase.toErrorCode
 import com.example.dailylearn.feature.account.reader.domain.ReaderNotePage
@@ -138,6 +139,10 @@ internal class ReaderViewModel(
             try {
                 val file = files.open(document)
                 val opened = withContext(pdfDispatcher) { DocumentPages.open(file.file, document.mimeType) }
+                if (initialPage != null && initialPage !in 1..opened.pageCount) {
+                    opened.close()
+                    throw StudyDataException(ErrorCode.NOT_FOUND)
+                }
                 pages?.close()
                 pages = opened
                 withTimeoutOrNull(2_500) { runCatching { store.syncFromRemote(session, document.documentId) } }
