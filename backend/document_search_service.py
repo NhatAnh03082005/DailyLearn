@@ -44,3 +44,14 @@ class DocumentSearchService:
         for source in results:
             SolveService.validate_source(source, current)
         return {"hits": results, "coverage": coverage}
+
+    def prepare_index(self, uid, workspace, document_id, version):
+        if not valid_id(workspace) or not valid_id(document_id) or type(version) is not int or version < 1:
+            raise SolveError("INVALID_INPUT")
+        scope = self.access.authorize(uid, workspace, (document_id,))
+        bounds = scope.get(document_id)
+        if bounds is None:
+            raise SolveError("FORBIDDEN")
+        if bounds.version != version:
+            raise SolveError("NOT_FOUND")
+        return self.repository.prepare_index(uid, workspace, document_id, bounds)

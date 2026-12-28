@@ -38,6 +38,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.UploadStatus
+import com.example.dailylearn.core.model.IndexStatus
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyPanel
 import com.example.dailylearn.core.ui.StudySection
@@ -271,6 +272,8 @@ private fun DocumentCard(
     val failedLocally = document.documentId in state.failedUploads
     val status = if (failedLocally) UploadStatus.FAILED else metadata.uploadStatus
     val offline = state.offline[document.documentId]
+    val showIndex = model.isIndexAvailable && !document.isDeleted && document.pendingVersion == null &&
+        status == UploadStatus.UPLOADED && metadata.mimeType == LibraryValidation.MIME_PDF
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(metadata.fileName, style = MaterialTheme.typography.titleMedium)
@@ -301,6 +304,16 @@ private fun DocumentCard(
                     LinearProgressIndicator(progress = { progress.fraction }, modifier = Modifier.fillMaxWidth())
                 }
             }
+            if (showIndex) {
+                val indexStatus = when (metadata.indexStatus) {
+                    IndexStatus.PENDING -> R.string.library_index_pending
+                    IndexStatus.INDEXING -> R.string.index_processing
+                    IndexStatus.READY -> R.string.index_ready
+                    IndexStatus.FAILED -> R.string.index_failed
+                    IndexStatus.STALE -> R.string.index_stale
+                }
+                Text(stringResource(indexStatus))
+            }
             offline?.let { entry ->
                 Text(
                     stringResource(
@@ -325,6 +338,14 @@ private fun DocumentCard(
                 } else {
                     if (document.isReadable) {
                         Button(onClick = onOpen) { Text(stringResource(R.string.library_open)) }
+                    }
+                    if (showIndex && metadata.indexStatus != IndexStatus.READY) {
+                        TextButton(onClick = { model.onPrepareIndex(document) }, enabled = !state.isWorking) {
+                            Text(stringResource(
+                                if (metadata.indexStatus == IndexStatus.PENDING) R.string.library_index_start
+                                else R.string.index_rebuild,
+                            ))
+                        }
                     }
                     TextButton(onClick = { model.onStartMove(document) }, enabled = !state.isWorking) {
                         Text(stringResource(R.string.library_move))

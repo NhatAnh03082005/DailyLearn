@@ -2,6 +2,7 @@
 
 import json
 import math
+from typing import Literal
 
 from fastapi import Depends, FastAPI, Request
 from fastapi.responses import JSONResponse
@@ -42,6 +43,18 @@ class SearchResult(BaseModel):
     coverage: list[DocumentCoverage]
 
 
+class IndexBody(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    workspaceId: str
+    documentId: str
+    documentVersion: int = Field(ge=1)
+
+
+class IndexResult(BaseModel):
+    indexStatus: Literal["READY", "FAILED"]
+    coverage: DocumentCoverage
+
+
 ERRORS = {
     "INVALID_INPUT": (400, "Invalid document search request."),
     "UNAUTHENTICATED": (401, "A valid session is required."),
@@ -58,6 +71,22 @@ def unique_fields(pairs):
     if len(fields) != len(pairs):
         raise ValueError("Duplicate JSON field.")
     return fields
+
+
+async def document_request(request, service, model):
+    authorization = request.headers.getlist("authorization")
+    uid = await run_in_threadpool(service.authenticate, authorization[0] if len(authorization) == 1 else None)
+    if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
+        raise SolveError("INVALID_INPUT")
+    try:
+        raw = bytearray()
+        async for chunk in request.stream():
+            if len(raw) + len(chunk) > 32_768:
+                raise ValueError("Request is too large.")
+            raw.extend(chunk)
+        return uid, model.model_validate(json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields))
+    except (ValueError, RecursionError, ClientDisconnect):
+        raise SolveError("INVALID_INPUT") from None
 
 
 def create_document_app(service, *, lifespan=None):
@@ -78,24 +107,27 @@ def create_document_app(service, *, lifespan=None):
         "requestBody": {"required": True, "content": {"application/json": {"schema": SearchBody.model_json_schema()}}},
     })
     async def search(request: Request):
-        authorization = request.headers.getlist("authorization")
-        uid = await run_in_threadpool(service.authenticate, authorization[0] if len(authorization) == 1 else None)
-        if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
-            raise SolveError("INVALID_INPUT")
-        try:
-            raw = bytearray()
-            async for chunk in request.stream():
-                if len(raw) + len(chunk) > 32_768:
-                    raise ValueError("Request is too large.")
-                raw.extend(chunk)
-            body = SearchBody.model_validate(json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields))
-        except (ValueError, RecursionError, ClientDisconnect):
-            raise SolveError("INVALID_INPUT") from None
+        uid, body = await document_request(request, service, SearchBody)
         try:
             result = await run_in_threadpool(
                 service.search, uid, DocumentSearchRequest(body.workspaceId, body.documentVersions, body.query),
             )
             return JSONResponse(SearchResult.model_validate(result).model_dump(), headers={"Cache-Control": "no-store"})
+        except SolveError:
+            raise
+        except Exception:
+            raise SolveError("UNAVAILABLE") from None
+
+    @app.post("/v1/documents/index", response_model=IndexResult, dependencies=[Depends(HTTPBearer(auto_error=False))],
+              openapi_extra={
+        "requestBody": {"required": True, "content": {"application/json": {"schema": IndexBody.model_json_schema()}}},
+    })
+    async def index(request: Request):
+        uid, body = await document_request(request, service, IndexBody)
+        try:
+            result = await run_in_threadpool(service.prepare_index, uid, body.workspaceId,
+                                             body.documentId, body.documentVersion)
+            return JSONResponse(IndexResult.model_validate(result).model_dump(), headers={"Cache-Control": "no-store"})
         except SolveError:
             raise
         except Exception:

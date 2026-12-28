@@ -1,6 +1,7 @@
 """Validate private search over HTTP with real Firebase emulators and real E5 inference."""
 
 from io import BytesIO
+import argparse
 import os
 from pathlib import Path
 import re
@@ -13,7 +14,7 @@ import httpx
 from pypdf import PdfReader, PdfWriter
 
 
-def run():
+def run(port=8083, check_index=False):
     project = os.environ.get("FIREBASE_PROJECT_ID")
     auth = os.environ.get("FIREBASE_AUTH_EMULATOR_HOST")
     database = os.environ.get("FIRESTORE_EMULATOR_HOST")
@@ -53,12 +54,33 @@ def run():
 
         def search(query, token=owner_token, version=1):
             headers = {"Authorization": f"Bearer {token}"} if token else {}
-            return http.post("http://127.0.0.1:8083/v1/documents/search", headers=headers,
+            return http.post(f"http://127.0.0.1:{port}/v1/documents/search", headers=headers,
                              json={"workspaceId": "calculus", "documentVersions": {"derivatives": version},
                                    "query": query})
 
+        def index(token=owner_token, version=1):
+            headers = {"Authorization": f"Bearer {token}"} if token else {}
+            return http.post(f"http://127.0.0.1:{port}/v1/documents/index", headers=headers, json={
+                "workspaceId": "calculus", "documentId": "derivatives", "documentVersion": version,
+            })
+
         try:
             upload(1, partial_pdf.getvalue())
+            if check_index:
+                assert index(None).status_code == 401
+                assert index(other_token).status_code == 403
+                assert index(version=True).status_code == 400
+                assert index(version=7).status_code == 404
+                assert document.get().to_dict()["indexStatus"] == "PENDING"
+                started = perf_counter()
+                prepared = index()
+                prepared.raise_for_status()
+                result = prepared.json()
+                assert result["indexStatus"] == "READY"
+                assert result["coverage"]["indexedPages"] == [1, 2]
+                assert document.get().to_dict()["indexStatus"] == "READY"
+                print(f"PASS: indexed PDF and persisted READY in {(perf_counter() - started) * 1000:.0f} ms")
+                assert index().json() == result
             assert search("đạo hàm", token=None).status_code == 401
             assert search("đạo hàm", token=other_token).status_code == 403
             assert search("đạo hàm", version=7).status_code == 404
@@ -86,8 +108,21 @@ def run():
             version_two = search("đạo hàm", version=2)
             version_two.raise_for_status()
             assert all(hit["documentVersion"] == 2 for hit in version_two.json()["hits"])
+            if check_index:
+                blank_writer = PdfWriter()
+                for _ in range(pages):
+                    blank_writer.add_blank_page(width=595, height=842)
+                blank = BytesIO()
+                blank_writer.write(blank)
+                upload(3, blank.getvalue())
+                result = index(version=3).json()
+                assert result["indexStatus"] == document.get().to_dict()["indexStatus"] == "FAILED"
+                assert result["coverage"]["indexedPages"] == []
+                assert index(version=2).status_code == 404
             document.update({"deletedAtMillis": 1})
             assert search("đạo hàm", version=2).status_code == 404
+            if check_index:
+                assert index(version=3).status_code == 404
             print("PASS: real Firebase identity, isolation, validation, partial coverage, version update and deletion.")
         finally:
             document.delete()
@@ -108,4 +143,8 @@ def sign_up(http, emulator):
 
 
 if __name__ == "__main__":
-    run()
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--port", type=int, default=8083)
+    parser.add_argument("--check-index", action="store_true")
+    options = parser.parse_args()
+    run(options.port, options.check_index)

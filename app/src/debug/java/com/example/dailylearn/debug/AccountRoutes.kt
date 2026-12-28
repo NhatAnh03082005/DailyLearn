@@ -26,6 +26,7 @@ import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.di.provideReaderNotes
 import com.example.dailylearn.di.providePdfPageOcr
 import com.example.dailylearn.di.providePrivateLibrarySearch
+import com.example.dailylearn.di.providePrivateLibraryIndex
 import com.example.dailylearn.di.provideAdvancedPageOcr
 import com.example.dailylearn.feature.account.AccountServices
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
@@ -88,14 +89,34 @@ internal fun NavGraphBuilder.accountRoutes(
     val services = account.services
     val session = account.ready.session
     documentAnswerRoutes(account, nav, onBack)
+    val emulator = FirebaseEnvironment.usesEmulator
+    val configured = BuildConfig.F20_BASE_URL
+    val baseUrl = if (configured.isBlank()) {
+        if (emulator) "http://127.0.0.1:8083" else null
+    } else {
+        val parsed = URL(configured)
+        if (emulator && parsed.protocol == "http" && parsed.host in setOf("127.0.0.1", "10.0.2.2")) {
+            "http://${parsed.host}:8083"
+        } else configured
+    }
+    fun checkSession() {
+        val active = account.ready.session
+        if (session.userId != active.userId || session.userId != services.firebaseAuth.currentUser?.uid) {
+            throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+        }
+        if (session.workspaceId != active.workspaceId) throw StudyDataException(ErrorCode.FORBIDDEN)
+    }
     fun openReader(documentId: String, version: Int, page: Int? = null) =
         nav.navigate("account/reader/${Uri.encode(documentId)}/$version" + (page?.let { "?page=$it" } ?: ""))
 
     composable(route) {
         val context = LocalContext.current
-        val model = viewModel {
+        val model = viewModel(key = "library:${session.userId}:${session.workspaceId}") {
             val importer = DocumentImporter(context)
-            LibraryViewModel(session, services.library, FileImporter(importer::import), services.offline)
+            val indexer = baseUrl?.let { url ->
+                providePrivateLibraryIndex(session, url, emulator, { services.auth.idToken() }, ::checkSession)
+            }
+            LibraryViewModel(session, services.library, FileImporter(importer::import), services.offline, indexer)
         }
         LibraryScreen(
             model = model,
@@ -117,26 +138,7 @@ internal fun NavGraphBuilder.accountRoutes(
     }
     composable("account/library-search") {
         val context = LocalContext.current
-        val emulator = FirebaseEnvironment.usesEmulator
-        val baseUrl = remember(emulator) {
-            val configured = BuildConfig.F20_BASE_URL
-            if (configured.isBlank()) {
-                if (emulator) "http://127.0.0.1:8083" else null
-            } else {
-                val parsed = URL(configured)
-                if (emulator && parsed.protocol == "http" && parsed.host in setOf("127.0.0.1", "10.0.2.2")) {
-                    "http://${parsed.host}:8083"
-                } else configured
-            }
-        }
         val model = viewModel(key = "library-search:${session.userId}:${session.workspaceId}") {
-            fun checkSession() {
-                val active = account.ready.session
-                if (session.userId != active.userId || session.userId != services.firebaseAuth.currentUser?.uid) {
-                    throw StudyDataException(ErrorCode.UNAUTHENTICATED)
-                }
-                if (session.workspaceId != active.workspaceId) throw StudyDataException(ErrorCode.FORBIDDEN)
-            }
             PrivateSearchViewModel(providePrivateLibrarySearch(context, session, services.library, services.offline,
                 baseUrl, emulator, { checkSession(); services.auth.idToken() }, ::checkSession))
         }
