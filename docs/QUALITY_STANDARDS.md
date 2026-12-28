@@ -60,7 +60,7 @@ Tệp này trùng với `main@a2f429e`.
 - [ ] Chuỗi Anh và Việt.
 - [ ] Hợp đồng, schema, ví dụ khớp code.
 - [ ] Chạy được trên Release, hoặc ghi rõ đang chờ Release host.
-- [ ] Đã self-review, kiểm các cổng chất lượng và CI, ghi đồng thuận của các bên liên quan khi có thay đổi xuyên ranh giới.
+- [ ] Đã self-review, kiểm các cổng chất lượng và CI, ghi quyết định theo D09 khi có thay đổi xuyên ranh giới.
 - [ ] Đã kiểm trên `main` sau Merge Commit, giữ nhánh local và remote, rồi gửi thông báo tích hợp.
 
 ## 4. Bảo mật
@@ -90,7 +90,7 @@ Rules `users/{uid}/**` hiện cho chủ sở hữu ghi mọi thứ: MUST NOT đ�
 
 - **KEEP**, **UPDATE WHEN TOUCHED**, **COORDINATED CHANGE**, **REVIEW REQUIRED**: xem bảng trong [REPOSITORY_ANALYSIS](REPOSITORY_ANALYSIS.md).
 - [ ] Nhóm duyệt các quyết định và đổi trạng thái tài liệu cũ.
-- [ ] Tác giả self-review PR tiêu chuẩn và ghi kết quả CI. Các quyết định và hợp đồng còn mở tiếp tục theo quy trình đồng thuận.
+- [ ] Tác giả self-review PR tiêu chuẩn và ghi kết quả CI. Các quyết định và hợp đồng còn mở tiếp tục theo quy trình D09.
 - [ ] Bật bảo vệ `main`.
 - [ ] Code mới và đoạn được sửa theo chuẩn và Clean Architecture; không format, đổi tên hay di chuyển hàng loạt (D07).
 - [ ] Code ngoài phạm vi được giữ đến khi nhóm xác nhận bỏ (D06).
