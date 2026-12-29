@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -33,6 +34,10 @@ import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
+import com.example.dailylearn.di.StudyJourneyModule
+import com.example.dailylearn.feature.journey.presentation.StudyCalendarViewModel
+import com.example.dailylearn.feature.journey.presentation.StudyCalendarScreen
+import com.example.dailylearn.feature.journey.presentation.StudyDayDetailScreen
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.canResolve
@@ -71,6 +76,7 @@ import com.example.dailylearn.feature.planner.StudyPlannerViewModel
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private enum class Feature(val route: String) {
     ACCOUNT(StudyTab.FILES.route),
@@ -99,6 +105,26 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
+    val activeProfile = remember(account, fixture.session.userId) {
+        MutableStateFlow<String?>(if (account == null) fixture.session.userId else account.services.firebaseAuth.currentUser?.uid)
+    }
+    DisposableEffect(account, activeProfile) {
+        val auth = account?.services?.firebaseAuth
+        val listener = com.google.firebase.auth.FirebaseAuth.AuthStateListener { current ->
+            activeProfile.value = current.currentUser?.uid
+        }
+        auth?.addAuthStateListener(listener)
+        onDispose {
+            auth?.removeAuthStateListener(listener)
+            activeProfile.value = null
+        }
+    }
+    val journey = remember(context, fixture.session.userId, activeProfile) {
+        StudyJourneyModule.journey(context, fixture.session.userId, activeProfile)
+    }
+    val calendarModel = viewModel<StudyCalendarViewModel>(key = "calendar-${fixture.session.userId}") {
+        StudyCalendarViewModel(journey)
+    }
     val communitySamplePosts = remember { mutableStateMapOf<String, CommunityDraft>() }
     val collection = viewModel {
         KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
@@ -156,6 +182,14 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         }
         composable(StudyTab.PRACTICE.route) {
             StudyPractice(back) { nav.navigate(it) }
+        }
+        composable("journey/calendar") {
+            StudyCalendarScreen(calendarModel, back) { nav.navigate("journey/day") }
+        }
+        composable("journey/day") {
+            StudyDayDetailScreen(calendarModel, back) {
+                nav.navigate(StudyTab.PRACTICE.route) { popUpTo(StudyTab.TODAY.route) }
+            }
         }
         // Seminar search index (F06) uploads; in the Firebase build it opens from the library.
         val seminarAccount: @Composable () -> Unit = {
