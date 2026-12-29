@@ -20,6 +20,8 @@ import com.example.dailylearn.ui.theme.DailyLearnTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -93,5 +95,25 @@ class StudyCalendarScreenTest {
             app.onAllNodes(hasText(context.getString(R.string.journey_calendar_legend))).fetchSemanticsNodes().isNotEmpty()
         }
         assertEquals(2, attempts)
+    }
+
+    @Test fun changingProfileRemovesPreviousActivities() {
+        val profile = MutableStateFlow("first")
+        val model = StudyCalendarViewModel(object : StudyJourney {
+            override fun observeDates() = profile.map { id ->
+                if (id != "first") throw IllegalStateException("session changed")
+                listOf("2026-12-12")
+            }
+            override fun observeActivities(localDate: String) = profile.map { id ->
+                if (id != "first") throw IllegalStateException("session changed")
+                listOf(StudyActivity("1", "FLASHCARD_REVIEW", "2026-12-12T12:00:00.000Z", "Private topic"))
+            }
+        }) { "2026-12-12" }
+        app.setContent { DailyLearnTheme { StudyDayDetailScreen(model, "2026-12-12", {}, {}) } }
+        app.waitUntil(10_000) { app.onAllNodes(hasText("Private topic")).fetchSemanticsNodes().isNotEmpty() }
+        app.runOnIdle { profile.value = "second" }
+        val error = context.getString(R.string.journey_error)
+        app.waitUntil(10_000) { app.onAllNodes(hasText(error)).fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText("Private topic").assertDoesNotExist()
     }
 }
