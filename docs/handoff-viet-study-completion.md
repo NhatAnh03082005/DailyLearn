@@ -56,3 +56,5 @@ Ghi lại commit, lệnh, thiết bị, các ca đã chạy và chưa chạy tro
 ## Tình trạng hiện tại
 
 Nhánh cung cấp receiver và dữ liệu Room để ghép; chưa nối producer của Việt, hồ sơ Học thử, navigation hay màn hình Hành trình trên APK Release. Các ca Room trên Android Emulator đã kiểm tra lưu qua mở lại, chống trùng giữa workspace và rollback khi hồ sơ đổi trong giao dịch. Các ca ghép thực tế ở trên phải được chạy lại sau khi producer và session thật được tích hợp.
+
+Kiểm tra cục bộ trên mã tính năng ở nhánh này: `:app:testDebugUnitTest` có 41 test đạt; `:app:connectedDebugAndroidTest` chọn `StudyJourneyDatabaseTest` có 3 test đạt trên Android Emulator API 37; `:app:assembleRelease` và `:app:lintDebug` thành công; `python tools/check_architecture.py` và `python contracts/validate.py` thành công. Android test là kiểm thử receiver độc lập, không chứng minh luồng producer của Việt hay Học thử đã được ghép. Chưa có kết quả CI cho nhánh local.
