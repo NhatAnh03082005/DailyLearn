@@ -15,5 +15,8 @@ internal object CommunityDraftValidation {
     // F-CD01: Only public-facing text can be passed from a private draft to the composer or publisher.
     fun isShareable(draft: CommunityDraft): Boolean =
         isValidId(draft.draftId) && draft.createdAtMillis >= 0 &&
-            listOfNotNull(draft.title, draft.subject, draft.body).none { it.isBlank() || privateLocation.containsMatchIn(it) }
+            isShareableText(draft.body, draft.title, draft.subject)
+
+    fun isShareableText(body: String, title: String?, subject: String?): Boolean =
+        listOfNotNull(body, title, subject).none { it.isBlank() || privateLocation.containsMatchIn(it) }
 }
