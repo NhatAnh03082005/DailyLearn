@@ -23,6 +23,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -183,7 +186,16 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
 
     val graph: NavGraphBuilder.() -> Unit = {
         composable(StudyTab.TODAY.route) {
-            StudyHome(account) { nav.navigate(it) }
+            val calendarState by calendarModel.state.collectAsStateWithLifecycle()
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            DisposableEffect(lifecycle, calendarModel) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) calendarModel.refreshToday()
+                }
+                lifecycle.addObserver(observer)
+                onDispose { lifecycle.removeObserver(observer) }
+            }
+            StudyHome(account, calendarState) { nav.navigate(it) }
         }
         composable(StudyTab.PRACTICE.route) {
             StudyPractice(back) { nav.navigate(it) }

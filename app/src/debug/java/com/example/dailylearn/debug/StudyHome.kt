@@ -42,6 +42,7 @@ import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyGlyph
 import com.example.dailylearn.core.ui.StudyIcon
 import com.example.dailylearn.core.ui.StudySection
+import com.example.dailylearn.feature.journey.presentation.CalendarUiState
 
 internal enum class StudyTab(val route: String, @get:StringRes val label: Int, val icon: StudyGlyph) {
     TODAY("home", R.string.nav_today, StudyGlyph.TODAY),
@@ -93,7 +94,7 @@ internal fun StudyNavigation(active: StudyTab, open: (StudyTab) -> Unit) {
 }
 
 @Composable
-internal fun StudyHome(account: AccountIntegration?, open: (String) -> Unit) {
+internal fun StudyHome(account: AccountIntegration?, journey: CalendarUiState, open: (String) -> Unit) {
     FeatureScreen(stringResource(R.string.app_name)) {
         val session = account?.ready?.session
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -125,11 +126,40 @@ internal fun StudyHome(account: AccountIntegration?, open: (String) -> Unit) {
         if (account?.ready?.isOffline == true) {
             Text(stringResource(R.string.home_offline), color = MaterialTheme.colorScheme.error)
         }
+        JourneyToday(journey) { open("journey/calendar") }
         StartStudying { open(StudyTab.FILES.route) }
         StudySection(stringResource(R.string.home_study_section))
         DestinationGrid(listOf(search, flashcards, solve, assistant), open)
         StudySection(stringResource(R.string.home_organize_section))
         listOf(studyCalendar, plan, tree, saved).forEach { DestinationRow(it, open) }
+    }
+}
+
+@Composable
+private fun JourneyToday(state: CalendarUiState, onOpen: () -> Unit) {
+    Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    StudyIcon(StudyGlyph.SPARK, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                when {
+                    state.loading -> Text(stringResource(R.string.journey_loading), style = MaterialTheme.typography.bodyMedium)
+                    state.failed -> Text(stringResource(R.string.journey_error), style = MaterialTheme.typography.bodyMedium)
+                    else -> {
+                        Text(stringResource(if (state.status.learnedToday) R.string.journey_today_lit else R.string.journey_today_unlit),
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(stringResource(R.string.journey_streak, state.status.currentStreak),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+            }
+            StudyIcon(StudyGlyph.NEXT, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
     }
 }
 
