@@ -1,0 +1,16 @@
+<resources>
+    <string name="practice_guest">Guest mode · Saved on this device</string>
+    <string name="practice_decks">Flashcard decks</string>
+    <string name="practice_exams">Practice exams</string>
+    <string name="practice_history">Attempts and mistakes</string>
+    <string name="practice_card_quiz">10-card quiz</string>
+    <string name="practice_source">Current card</string>
+    <string name="practice_deleted">This card or deck has been deleted.</string>
+    <string name="practice_private">Private question draft</string>
+    <string name="practice_saved">Saved privately. Nothing has been posted.</string>
+    <string name="practice_body">Edit the question before sharing</string>
+    <string name="practice_save_draft">Save draft</string>
+    <string name="practice_deck_hint">Review up to five cards or take a 10-question quiz.</string>
+    <string name="practice_exam_hint">Choose a sample or review a generated exam.</string>
+    <string name="practice_history_hint">Resume a test, see results or retry mistakes.</string>
+</resources>

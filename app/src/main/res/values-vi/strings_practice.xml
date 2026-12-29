@@ -1,0 +1,16 @@
+<resources>
+    <string name="practice_guest">Học thử · Lưu trên thiết bị này</string>
+    <string name="practice_decks">Bộ thẻ</string>
+    <string name="practice_exams">Tạo và quản lý đề</string>
+    <string name="practice_history">Lượt làm và sổ câu sai</string>
+    <string name="practice_card_quiz">Quiz 10 thẻ</string>
+    <string name="practice_source">Thẻ hiện tại</string>
+    <string name="practice_deleted">Thẻ hoặc bộ thẻ này đã bị xóa.</string>
+    <string name="practice_private">Nháp câu hỏi riêng tư</string>
+    <string name="practice_saved">Đã lưu nháp riêng tư. Chưa đăng lên Cộng đồng.</string>
+    <string name="practice_body">Chỉnh câu hỏi trước khi chia sẻ</string>
+    <string name="practice_save_draft">Lưu nháp</string>
+    <string name="practice_deck_hint">Ôn nhanh tối đa 5 thẻ hoặc làm quiz 10 câu.</string>
+    <string name="practice_exam_hint">Chọn đề mẫu hoặc duyệt đề do AI tạo.</string>
+    <string name="practice_history_hint">Tiếp tục bài dở, xem kết quả hoặc làm lại câu sai.</string>
+</resources>
