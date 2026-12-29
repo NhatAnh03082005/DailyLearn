@@ -111,7 +111,11 @@ private fun CalendarGrid(state: CalendarUiState, locale: Locale, onDay: (String)
         Row(Modifier.fillMaxWidth()) {
             repeat(7) { index ->
                 val weekday = (grid.firstDayOfWeek - 1 + index) % 7 + 1
-                Text(symbols[weekday], Modifier.weight(1f), textAlign = TextAlign.Center,
+                val label = if (locale.language == "vi") {
+                    listOf("", "CN", "T2", "T3", "T4", "T5", "T6", "T7")[weekday]
+                } else symbols[weekday]
+                val fullWeekday = DateFormatSymbols.getInstance(locale).weekdays[weekday]
+                Text(label, Modifier.weight(1f).semantics { contentDescription = fullWeekday }, textAlign = TextAlign.Center,
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
         }
