@@ -1,0 +1,67 @@
+package com.example.dailylearn
+
+import androidx.activity.ComponentActivity
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToNode
+import com.example.dailylearn.core.model.StudySession
+import com.example.dailylearn.di.PracticeHost
+import com.example.dailylearn.feature.flashcard.data.deckStore
+import com.example.dailylearn.ui.theme.DailyLearnTheme
+import java.util.UUID
+import org.junit.Rule
+import org.junit.Test
+
+class PracticeJourneyTest {
+    @get:Rule val app = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun studyTenCardsSubmitOneWrongAndOpenSource() {
+        val session = StudySession(UUID.randomUUID().toString(), "", "offline", "")
+        val decks = deckStore(app.activity)
+        app.setContent { DailyLearnTheme { PracticeHost(session, decks) } }
+        click(R.string.practice_decks)
+        scrollTo(R.string.decks_study)
+        click(R.string.decks_study)
+        repeat(10) { index ->
+            click(R.string.decks_flip)
+            click(if (index == 9) R.string.decks_quiz else R.string.decks_next)
+        }
+        click(R.string.attempt_start)
+        val wrong = (2..10).map { (it * 7).toString() }
+            .first { app.onAllNodesWithText(it).fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText(wrong).performScrollTo().performClick()
+        click(R.string.attempt_submit)
+        app.onAllNodesWithText(label(R.string.attempt_submit)).onLast().performClick()
+        val counts = app.activity.getString(R.string.attempt_counts, 0, 1, 9)
+        await(counts)
+        scrollTo(R.string.attempt_card)
+        click(R.string.attempt_card)
+        await(label(R.string.practice_source))
+        app.waitUntil(10_000) { app.onAllNodesWithText("7 × 1\n\n7").fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText("7 × 1\n\n7").assertIsDisplayed()
+    }
+
+    private fun label(id: Int) = app.activity.getString(id)
+
+    private fun await(text: String) {
+        app.waitUntil(15_000) { app.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    private fun click(id: Int) {
+        await(label(id))
+        app.onAllNodesWithText(label(id)).onFirst().performScrollTo().performClick()
+    }
+
+    private fun scrollTo(id: Int) {
+        app.waitUntil(15_000) { app.onAllNodes(hasScrollToIndexAction()).fetchSemanticsNodes().size == 1 }
+        app.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label(id)))
+    }
+}
