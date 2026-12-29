@@ -18,6 +18,28 @@ Composition root có thể tạo receiver qua `StudyJourneyModule.recorder(conte
 
 `StudyJourneyModule.journey(context, profileId, activeProfileFlow)` cung cấp ngày học và hoạt động để các màn hình Hành trình tiêu thụ. `activeProfileFlow` phải phát giá trị mới khi đổi hoặc đóng phiên; màn hình cần hủy collector cũ và xóa trạng thái hiển thị khi hồ sơ thay đổi.
 
+Ví dụ giao diện gọi sau khi kết quả đã lưu và phiên thực tế đang mở:
+
+```kotlin
+val event = StudyCompletionEvent(
+    eventId = savedEventId, // lấy lại cùng ID từ bản ghi chờ khi retry
+    userId = currentProfileId,
+    workspaceId = currentWorkspaceId,
+    activityType = ActivityType.FLASHCARD_REVIEW,
+    sessionId = savedSessionId,
+    completedAt = savedCompletedAtUtc,
+    localDate = savedLocalDate,
+    timeZoneId = savedTimeZoneId,
+    topic = savedTopic,
+    ratedCardCount = savedRatedCardCount,
+)
+when (recorder.record(event)) {
+    RecordResult.RECORDED, RecordResult.DUPLICATE -> markPendingDelivered(event.eventId)
+}
+```
+
+Tên biến và hàm ví dụ do phía Luyện tập cung cấp. Không gọi `markPendingDelivered` trước khi `record` thành công; khi catch lỗi không nuốt `CancellationException`. Phía producer chịu trách nhiệm hộp thư chờ bền vững và khôi phục sau khi app bị dừng; receiver không thể thay thế việc lưu kết quả và cờ chờ trong cùng giao dịch của producer.
+
 Receiver loại trùng theo `(userId, eventId)`, ghi một ngày theo `(userId, localDate)` qua mọi workspace và lưu loại hoạt động để xem chi tiết. Không dùng `LearningEvent` cũ để tính chuỗi mới. Thành công ở receiver không khẳng định đồng bộ giữa thiết bị đã được tích hợp.
 
 ## Kiểm thử ghép hai bên
@@ -30,3 +52,7 @@ Receiver loại trùng theo `(userId, eventId)`, ghi một ngày theo `(userId, 
 6. Giả lập lỗi ghi/giao nhận sau khi lưu kết quả, mở lại app rồi thử lại cùng ID; không mất hoạt động hoặc ghi trùng.
 
 Ghi lại commit, lệnh, thiết bị, các ca đã chạy và chưa chạy trong PR; không đặt dữ liệu thật hoặc thông tin đăng nhập trong log.
+
+## Tình trạng hiện tại
+
+Nhánh cung cấp receiver và dữ liệu Room để ghép; chưa nối producer của Việt, hồ sơ Học thử, navigation hay màn hình Hành trình trên APK Release. Các ca Room trên Android Emulator đã kiểm tra lưu qua mở lại, chống trùng giữa workspace và rollback khi hồ sơ đổi trong giao dịch. Các ca ghép thực tế ở trên phải được chạy lại sau khi producer và session thật được tích hợp.
