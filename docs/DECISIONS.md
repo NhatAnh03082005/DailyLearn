@@ -59,6 +59,10 @@ Thịnh xác minh quyền hội thoại và tải file thành công theo Storage
 
 Chốt port Kotlin `FlashcardDraftInbox` theo chữ ký hợp đồng C2b. Dùng DTO v1 và ID do producer cấp, giữ ID khi thử lại, để các tính năng truyền dữ liệu trong cùng module qua DI. Việt sở hữu inbox/review/lưu thẻ. Công gửi dữ liệu đã rà qua callback khi có receiver. Huy nối receiver và callback điều hướng theo phiên của app. Giữ schema và luồng hiện tại nếu chưa nối receiver, dùng tài liệu bàn giao cho [Việt](handoff-viet-study.md) và [Huy](handoff-huy-study.md).
 
+### C3 của F20 · quyết định của project leader
+
+Theo ủy quyền D09 cho phân hệ Trợ lý và yêu cầu nối phần còn lại sau #28, F20 dùng nguyên cổng và DTO đã merge trong #28. Debug đăng ký route soạn nháp riêng dưới assessment, dùng lại Room và phiên tài khoản/workspace hiện hành. Chế độ lưu nháp dùng khi chưa có publisher thật; composer hiện có vẫn đăng qua callback của bên gọi sau xác nhận. Giữ nguyên mã lỗi, schema, Firebase Rules và quyết định P08 về route chung. Huy và Nhật Anh nhận hướng dẫn tại [bàn giao C3](handoff-nhat-anh-study.md).
+
 ## C. Phát hiện kỹ thuật (D10)
 
 | Phát hiện | Người phụ trách theo proposal | Mức xác minh |

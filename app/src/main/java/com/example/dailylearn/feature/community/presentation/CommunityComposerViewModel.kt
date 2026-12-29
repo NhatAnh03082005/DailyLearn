@@ -29,8 +29,9 @@ internal class CommunityComposerViewModel(
     private val session: StudySession,
     private val draftId: String,
     private val inbox: CommunityDraftInbox,
-    private val publish: suspend (StudySession, CommunityDraft) -> Unit,
+    private val publish: (suspend (StudySession, CommunityDraft) -> Unit)? = null,
 ) : ViewModel() {
+    val canPublish: Boolean get() = publish != null
     private val mutableState = MutableStateFlow<CommunityComposerUiState>(CommunityComposerUiState.Loading)
     val state = mutableState.asStateFlow()
 
@@ -63,6 +64,22 @@ internal class CommunityComposerViewModel(
     fun changeBody(body: String) = edit { it.copy(body = body) }
 
     fun publishConfirmed() {
+        val post = publish ?: return
+        submitEdit { draft ->
+            post(session, draft)
+            CommunityComposerUiState.Published
+        }
+    }
+
+    fun savePrivateDraft() {
+        if (canPublish) return
+        submitEdit { draft ->
+            inbox.submit(session, draft)
+            CommunityComposerUiState.Editing(draft)
+        }
+    }
+
+    private fun submitEdit(save: suspend (CommunityDraft) -> CommunityComposerUiState) {
         val editing = state.value as? CommunityComposerUiState.Editing ?: return
         if (editing.isPublishing) return
         val draft = editing.draft.let {
@@ -80,8 +97,7 @@ internal class CommunityComposerViewModel(
         mutableState.value = editing.copy(isPublishing = true, error = null)
         viewModelScope.launch {
             try {
-                publish(session, draft)
-                mutableState.value = CommunityComposerUiState.Published
+                mutableState.value = save(draft)
             } catch (failure: StudyDataException) {
                 mutableState.value = editing.copy(error = failure.code)
             }

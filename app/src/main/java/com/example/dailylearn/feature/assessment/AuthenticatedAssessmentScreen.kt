@@ -10,6 +10,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.domain.repository.CommunityDraftInbox
 import com.example.dailylearn.core.domain.repository.FlashcardDraftInbox
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
@@ -39,7 +40,9 @@ internal fun AuthenticatedAssessmentScreen(
     question: String = "",
     onQuestionChanged: (String) -> Unit = {},
     flashcardInbox: FlashcardDraftInbox? = null,
+    communityInbox: CommunityDraftInbox? = null,
     openFlashcardReview: ((String) -> Unit)? = null,
+    openCommunityComposer: ((String) -> Unit)? = null,
     assessmentLinks: @Composable ColumnScope.() -> Unit = {},
 ) {
     require(selectedDocuments.all { it.workspaceId == owner.workspaceId })
@@ -108,6 +111,12 @@ internal fun AuthenticatedAssessmentScreen(
             val batchId = flashcardInbox.submit(owner, batch)
             latestSession.checkScope(owner)
             openFlashcardReview(batchId)
+        } else null,
+        onOpenCommunityDraft = if (communityInbox != null && openCommunityComposer != null) { draft ->
+            latestSession.checkScope(owner)
+            val draftId = communityInbox.submit(owner, draft)
+            latestSession.checkScope(owner)
+            openCommunityComposer(draftId)
         } else null,
         assessmentLinks = assessmentLinks,
     )
