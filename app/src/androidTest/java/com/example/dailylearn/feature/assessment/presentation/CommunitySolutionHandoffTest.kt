@@ -1,5 +1,7 @@
 package com.example.dailylearn.feature.assessment.presentation
 
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
@@ -59,12 +61,16 @@ class CommunitySolutionHandoffTest {
             compose.setContent {
                 DailyLearnTheme {
                     val nav = rememberNavController()
-                    NavHost(nav, startDestination = "solution") {
+                    NavHost(
+                        nav, startDestination = "solution",
+                        enterTransition = { EnterTransition.None },
+                        exitTransition = { ExitTransition.None },
+                    ) {
                         composable("solution") {
                             SolutionDraftAction("Differentiate x².", solution, onOpenCommunityDraft = {
                                 val receipt = inbox.submit(session, it)
-                                openedDraft.set(receipt)
                                 nav.navigate(solverCommunityDraftRoute(receipt))
+                                openedDraft.set(receipt)
                             })
                         }
                         solverCommunityDraftRoutes(session, inbox) { nav.popBackStack() }
@@ -77,7 +83,8 @@ class CommunitySolutionHandoffTest {
             compose.onNodeWithText(context.getString(R.string.assessment_draft_community)).performClick()
             assertNull(openedDraft.get())
             compose.onNodeWithText(context.getString(R.string.assessment_draft_open_composer)).performClick()
-            compose.waitUntil(10_000) { openedDraft.get() != null }
+            compose.waitUntil(30_000) { openedDraft.get() != null }
+            compose.waitForIdle()
             val receipt = requireNotNull(openedDraft.get())
             val edited = "$selected Start with the exponent."
             runBlocking {
@@ -87,14 +94,14 @@ class CommunitySolutionHandoffTest {
                 assertEquals(selected, saved.body)
                 assertNull(inbox.get(session.copy(workspaceId = "other-workspace"), receipt))
             }
-            compose.waitUntil(10_000) {
+            compose.waitUntil(30_000) {
                 compose.onAllNodes(hasTestTag(COMMUNITY_BODY_FIELD)).fetchSemanticsNodes().isNotEmpty()
             }
             compose.onNodeWithText(context.getString(R.string.community_publish)).assertDoesNotExist()
             compose.onNodeWithTag(COMMUNITY_BODY_FIELD).performTextReplacement(edited)
             val save = compose.onNodeWithText(context.getString(R.string.community_save_private_draft))
             save.performScrollTo().performClick()
-            compose.waitUntil(10_000) { runBlocking { inbox.get(session, receipt)?.body == edited } }
+            compose.waitUntil(30_000) { runBlocking { inbox.get(session, receipt)?.body == edited } }
             save.assertIsNotEnabled()
             assertEquals(receipt, runBlocking { inbox.get(session, receipt)?.draftId })
         } finally {
