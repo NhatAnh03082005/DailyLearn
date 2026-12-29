@@ -15,7 +15,7 @@ Preview hiện dùng `CreateSolutionDraft.community(solution: String, selection:
 
 > Nhật Anh triển khai CommunityDraftInbox theo C3 v1 rồi cấp adapter và callback mở composer bằng draftId. Trợ lý chỉ chuyển nội dung đã bôi, giữ bản nháp riêng và không tự đăng. [PR #21](https://github.com/NhatAnh03082005/DailyLearn/pull/21) ghi preview phía Trợ lý và phạm vi dữ liệu.
 
-Sau khi #28 vào main, Công nối kiểu dữ liệu C3 từ đó. Huy và Nhật Anh vẫn cần cấp session thật và route composer trong app.
+Công có thể thử nối với kiểu dữ liệu C3 trên nhánh tích hợp. Huy và Nhật Anh vẫn cần cấp phiên thật và route composer trong app. Phần việc sẽ vào `main` qua PR sau khi hoàn thiện và kiểm thử.
 
 ## Kiểm tra mốc 29/12
 
@@ -32,3 +32,10 @@ Sau khi #28 vào main, Công nối kiểu dữ liệu C3 từ đó. Huy và Nh�
 | **Mã lỗi · các bên dùng C3** | Đối chiếu hợp đồng hiện tại với hành vi ở #28 đã ghi trên. Thống nhất có cần dùng `FORBIDDEN` tại ranh giới khác theo D09 trước khi sửa hợp đồng; kết quả tra cứu vẫn giữ kín nháp ngoài phạm vi. |
 
 Các mục này đang chờ xác nhận. Phạm vi kiểm ngày 29/12 là inbox và composer với dữ liệu mẫu; chuyển từ Trợ lý bằng phiên thật và đăng lên bảng tin sẽ được kiểm ở lượt tích hợp.
+
+## Chuẩn bị tích hợp ngày 30/12
+
+- Mở bản Debug rồi đi từ **Trang chủ → Cộng đồng (xem trước)**. Hai hồ sơ `A` và `B` thấy các bài thử đã xác nhận trên cùng thiết bị. Luồng soạn mới hỗ trợ câu hỏi và lời giải, bộ lọc lấy theo môn học. Thử lại cùng mã đăng và cùng nội dung trả về bài hiện có. Bảng tin thử dùng Room riêng. Dữ liệu Firebase dùng chung vẫn chờ P12.
+- `submitReviewedCommunityDraft` kiểm tài khoản và không gian học trước và sau khi lưu. Hàm nhận đoạn đã rà qua `CommunityDraft`, trả `draftId` và không gọi đăng. Dùng `CommunityComposerRoute.forDraft(draftId)` để mã hóa ID làm tham số điều hướng. Nếu nháp không có trong phạm vi đang mở, màn soạn hiện trạng thái thiếu nháp. Nếu đổi phiên khi đang soạn, route đóng màn của phiên cũ.
+- Huy có thể cấp `activeSession`, `CommunityDraftInbox` và cổng đăng vào bộ đăng ký `communityComposerRoutes`. Wiring hiện tại sử dụng hồ sơ thử Debug. Công và Việt vẫn dùng cổng C3 đã nêu ở trên, với nội dung đã rà và ID giữ nguyên khi thử lại. Thống nhất P03/P08 trước khi ghép producer và phiên thật.
+- Build Debug, lint, 39 ca JVM và 5 ca Android liên quan đều đạt với `-PfirebaseAuth=false -PseminarSearch=false`. Trên máy ảo API 37, A đăng sau xác nhận, B đọc được bài, nháp C3 mở đúng nội dung qua ID và bảng tin tiếng Việt vẫn hiện bài sau khi mở lại app. Ca kiểm thử riêng bao phủ tài khoản/không gian học đổi giữa lúc lưu nháp, nháp bị thiếu và ID có ký tự cần mã hóa.

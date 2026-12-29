@@ -18,6 +18,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
@@ -28,12 +29,15 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.dailylearn.BuildConfig
+import com.example.dailylearn.R
 import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.canResolve
+import com.example.dailylearn.di.provideCommunityDraftInbox
+import com.example.dailylearn.di.provideCommunityPreviewPosts
 import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.LearningEventSink
 import com.example.dailylearn.feature.assistant.AssistantDatabase
@@ -98,6 +102,12 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
     val communityPreviewProfiles = remember { CommunityPreviewProfiles() }
+    val communityInbox = remember(context, communityPreviewProfiles) {
+        provideCommunityDraftInbox(context) { communityPreviewProfiles.active.userId }
+    }
+    val communityPreviewPosts = remember(context, communityPreviewProfiles) {
+        provideCommunityPreviewPosts(context) { communityPreviewProfiles.active }
+    }
     val collection = viewModel {
         KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
     }
@@ -296,7 +306,10 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         ) {
             nav.navigate(it)
         }
-        communitySampleRoutes(nav, communityPreviewProfiles, back)
+        communitySampleRoutes(nav, communityPreviewProfiles, communityInbox, communityPreviewPosts, back)
+        communityComposerRoutes(communityInbox, communityPreviewPosts, { communityPreviewProfiles.active }, back) {
+            stringResource(R.string.community_sample_notice)
+        }
         assistantRoutes(
             route = Feature.ASSISTANT.route,
             fixture = fixture,

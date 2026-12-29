@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.community.presentation
 
+import android.net.Uri
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextContains
@@ -16,6 +17,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dailylearn.R
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.model.StudySession
+import com.example.dailylearn.debug.CommunityComposerRoute
 import com.example.dailylearn.feature.community.data.CommunityDraftDatabase
 import com.example.dailylearn.feature.community.data.CommunityPreviewDatabase
 import com.example.dailylearn.feature.community.data.LocalCommunityDraftInbox
@@ -146,6 +148,31 @@ class CommunityComposerAcceptanceTest {
 
             compose.onNode(filter).performTextReplacement("Hóa học")
             node(R.string.community_no_matches).assertIsDisplayed()
+        } finally {
+            database.close()
+            drafts.close()
+        }
+    }
+
+    @Test
+    fun draftRouteEncodesIdAndMissingDraftOffersBack() {
+        val id = "missing #?%"
+        val uri = Uri.parse(CommunityComposerRoute.forDraft(id))
+        assertEquals(listOf("community", "compose", id), uri.pathSegments)
+        assertNull(uri.query)
+        assertNull(uri.fragment)
+
+        val session = StudySession("owner", "Owner", "math", "Math")
+        val drafts = Room.inMemoryDatabaseBuilder(context, CommunityDraftDatabase::class.java).build()
+        val database = Room.inMemoryDatabaseBuilder(context, CommunityPreviewDatabase::class.java).build()
+        try {
+            val inbox = LocalCommunityDraftInbox(drafts.drafts()) { session.userId }
+            val posts = LocalCommunityPreviewPosts(database.posts(), { session })
+            val model = CommunityComposerViewModel(session, inbox, posts, uri.lastPathSegment)
+            compose.setContent { DailyLearnTheme { CommunityComposerScreen(model, onBack = {}) } }
+            awaitText(context.getString(R.string.community_missing_draft))
+            node(R.string.community_publish).assertDoesNotExist()
+            assertTrue(runBlocking { posts.listPosts(session) }.isEmpty())
         } finally {
             database.close()
             drafts.close()
