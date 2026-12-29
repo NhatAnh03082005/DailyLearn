@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -32,7 +31,6 @@ import com.example.dailylearn.BuildConfig
 import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
-import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.canResolve
@@ -99,7 +97,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
-    val communitySamplePosts = remember { mutableStateMapOf<String, CommunityDraft>() }
+    val communityPreviewProfiles = remember { CommunityPreviewProfiles() }
     val collection = viewModel {
         KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
     }
@@ -298,7 +296,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         ) {
             nav.navigate(it)
         }
-        communitySampleRoutes(nav, communitySamplePosts, back)
+        communitySampleRoutes(nav, communityPreviewProfiles, back)
         assistantRoutes(
             route = Feature.ASSISTANT.route,
             fixture = fixture,

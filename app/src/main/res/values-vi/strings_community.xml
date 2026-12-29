@@ -17,7 +17,14 @@
     <string name="community_published">Đã đăng bài.</string>
     <string name="community_discard_title">Thoát và bỏ phần đã sửa?</string>
     <string name="community_discard_message">Bản nháp ban đầu vẫn còn để mở lại.</string>
+    <string name="community_discard_new_post_message">Nội dung vừa soạn sẽ bị bỏ.</string>
     <string name="community_discard">Bỏ sửa và thoát</string>
     <string name="community_keep_editing">Tiếp tục soạn</string>
     <string name="community_done">Xong</string>
+    <string name="community_feed_title">Bảng tin Cộng đồng</string>
+    <string name="community_new_post">Soạn bài mới</string>
+    <string name="community_filter_subject">Lọc theo môn</string>
+    <string name="community_feed_empty">Chưa có bài. Hãy đặt câu hỏi hoặc chia sẻ lời giải.</string>
+    <string name="community_no_matches">Không có bài phù hợp. Thử lọc theo môn khác.</string>
+    <string name="community_post_type_and_subject">%1$s · %2$s</string>
 </resources>

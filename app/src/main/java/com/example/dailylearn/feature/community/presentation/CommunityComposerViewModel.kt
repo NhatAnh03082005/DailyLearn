@@ -8,6 +8,9 @@ import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.domain.repository.CommunityDraftInbox
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.feature.community.domain.CommunityDraftValidation
+import com.example.dailylearn.feature.community.domain.CommunityPostContent
+import com.example.dailylearn.feature.community.domain.CommunityPostRepository
+import java.util.UUID
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
@@ -17,8 +20,9 @@ internal sealed interface CommunityComposerUiState {
     data object Missing : CommunityComposerUiState
     data class LoadError(val code: ErrorCode) : CommunityComposerUiState
     data class Editing(
-        val original: CommunityDraft,
-        val draft: CommunityDraft = original,
+        val original: CommunityPostContent,
+        val isNewPost: Boolean,
+        val content: CommunityPostContent = original,
         val isPublishing: Boolean = false,
         val error: ErrorCode? = null,
     ) : CommunityComposerUiState
@@ -27,10 +31,11 @@ internal sealed interface CommunityComposerUiState {
 
 internal class CommunityComposerViewModel(
     private val session: StudySession,
-    private val draftId: String,
     private val inbox: CommunityDraftInbox,
-    private val publish: suspend (StudySession, CommunityDraft) -> Unit,
+    private val posts: CommunityPostRepository,
+    private val draftId: String? = null,
 ) : ViewModel() {
+    private val requestId = draftId ?: UUID.randomUUID().toString()
     private val mutableState = MutableStateFlow<CommunityComposerUiState>(CommunityComposerUiState.Loading)
     val state = mutableState.asStateFlow()
 
@@ -39,21 +44,32 @@ internal class CommunityComposerViewModel(
     }
 
     fun loadDraft() {
+        if (draftId == null) {
+            mutableState.value = CommunityComposerUiState.Editing(
+                CommunityPostContent(CommunityDraft.PostType.QUESTION, body = ""),
+                isNewPost = true,
+            )
+            return
+        }
         mutableState.value = CommunityComposerUiState.Loading
         viewModelScope.launch {
             mutableState.value = try {
-                inbox.get(session, draftId)?.let { CommunityComposerUiState.Editing(it) }
-                    ?: CommunityComposerUiState.Missing
+                inbox.get(session, draftId)?.let {
+                    CommunityComposerUiState.Editing(
+                        CommunityPostContent(it.postType, it.body, it.title, it.subject),
+                        isNewPost = false,
+                    )
+                } ?: CommunityComposerUiState.Missing
             } catch (failure: StudyDataException) {
                 CommunityComposerUiState.LoadError(failure.code)
             }
         }
     }
 
-    private fun edit(change: (CommunityDraft) -> CommunityDraft) {
+    private fun edit(change: (CommunityPostContent) -> CommunityPostContent) {
         val editing = state.value as? CommunityComposerUiState.Editing ?: return
         if (editing.isPublishing) return
-        mutableState.value = editing.copy(draft = change(editing.draft), error = null)
+        mutableState.value = editing.copy(content = change(editing.content), error = null)
     }
 
     fun changeTitle(title: String) = edit { it.copy(title = title.ifEmpty { null }) }
@@ -62,17 +78,15 @@ internal class CommunityComposerViewModel(
 
     fun changeBody(body: String) = edit { it.copy(body = body) }
 
+    fun changeType(type: CommunityDraft.PostType) {
+        if (draftId == null) edit { it.copy(type = type) }
+    }
+
     fun publishConfirmed() {
         val editing = state.value as? CommunityComposerUiState.Editing ?: return
         if (editing.isPublishing) return
-        val draft = editing.draft.let {
-            it.copy(
-                body = it.body.trim(),
-                title = it.title?.trim()?.ifBlank { null },
-                subject = it.subject?.trim()?.ifBlank { null },
-            )
-        }
-        if (!CommunityDraftValidation.isShareable(draft)) {
+        val content = editing.content.normalized()
+        if (!CommunityDraftValidation.isShareableText(content.body, content.title, content.subject)) {
             mutableState.value = editing.copy(error = ErrorCode.INVALID_INPUT)
             return
         }
@@ -80,7 +94,7 @@ internal class CommunityComposerViewModel(
         mutableState.value = editing.copy(isPublishing = true, error = null)
         viewModelScope.launch {
             try {
-                publish(session, draft)
+                posts.publish(session, requestId, content)
                 mutableState.value = CommunityComposerUiState.Published
             } catch (failure: StudyDataException) {
                 mutableState.value = editing.copy(error = failure.code)

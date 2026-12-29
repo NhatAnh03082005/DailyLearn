@@ -1,10 +1,13 @@
 package com.example.dailylearn.feature.community.presentation
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -16,6 +19,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
@@ -39,7 +43,7 @@ internal fun CommunityComposerScreen(
     val canClose = editing?.isPublishing != true
     val exit: () -> Unit = {
         if (canClose) {
-            if (editing != null && editing.original != editing.draft) {
+            if (editing != null && editing.original != editing.content) {
                 confirmation = ComposerConfirmation.DISCARD
             } else {
                 onBack()
@@ -63,10 +67,10 @@ internal fun CommunityComposerScreen(
                 Button(onClick = model::loadDraft) { Text(stringResource(R.string.community_retry)) }
             }
             is CommunityComposerUiState.Editing -> {
-                CommunityDraftFields(current, model::changeTitle, model::changeSubject, model::changeBody)
+                CommunityPostFields(current, model::changeTitle, model::changeSubject, model::changeBody, model::changeType)
                 current.error?.let { StudyError(it) }
                 Button(
-                    enabled = !current.isPublishing && current.draft.body.isNotBlank(),
+                    enabled = !current.isPublishing && current.content.body.isNotBlank(),
                     onClick = { confirmation = ComposerConfirmation.PUBLISH },
                 ) { Text(stringResource(R.string.community_publish)) }
                 if (current.isPublishing) {
@@ -89,7 +93,11 @@ internal fun CommunityComposerScreen(
                 Text(stringResource(if (isPublish) R.string.community_confirm_title else R.string.community_discard_title))
             },
             text = {
-                val message = if (isPublish) R.string.community_confirm_message else R.string.community_discard_message
+                val message = when {
+                    isPublish -> R.string.community_confirm_message
+                    editing?.isNewPost == true -> R.string.community_discard_new_post_message
+                    else -> R.string.community_discard_message
+                }
                 Text(stringResource(message))
             },
             confirmButton = {
@@ -108,21 +116,31 @@ internal fun CommunityComposerScreen(
 }
 
 @Composable
-private fun CommunityDraftFields(
+private fun CommunityPostFields(
     editing: CommunityComposerUiState.Editing,
     onTitleChanged: (String) -> Unit,
     onSubjectChanged: (String) -> Unit,
     onBodyChanged: (String) -> Unit,
+    onTypeChanged: (CommunityDraft.PostType) -> Unit,
 ) {
-    val draft = editing.draft
-    val type = when (draft.postType) {
-        CommunityDraft.PostType.QUESTION -> R.string.community_type_question
-        CommunityDraft.PostType.SOLUTION -> R.string.community_type_solution
-    }
+    val content = editing.content
     StudyPanel {
-        Text(stringResource(type))
+        if (editing.isNewPost) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                CommunityDraft.PostType.entries.forEach { type ->
+                    FilterChip(
+                        selected = content.type == type,
+                        onClick = { onTypeChanged(type) },
+                        enabled = !editing.isPublishing,
+                        label = { Text(stringResource(type.labelResource)) },
+                    )
+                }
+            }
+        } else {
+            Text(stringResource(content.type.labelResource))
+        }
         OutlinedTextField(
-            value = draft.title.orEmpty(),
+            value = content.title.orEmpty(),
             onValueChange = onTitleChanged,
             label = { Text(stringResource(R.string.community_title_optional)) },
             enabled = !editing.isPublishing,
@@ -130,7 +148,7 @@ private fun CommunityDraftFields(
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            value = draft.subject.orEmpty(),
+            value = content.subject.orEmpty(),
             onValueChange = onSubjectChanged,
             label = { Text(stringResource(R.string.community_subject_optional)) },
             enabled = !editing.isPublishing,
@@ -138,7 +156,7 @@ private fun CommunityDraftFields(
             modifier = Modifier.fillMaxWidth(),
         )
         OutlinedTextField(
-            value = draft.body,
+            value = content.body,
             onValueChange = onBodyChanged,
             label = { Text(stringResource(R.string.community_body)) },
             enabled = !editing.isPublishing,
@@ -147,3 +165,9 @@ private fun CommunityDraftFields(
         )
     }
 }
+
+internal val CommunityDraft.PostType.labelResource: Int
+    get() = when (this) {
+        CommunityDraft.PostType.QUESTION -> R.string.community_type_question
+        CommunityDraft.PostType.SOLUTION -> R.string.community_type_solution
+    }
