@@ -22,6 +22,18 @@ import com.example.dailylearn.feature.account.reader.presentation.DocumentAnswer
 import com.example.dailylearn.feature.account.reader.presentation.DocumentAnswerViewModel
 import java.net.URL
 
+internal fun documentBackendUrl(): String {
+    val emulator = FirebaseEnvironment.usesEmulator
+    val configured = BuildConfig.F20_BASE_URL
+    val endpoint = configured.takeIf(String::isNotBlank)?.let { URL(it) }
+    return when {
+        emulator && endpoint == null -> "http://127.0.0.1:8083"
+        emulator && endpoint?.protocol == "http" && endpoint.host in setOf("127.0.0.1", "10.0.2.2") ->
+            "http://${endpoint.host}:8083"
+        else -> configured
+    }
+}
+
 private const val ANSWER_DRAFT = "document-answer-draft"
 
 internal fun openDocumentAnswer(nav: NavHostController, id: String, version: Int, selected: String) {
@@ -45,14 +57,7 @@ internal fun NavGraphBuilder.documentAnswerRoutes(
         val owner = account.ready.session
         val services = account.services
         val emulator = FirebaseEnvironment.usesEmulator
-        val configured = BuildConfig.F20_BASE_URL
-        val endpoint = configured.takeIf(String::isNotBlank)?.let { URL(it) }
-        val baseUrl = when {
-            emulator && endpoint == null -> "http://127.0.0.1:8083"
-            emulator && endpoint?.protocol == "http" && endpoint.host in setOf("127.0.0.1", "10.0.2.2") ->
-                "http://${endpoint.host}:8083"
-            else -> configured
-        }
+        val baseUrl = documentBackendUrl()
         if (baseUrl.isBlank() || id.isBlank() || version < 1) {
             FeatureScreen(stringResource(R.string.reader_document_ai), onBack) {
                 Text(stringResource(R.string.assessment_backend_unconfigured))

@@ -33,6 +33,11 @@ import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
+import com.example.dailylearn.core.data.ErrorCode
+import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.di.PracticeHost
+import com.example.dailylearn.di.provideCommunityDraftInbox
+import com.example.dailylearn.feature.flashcard.data.deckStore
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.canResolve
@@ -99,6 +104,11 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
+    val decks = remember(context) { deckStore(context) }
+    val openReview: (String) -> Unit = { id -> nav.navigate("training/decks?batch=${Uri.encode(id)}") }
+    val community = remember(account) {
+        account?.let { provideCommunityDraftInbox(context) { it.services.firebaseAuth.currentUser?.uid } }
+    }
     val communitySamplePosts = remember { mutableStateMapOf<String, CommunityDraft>() }
     val collection = viewModel {
         KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
@@ -157,6 +167,32 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         composable(StudyTab.PRACTICE.route) {
             StudyPractice(back) { nav.navigate(it) }
         }
+        composable("training/{section}?batch={batch}", arguments = listOf(
+            navArgument("batch") { type = NavType.StringType; nullable = true; defaultValue = null },
+        )) { entry ->
+            val owner = fixture.session
+            PracticeHost(
+                owner, decks, start = requireNotNull(entry.arguments?.getString("section")),
+                batchId = entry.arguments?.getString("batch"),
+                documents = accountDocuments,
+                baseUrl = account?.let { documentBackendUrl().ifBlank { null } },
+                token = {
+                    fun checkOwner() {
+                        if (account?.services?.firebaseAuth?.currentUser?.uid != owner.userId) {
+                            throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+                        }
+                        if (account.ready.session.workspaceId != owner.workspaceId) {
+                            throw StudyDataException(ErrorCode.FORBIDDEN)
+                        }
+                    }
+                    checkOwner()
+                    val token = account?.services?.auth?.idToken() ?: throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+                    checkOwner()
+                    token
+                },
+                community = community, onCitation = openCitation, onExit = back,
+            )
+        }
         // Seminar search index (F06) uploads; in the Firebase build it opens from the library.
         val seminarAccount: @Composable () -> Unit = {
             AccountScreen(
@@ -184,6 +220,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         if (account == null) {
             composable(Feature.ACCOUNT.route) { seminarAccount() }
         } else {
+            documentAnswerRoutes(account, nav, back, decks, openReview)
             accountRoutes(
                 route = Feature.ACCOUNT.route,
                 account = account,
@@ -295,6 +332,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             Feature.ASSESSMENT.route, fixture, gateway, assessmentRequest,
             openCitation, collection::startSave, back, eventSink = sharedEventSink, account = account,
             accountDocuments = { accountDocuments },
+            flashcardInbox = decks, openReview = openReview,
         ) {
             nav.navigate(it)
         }
