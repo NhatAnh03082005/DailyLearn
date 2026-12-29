@@ -34,6 +34,13 @@ internal data class CalendarUiState(
     val status: StudyDayStatus = StudyDayStatus(false, 0, 0),
 )
 
+private data class CalendarParameters(
+    val date: String,
+    val month: CalendarMonth,
+    val today: String,
+    val revision: Int,
+)
+
 internal fun localToday(): String {
     val now = Calendar.getInstance()
     return String.format(Locale.ROOT, "%04d-%02d-%02d", now.get(Calendar.YEAR),
@@ -57,7 +64,7 @@ internal class StudyCalendarViewModel(private val journey: StudyJourney, private
     }
 
     val state: StateFlow<CalendarUiState> = combine(selected, month, today, retry) { date, displayed, current, revision ->
-        Parameters(date, displayed, current, revision)
+        CalendarParameters(date, displayed, current, revision)
     }.flatMapLatest { params ->
         combine(journey.observeDates(), journey.observeActivities(params.date)) { dates, activities ->
             CalendarUiState(false, false, dates, activities, params.date, params.today, params.month,
@@ -74,6 +81,5 @@ internal class StudyCalendarViewModel(private val journey: StudyJourney, private
     fun refreshToday() { today.value = clock() }
     fun retry() { retry.value++ }
 
-    private data class Parameters(val date: String, val month: CalendarMonth, val today: String, val revision: Int)
     private fun monthOf(date: String) = CalendarMonth(date.substring(0, 4).toInt(), date.substring(5, 7).toInt())
 }
