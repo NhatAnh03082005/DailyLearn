@@ -19,6 +19,7 @@ import com.example.dailylearn.feature.journey.presentation.StudyDayDetailScreen
 import com.example.dailylearn.ui.theme.DailyLearnTheme
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flow
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -72,5 +73,25 @@ class StudyCalendarScreenTest {
         app.onAllNodes(hasText("12") and hasClickAction())[0].performScrollTo().performClick()
         app.onNodeWithText(context.getString(R.string.journey_start_studying)).performScrollTo().performClick()
         assertEquals(true, practiceOpened)
+    }
+
+    @Test fun unavailableHistoryCanBeRetried() {
+        var attempts = 0
+        val model = StudyCalendarViewModel(object : StudyJourney {
+            override fun observeDates(): Flow<List<String>> = flow {
+                attempts++
+                if (attempts == 1) throw IllegalStateException("temporary")
+                emit(emptyList())
+            }
+            override fun observeActivities(localDate: String) = flowOf(emptyList<StudyActivity>())
+        }) { "2026-12-12" }
+        app.setContent { DailyLearnTheme { StudyCalendarScreen(model, {}, {}) } }
+        val retry = context.getString(R.string.journey_retry)
+        app.waitUntil(10_000) { app.onAllNodes(hasText(retry)).fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText(retry).performScrollTo().performClick()
+        app.waitUntil(10_000) {
+            app.onAllNodes(hasText(context.getString(R.string.journey_calendar_legend))).fetchSemanticsNodes().isNotEmpty()
+        }
+        assertEquals(2, attempts)
     }
 }
