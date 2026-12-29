@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.LinearProgressIndicator
@@ -26,6 +28,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -45,6 +49,7 @@ import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyPanel
 import com.example.dailylearn.feature.journey.domain.StarJourney
 import com.example.dailylearn.feature.journey.domain.StarJourneyProgress
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun StarJourneyScreen(model: StarJourneyViewModel, onBack: () -> Unit, onPractice: () -> Unit) {
@@ -72,9 +77,11 @@ internal fun StarJourneyScreen(model: StarJourneyViewModel, onBack: () -> Unit, 
 private fun StarJourneyContent(progress: StarJourneyProgress, onPractice: () -> Unit) {
     // A previously viewed stop may no longer belong to the active profile.
     var requestedScene by rememberSaveable { mutableIntStateOf(-1) }
+    val sceneRequester = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     val latest = progress.unlockedMilestones.lastOrNull() ?: 0
     val scene = requestedScene.takeIf { it in progress.unlockedMilestones } ?: latest
-    JourneyScene(scene)
+    JourneyScene(scene, Modifier.bringIntoViewRequester(sceneRequester))
     ProgressCard(progress, onPractice)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(R.string.star_map_title), style = MaterialTheme.typography.titleLarge,
@@ -91,7 +98,10 @@ private fun StarJourneyContent(progress: StarJourneyProgress, onPractice: () -> 
                 }
             }
             val unlocked = milestone in progress.unlockedMilestones
-            MilestoneRow(milestone, unlocked, scene == milestone) { requestedScene = milestone }
+            MilestoneRow(milestone, unlocked, scene == milestone) {
+                requestedScene = milestone
+                scope.launch { sceneRequester.bringIntoView() }
+            }
         }
     }
     Text(stringResource(R.string.star_keep_forever), style = MaterialTheme.typography.bodySmall,
@@ -99,7 +109,7 @@ private fun StarJourneyContent(progress: StarJourneyProgress, onPractice: () -> 
 }
 
 @Composable
-private fun JourneyScene(scene: Int) {
+private fun JourneyScene(scene: Int, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val sceneColor = when (scene) {
         3 -> colors.secondaryContainer
@@ -107,7 +117,7 @@ private fun JourneyScene(scene: Int) {
         14 -> colors.primaryContainer
         else -> colors.surfaceVariant
     }
-    Surface(shape = MaterialTheme.shapes.extraLarge, color = sceneColor) {
+    Surface(modifier = modifier, shape = MaterialTheme.shapes.extraLarge, color = sceneColor) {
         Column(Modifier.fillMaxWidth()) {
             Box(Modifier.fillMaxWidth().height(230.dp).background(
                 Brush.verticalGradient(listOf(sceneColor, colors.surface.copy(alpha = .48f))))) {

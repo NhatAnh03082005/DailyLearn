@@ -29,7 +29,8 @@ internal class StarJourneyViewModel(private val journey: StudyJourney) : ViewMod
             .map { StarJourneyUiState(loading = false, progress = StarJourney.fromDates(it)) }
             .onStart { emit(StarJourneyUiState()) }
             .catch { emit(StarJourneyUiState(loading = false, failed = true)) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StarJourneyUiState())
+    // Clear cached private progress as soon as the screen stops observing it.
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(stopTimeoutMillis = 0, replayExpirationMillis = 0), StarJourneyUiState())
 
     fun retry() { retry.value++ }
 }

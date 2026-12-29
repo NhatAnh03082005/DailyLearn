@@ -1,6 +1,7 @@
 package com.example.dailylearn.feature.journey
 
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -45,7 +46,7 @@ class StarJourneyScreenTest {
         app.onNodeWithText(scene).performScrollTo().assertIsDisplayed()
         val first = context.getString(R.string.star_scene_1)
         app.onAllNodes(hasText(first, substring = true) and hasClickAction())[0].performScrollTo().performClick()
-        app.onNodeWithText(context.getString(R.string.star_scene_1_desc)).performScrollTo().assertIsDisplayed()
+        app.onNodeWithText(context.getString(R.string.star_scene_1_desc)).assertIsDisplayed()
     }
 
     @Test fun failedLoadCanRetryAndChangedProfileDoesNotShowPreviousProgress() {
@@ -69,6 +70,27 @@ class StarJourneyScreenTest {
         val scene = context.getString(R.string.star_scene_3_desc)
         app.waitUntil(10_000) { app.onAllNodes(hasText(scene)).fetchSemanticsNodes().isNotEmpty() }
         app.runOnIdle { profile.value = "second" }
+        app.waitUntil(10_000) { app.onAllNodes(hasText(retry)).fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText(scene).assertDoesNotExist()
+    }
+
+    @Test fun leavingScreenClearsCachedProgressBeforeProfileChanges() {
+        val profile = MutableStateFlow("first")
+        val visible = mutableStateOf(true)
+        val model = StarJourneyViewModel(object : StudyJourney {
+            override fun observeDates() = profile.map { id ->
+                if (id != "first") throw IllegalStateException("profile changed")
+                listOf("2026-12-01", "2026-12-02", "2026-12-03")
+            }
+            override fun observeActivities(localDate: String) = flowOf(emptyList<StudyActivity>())
+        })
+        app.setContent { DailyLearnTheme { if (visible.value) StarJourneyScreen(model, {}, {}) } }
+        val scene = context.getString(R.string.star_scene_3_desc)
+        app.waitUntil(10_000) { app.onAllNodes(hasText(scene)).fetchSemanticsNodes().isNotEmpty() }
+        app.runOnIdle { visible.value = false }
+        app.waitUntil(10_000) { model.state.value.loading }
+        app.runOnIdle { profile.value = "second"; visible.value = true }
+        val retry = context.getString(R.string.journey_retry)
         app.waitUntil(10_000) { app.onAllNodes(hasText(retry)).fetchSemanticsNodes().isNotEmpty() }
         app.onNodeWithText(scene).assertDoesNotExist()
     }
