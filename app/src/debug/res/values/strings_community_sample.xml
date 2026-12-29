@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="community_sample_title">Community draft demo</string>
+    <string name="community_sample_notice">Demo only. Posts stay in this session and are never sent to a community feed.</string>
+    <string name="community_open_sample">Open sample draft</string>
+    <string name="community_sample_count">Demo posts: %1$d</string>
+</resources>
