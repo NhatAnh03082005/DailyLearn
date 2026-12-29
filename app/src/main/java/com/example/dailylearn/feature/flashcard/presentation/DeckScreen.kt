@@ -136,8 +136,7 @@ internal fun DeckScreen(
         message?.let { Text(stringResource(it)) }
         if (deck == null) return@Column
         val review = deck.review
-        val ten = deck.cards.distinctBy { it.answer.trim().lowercase() }.take(4)
-        val quiz = (ten + deck.cards).distinctBy { it.id }.take(10)
+        val quiz = deck.quizCards()
         val active = when {
             reviewing && review != null -> deck.cards.find { it.id == review.remaining.first() }
             index >= 0 -> quiz.getOrNull(index)
@@ -219,7 +218,7 @@ internal fun DeckScreen(
                             else -> stringResource(R.string.decks_review, due.size)
                         })
                     }
-                    if (quiz.size == 10 && ten.size == 4) {
+                    if (quiz.isNotEmpty()) {
                         OutlinedButton(onClick = { selected = deck.id; index = 0 }) {
                             Text(stringResource(R.string.decks_study))
                         }

@@ -18,7 +18,7 @@
     <string name="decks_done">Review complete</string>
     <string name="decks_later">No cards due yet</string>
     <string name="decks_study">Study 10 cards and take a quiz</string>
-    <string name="decks_need">Quiz needs 10 cards with at least 4 distinct answers.</string>
+    <string name="decks_need">Add at least 10 cards. The first 10 must have at least 4 distinct answers.</string>
     <string name="decks_export">Export PDF</string>
     <string name="decks_exported">PDF saved</string>
     <string name="decks_draft">Review drafts · %1$d</string>

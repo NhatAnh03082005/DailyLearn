@@ -31,7 +31,15 @@ internal data class Deck(
     val topic: String,
     val cards: List<StudyCard>,
     val review: Review? = null,
-)
+) {
+    /** F-KT06: preserve the first ten cards in order and require four meaningful alternatives. */
+    fun quizCards(): List<StudyCard> {
+        val first = cards.take(10)
+        val whitespace = Regex("[\\s\\p{Z}]+")
+        val choices = first.distinctBy { it.answer.trim().replace(whitespace, " ").lowercase() }
+        return if (first.size == 10 && choices.size >= 4) first else emptyList()
+    }
+}
 
 internal data class Review(
     val sessionId: String,

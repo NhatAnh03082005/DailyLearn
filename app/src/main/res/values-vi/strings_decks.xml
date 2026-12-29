@@ -18,7 +18,7 @@
     <string name="decks_done">Đã ôn xong</string>
     <string name="decks_later">Chưa có thẻ đến hạn</string>
     <string name="decks_study">Học 10 thẻ và làm quiz</string>
-    <string name="decks_need">Quiz cần 10 thẻ với ít nhất 4 đáp án khác nhau.</string>
+    <string name="decks_need">Bộ cần ít nhất 10 thẻ. 10 thẻ đầu tiên phải có ít nhất 4 đáp án khác nhau.</string>
     <string name="decks_export">Xuất PDF</string>
     <string name="decks_exported">Đã lưu PDF</string>
     <string name="decks_draft">Duyệt thẻ nháp · %1$d</string>

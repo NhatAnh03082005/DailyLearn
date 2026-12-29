@@ -10,6 +10,23 @@ class ReviewTest {
     private val card = StudyCard("a", "front", "back")
 
     @Test
+    fun quizKeepsFirstTenAndIgnoresLaterAlternatives() {
+        val cards = (1..11).map {
+            card.copy(id = "$it", answer = when (it) {
+                1, 2 -> "A  B"
+                3 -> " a\u00a0b "
+                4 -> "C"
+                11 -> "E"
+                else -> "D"
+            })
+        }
+        val deck = Deck("deck", "title", "topic", cards)
+        assertTrue(deck.quizCards().isEmpty())
+        val valid = cards.take(9) + cards.last() + cards[9]
+        assertEquals(valid.take(10), deck.copy(cards = valid).quizCards())
+    }
+
+    @Test
     fun dueBeforeNewAndNeverMoreThanFive() {
         val cards = (1..8).map { card.copy(id = "$it") } +
             card.copy(id = "future", dueAtMillis = now + 1) +
