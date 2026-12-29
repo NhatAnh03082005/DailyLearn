@@ -10,6 +10,9 @@ import com.example.dailylearn.feature.journey.domain.StudyJourney
 import java.util.Calendar
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -43,6 +46,15 @@ internal class StudyCalendarViewModel(private val journey: StudyJourney, private
     private val selected = MutableStateFlow(today.value)
     private val month = MutableStateFlow(monthOf(today.value))
     private val retry = MutableStateFlow(0)
+
+    init {
+        viewModelScope.launch {
+            while (isActive) {
+                delay(60_000)
+                refreshToday()
+            }
+        }
+    }
 
     val state: StateFlow<CalendarUiState> = combine(selected, month, today, retry) { date, displayed, current, revision ->
         Parameters(date, displayed, current, revision)
