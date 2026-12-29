@@ -1,0 +1,29 @@
+<resources>
+    <string name="exam_library_library">Kho đề thi</string>
+    <string name="exam_library_sample">Đề mẫu ngoại tuyến · %1$d câu</string>
+    <string name="exam_library_saved">Đề đã lưu</string>
+    <string name="exam_library_empty">Chưa có đề đã lưu. Hãy thử đề mẫu ở trên.</string>
+    <string name="exam_library_generate">Tạo đề bằng AI</string>
+    <string name="exam_library_unavailable">Cần đăng nhập và kết nối dịch vụ tạo đề để dùng AI.</string>
+    <string name="exam_library_topic">Chủ đề</string>
+    <string name="exam_library_pdf">PDF</string>
+    <string name="exam_library_no_pdf">Hãy lập chỉ mục PDF trong không gian này trước.</string>
+    <string name="exam_library_count">Số câu (1–10)</string>
+    <string name="exam_library_review">Xem trước đề AI</string>
+    <string name="exam_library_notice">Kiểm tra từng câu hỏi và đáp án trước khi lưu.</string>
+    <string name="exam_library_correct">Đáp án đúng · %1$s</string>
+    <string name="exam_library_save">Xác nhận và lưu</string>
+    <string name="exam_library_discard">Bỏ bản xem trước?</string>
+    <string name="exam_library_delete">Xóa đề</string>
+    <string name="exam_library_confirm_delete">Xóa %1$s? Lịch sử làm bài vẫn được giữ.</string>
+    <string name="exam_library_discard_action">Bỏ bản xem trước</string>
+    <string name="exam_library_cancel">Hủy</string>
+    <string name="exam_library_start">Làm đề</string>
+    <string name="exam_library_retry">Thử lại</string>
+    <string name="exam_library_local_error">Không thể cập nhật kho đề.</string>
+    <string name="exam_library_ai">AI · %1$d câu · v%2$d</string>
+    <string name="exam_library_prompt">%1$d. %2$s</string>
+    <string name="exam_library_new">Tạo đề AI</string>
+    <string name="exam_library_fallback">Mở đề mẫu ngoại tuyến</string>
+    <string name="exam_library_lang">Ngôn ngữ câu hỏi</string>
+</resources>

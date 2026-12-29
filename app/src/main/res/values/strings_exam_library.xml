@@ -1,0 +1,29 @@
+<resources>
+    <string name="exam_library_library">Practice exams</string>
+    <string name="exam_library_sample">Offline sample · %1$d questions</string>
+    <string name="exam_library_saved">Saved exams</string>
+    <string name="exam_library_empty">No saved exams yet. Try the sample above.</string>
+    <string name="exam_library_generate">Generate with AI</string>
+    <string name="exam_library_unavailable">AI requires a signed-in account and an available quiz service.</string>
+    <string name="exam_library_topic">Topic</string>
+    <string name="exam_library_pdf">PDF</string>
+    <string name="exam_library_no_pdf">Index a PDF in this workspace first.</string>
+    <string name="exam_library_count">Number of questions (1–10)</string>
+    <string name="exam_library_review">Preview AI exam</string>
+    <string name="exam_library_notice">Check each question and answer before saving.</string>
+    <string name="exam_library_correct">Correct answer · %1$s</string>
+    <string name="exam_library_save">Confirm and save</string>
+    <string name="exam_library_discard">Discard preview?</string>
+    <string name="exam_library_delete">Delete exam</string>
+    <string name="exam_library_confirm_delete">Delete %1$s? Your attempts will be kept.</string>
+    <string name="exam_library_discard_action">Discard</string>
+    <string name="exam_library_cancel">Cancel</string>
+    <string name="exam_library_start">Start exam</string>
+    <string name="exam_library_retry">Try again</string>
+    <string name="exam_library_local_error">Could not update the exam library.</string>
+    <string name="exam_library_ai">AI · %1$d questions · v%2$d</string>
+    <string name="exam_library_prompt">%1$d. %2$s</string>
+    <string name="exam_library_new">Create an AI exam</string>
+    <string name="exam_library_fallback">Use offline sample</string>
+    <string name="exam_library_lang">Question language</string>
+</resources>
