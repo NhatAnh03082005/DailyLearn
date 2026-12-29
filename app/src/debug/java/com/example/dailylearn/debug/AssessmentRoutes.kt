@@ -11,6 +11,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -226,6 +227,12 @@ private fun OnlineAssessment(
     }
     val available = documents.filter { it.uploadStatus == UploadStatus.UPLOADED && it.mimeType == "application/pdf" }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var composerDraftId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(composerDraftId) {
+        val draftId = composerDraftId ?: return@LaunchedEffect
+        composerDraftId = null
+        openCommunityDraft(draftId)
+    }
     var question by rememberSaveable { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     val selected = available.firstOrNull { it.documentId == selectedId }
@@ -241,7 +248,7 @@ private fun OnlineAssessment(
         advancedOcrBaseUrl = ocrUrl,
         fromImage = fromImage, requireIndexedSource = false,
         communityInbox = communityDraftInbox,
-        openCommunityComposer = openCommunityDraft,
+        openCommunityComposer = { composerDraftId = it },
         question = question, onQuestionChanged = { question = it },
         sourceInput = { busy ->
             if (available.isNotEmpty()) {

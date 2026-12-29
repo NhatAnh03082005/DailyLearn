@@ -2,6 +2,11 @@ package com.example.dailylearn.feature.assessment.presentation
 
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
@@ -61,6 +66,13 @@ class CommunitySolutionHandoffTest {
             compose.setContent {
                 DailyLearnTheme {
                     val nav = rememberNavController()
+                    var draftId by remember { mutableStateOf<String?>(null) }
+                    LaunchedEffect(draftId) {
+                        val receipt = draftId ?: return@LaunchedEffect
+                        draftId = null
+                        nav.navigate(solverCommunityDraftRoute(receipt))
+                        openedDraft.set(receipt)
+                    }
                     NavHost(
                         nav, startDestination = "solution",
                         enterTransition = { EnterTransition.None },
@@ -68,9 +80,7 @@ class CommunitySolutionHandoffTest {
                     ) {
                         composable("solution") {
                             SolutionDraftAction("Differentiate x².", solution, onOpenCommunityDraft = {
-                                val receipt = inbox.submit(session, it)
-                                nav.navigate(solverCommunityDraftRoute(receipt))
-                                openedDraft.set(receipt)
+                                draftId = inbox.submit(session, it)
                             })
                         }
                         solverCommunityDraftRoutes(session, inbox) { nav.popBackStack() }
