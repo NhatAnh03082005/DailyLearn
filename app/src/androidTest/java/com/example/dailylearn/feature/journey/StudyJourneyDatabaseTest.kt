@@ -1,0 +1,39 @@
+package com.example.dailylearn.feature.journey
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.example.dailylearn.core.data.ErrorCode
+import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.domain.repository.ActivityType
+import com.example.dailylearn.core.domain.repository.RecordResult
+import com.example.dailylearn.core.domain.repository.StudyCompletionEvent
+import com.example.dailylearn.feature.journey.data.RoomStudyActivityRecorder
+import com.example.dailylearn.feature.journey.data.StudyJourneyDatabase
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class StudyJourneyDatabaseTest {
+    @Test fun retriesAndMultipleWorkspacesRecordOneDayPerProfile() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), StudyJourneyDatabase::class.java).build()
+        try {
+            var active = "user"
+            val recorder = RoomStudyActivityRecorder(db.journey()) { active }
+            val event = StudyCompletionEvent("event1", "user", "workspace1", ActivityType.FLASHCARD_REVIEW,
+                "session1", "2026-12-31T17:30:00.000Z", "2027-01-01", "Asia/Ho_Chi_Minh", "Math", 1)
+            assertEquals(RecordResult.RECORDED, recorder.record(event))
+            assertEquals(RecordResult.DUPLICATE, recorder.record(event))
+            assertEquals(RecordResult.RECORDED, recorder.record(event.copy(eventId = "event2", workspaceId = "workspace2")))
+            assertEquals(listOf("2027-01-01"), db.journey().observeDates("user").first())
+            assertEquals(2, db.journey().observeActivities("user", "2027-01-01").first().size)
+            active = "other"
+            val failure = runCatching { recorder.record(event) }.exceptionOrNull()
+            assertTrue(failure is StudyDataException && failure.code == ErrorCode.FORBIDDEN)
+            assertTrue(db.journey().observeDates("other").first().isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+}
