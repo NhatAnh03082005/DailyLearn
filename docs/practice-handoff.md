@@ -1,0 +1,56 @@
+# Luyện tập · Trần Lê Đức Việt
+
+Phạm vi theo [proposal §2.3 và §3](Proposal-DailyLearn-Tro-ly-hoc-tap.md), trên nền `origin/main@71d9b8c`. Nhánh `feat/practice-sessions`. Đây là bản bàn giao kỹ thuật để nhóm đối chiếu trước PR. Các lựa chọn dưới đây chưa thay đổi trạng thái [D09 và các mục P](DECISIONS.md).
+
+## Nhận xét dự án
+
+| Quan sát | Tác động và hướng xử lý |
+| --- | --- |
+| Android đã có SessionScope tách ViewModel, kho dữ liệu theo UID và workspace, UI dùng chung, Room xuất schema. | Dùng lại cho Luyện tập. Phải thử cùng UID ở hai workspace, rồi hai UID trùng workspace để phát hiện truy vấn thiếu khóa. |
+| Backend dùng JSON Schema, C2a có kiểm tra mã câu và nguồn. C2b và C3 có port nhận nháp. | Có thể kiểm adapter bằng fixture khi chưa có Gemini. Khi thử thật vẫn cần xác nhận token, quyền PDF và phản hồi 429, 503. |
+| Luồng seminar dùng một bộ cố định, chấm theo vị trí, ghi từng thẻ. Nhánh cũ 619b16e đã có mã lựa chọn nhưng gom cả câu trống vào danh sách sai. | Tách luồng mới, giữ dữ liệu cũ. Chỉ đưa câu đã trả lời sai của đề thi thử vào sổ. |
+| Host Release trên main chỉ hiện placeholder. Luồng đăng nhập, chọn PDF và giải bài nằm ở Debug. | Release của nhánh này mở Học thử Luyện tập cục bộ. Huy cần tích hợp với host đầy đủ trước nghiệm thu APK chung. |
+| Firestore Rules chỉ có phạm vi cá nhân, C3 hiện có màn đăng mẫu, C4/C5 chưa có đủ đầu nhận thật. | Không ghi trực tiếp dữ liệu chia sẻ hoặc tự công bố nháp. Ghép qua hợp đồng và kiểm hai tài khoản. |
+| CI quality chạy kiểm kiến trúc, schema và một phần backend, chưa chạy Gradle hoặc bộ test quiz Python. | Chạy Android riêng trước PR. Đề xuất bổ sung backend.test_quiz vào CI và kiểm thử đường đi Luyện tập trên máy ảo. |
+
+## Quy tắc và nghiệm thu
+
+| ID | Thao tác | Kết quả cần thấy |
+| --- | --- | --- |
+| F-FC01 · LT01 | Tạo bộ có tên, chủ đề. Thêm, sửa, xóa thẻ, xuất PDF. Gửi lại cùng lô nháp rồi duyệt một thẻ hai lần. | Chỉ có một thẻ được thêm. Giữ nguồn sau khi sửa. Thẻ chưa duyệt còn ở hộp nháp. Bản chụp công khai chỉ gồm tên, chủ đề, hai mặt thẻ. |
+| F-FC02 · LT02 | Ôn nhanh một bộ. Chọn Quên, thoát, mở lại. So hai thẻ có lịch sử khác nhau cùng chọn Nhớ. | Tối đa 5 thẻ khác nhau, đến hạn sớm nhất trước rồi thẻ mới. Thẻ quên quay lại cuối hàng một lần. Lưu sau từng đánh giá. Chỉ ghi hoàn tất khi hết hàng. |
+| F-KT06 · LT01, 02, 04, 05 | Tắt mạng, lật đủ 10 thẻ đầu theo thứ tự. Làm quiz, chọn sai một câu và bỏ trống 9 câu. Sau đó sửa hoặc xóa thẻ nguồn. | 10 câu, mỗi câu 4 phương án phân biệt sau chuẩn hóa khoảng trắng và hoa thường. 0 đúng, 1 sai, 9 trống. Điểm và nội dung cũ giữ nguyên, mở nguồn thấy thẻ mới nhất hoặc thông báo đã xóa. Không thêm vào sổ. |
+| F-KT01 · LT03 | Đăng nhập Debug, dùng PDF đã lập chỉ mục hoặc nhập chủ đề, chọn 1–10 câu và ngôn ngữ. Thử lỗi mạng, thử lại, duyệt và lưu. | Lỗi giữ cấu hình, được chọn đề mẫu. Kiểm đáp án theo ID và nguồn đúng tài liệu, phiên bản, trang. Có nhãn AI. Chỉ lưu sau xác nhận. |
+| F-KT03 · LT04 | Chọn đề, đặt thời lượng, chọn đáp án và đánh dấu. Đưa app vào nền rồi mở lại từ Lượt làm. | Lưu vị trí, cờ và lựa chọn. Thời gian chỉ chạy ở tiền cảnh. Hết giờ tự nộp. |
+| F-KT04 · LT05 | Đảo vị trí phương án, nộp lặp, xóa đề đã lưu rồi mở lại kết quả. | Chấm bằng mã, đúng + sai + trống bằng tổng số câu. Điểm phần trăm lấy phần nguyên của 100 × đúng / tổng. Một kết quả cho một mã lượt. |
+| F-KT05 · LT06 | Trong Lượt làm mở Sổ câu sai. Làm lại một câu, tạo thẻ, soạn câu hỏi. | Mỗi lần sai thuộc lượt gốc. Làm lại tạo lượt mới. Người học sửa nháp trước khi lưu. Khách không gửi C3. |
+
+Quy ước triển khai cục bộ để kiểm thử. Mức Quên hẹn 10 phút và đặt lại chuỗi nhớ. Ba mức còn lại dùng mốc 1, 3 và 7 ngày nhân với 1 cộng số lần nhớ liên tiếp, tối đa 10 lần mốc. Đây là quy tắc đơn giản có thể chỉnh sau khi nhóm thử. Phiên 10 thẻ chỉ lật không tính ngày học. Bài đã bắt đầu được lưu trong Room. Khi ứng dụng bị dừng đột ngột giữa hai lần lưu đồng hồ, thời gian có thể lệch khoảng 5 giây.
+
+## Bàn giao và giới hạn
+
+- **Huy** — ghép `di/PracticeHost.kt` theo phiên. Nhánh chuyển Navigation Compose có sẵn từ debugImplementation sang implementation để Release chạy được. Không đổi phiên bản hay thêm thư viện. Xác nhận D09 cho cấu hình và host, P02 cho khách, P08 cho route. Debug giữ lối vào flashcard seminar ở Trang chủ, luồng mới ở Luyện tập. Ba database Room v1 mới trong noBackupFilesDir, giữ nguyên dữ liệu cũ. Chưa chuyển dữ liệu seminar khi P06 còn mở.
+- **Công** — Debug dùng `documentBackendUrl()` cho C2a, C2b đi từ PDF và lời giải đến `FlashcardDraftInbox`. Đối chiếu [hướng dẫn API](handoff-viet-study.md). Cần thử backend thật và lỗi hạn mức cùng tài khoản có PDF.
+- **Nhật Anh** — C3 lưu nháp riêng qua CommunityDraftInbox, không gửi bài. Cần nối màn đăng thật. C4 ở `feature/flashcard/domain/DeckStore.kt` có read và import. Gọi lại cùng nguồn và importId khi bản sao còn tồn tại trả lại mã cũ. Xóa rồi nhập lại tạo bản mới, chờ xác nhận P07. Không chia sẻ trích dẫn, lịch ôn hay mã thẻ cá nhân.
+- **Thịnh** — dùng cùng đường nhập với nguồn CHAT. Gắn `deliverPracticeCompletions` ở scope phiên khi có recorder C5, trả thành công cả khi trùng. Lỗi ghi giữ sự kiện chờ cho lần thu tiếp theo. Dùng ngày tại múi giờ lúc hoàn tất. Thịnh loại trùng ngày theo UID qua các workspace. Chưa ghép lịch, thú cưng hoặc chat thật. P03 và P07 còn mở, chưa công bố interface trong core.
+
+Chỉ merge qua PR sau khi ghi nhận đồng thuận của thành viên liên quan hoặc quyết định có phạm vi cụ thể của leader. Chưa gửi thông báo ra ngoài.
+
+## Kết quả kiểm tra mã tại c8ee986
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| `git diff --check origin/main`, `python tools/check_architecture.py`, `python contracts/validate.py` | Sạch diff, 175 tệp được checker kiểm, 16 schema đạt |
+| `python -B -m unittest backend.test_quiz backend.test_assistant_backend backend.test_gemini_gateway backend.test_solve backend.test_study_provider backend.test_routed_solve_gateway` với PYTHONPATH=backend | 68 ca đạt |
+| `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | Build đạt, 50 unit test đạt, trong đó 14 ca mới |
+| `.\gradlew.bat :app:lintDebug :app:assembleRelease` | Release chưa ký build đạt. Lint 0 lỗi, 44 cảnh báo, 4 gợi ý. Tệp mới có 5 cảnh báo về số nhiều tiếng Anh, 1 gợi ý KTX ở mức cảnh báo và 2 gợi ý dùng mutableIntStateOf |
+| `adb shell am instrument -w -e class … com.example.dailylearn.test/androidx.test.runner.AndroidJUnitRunner` | Máy ảo API 37, Debug mặc định, 9/9 ca đạt trong LocalDeckStoreTest, ExamLibraryTest, AttemptDatabaseTest và PracticeJourneyTest. Ca Compose đi qua 10 lần lật, trả lời sai một câu, bỏ trống chín câu rồi mở đúng thẻ hiện tại |
+
+Trên máy Windows này, Gradle tự chọn JRE của VS Code thiếu jlink. Dùng JDK 25.0.2 cài sẵn và đặt JAVA_HOME cho tiến trình chạy. Lần chạy đầu trong khi sửa mã gặp lỗi biên dịch test C5 và lỗi nội bộ lint. Bản ổn định chạy lại đạt với các cờ sau, dùng 1 worker khi chạy lint và Release.
+
+```powershell
+$env:JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.2'
+.\gradlew.bat "-Porg.gradle.java.installations.auto-detect=false" "-Porg.gradle.java.installations.paths=$env:JAVA_HOME" --no-configuration-cache --max-workers=1 "-Dorg.gradle.jvmargs=-Xmx3300m -XX:ActiveProcessorCount=4 -Dfile.encoding=UTF-8 -Djava.awt.headless=true" "-Pkotlin.compiler.execution.strategy=in-process" :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest :app:lintDebug :app:assembleRelease
+```
+
+Chưa chạy toàn bộ connectedDebugAndroidTest, CI trên PR, Firebase/Gemini thật, kho cộng đồng hai tài khoản hoặc Release ký trên điện thoại. Chưa có số liệu lint đối chiếu riêng từ bản main cùng môi trường.
