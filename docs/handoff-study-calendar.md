@@ -22,3 +22,10 @@ Lịch chỉ hiển thị các hoạt động F-TC01 đã nhận và lưu qua C5
 5. Chạy các cổng trong `docs/QUALITY_STANDARDS.md` trên commit cuối, kiểm tra kết quả CI và quyết định phối hợp nếu sửa navigation hoặc session dùng chung.
 
 Phần này không khẳng định producer của Việt, hồ sơ Học thử hoặc Release host đã được tích hợp. Đối chiếu commit và báo cáo test cụ thể tại PR.
+
+## Kết quả kiểm tra cục bộ
+
+- Build Debug, Release, `lintDebug` và 43 unit test thành công; lint báo 0 lỗi, 37 cảnh báo và 2 gợi ý trên toàn dự án.
+- Android Emulator API 37: 9 test Hành trình thành công, không bỏ qua; gồm test Room, chuyển hồ sơ, mở lại Activity, giao diện và sự kiện ghi vào Room hiện trên màn chi tiết. Test thiết bị dùng `firebaseAuth=false` và `seminarSearch=false` với dữ liệu thử, không chứng minh tích hợp tài khoản Firebase hay producer thật.
+- Đã quan sát thủ công giao diện lịch tiếng Anh, tiếng Việt, chế độ tối với chữ 130% trên một máy ảo; cần tiếp tục kiểm tra TalkBack, kích thước thiết bị khác và luồng tài khoản/Học thử thực khi ghép. Ảnh cục bộ cần được đính kèm PR, không được đóng gói vào ứng dụng.
+- `python tools/check_architecture.py`: 164 tệp, không vi phạm; `python contracts/validate.py`: 16 schema, không lỗi. Chưa có kết quả CI cho nhánh chưa push.
