@@ -103,7 +103,7 @@ internal fun PracticeHost(
             composable(route) {
                 val scope = rememberCoroutineScope()
                 var source by remember { mutableStateOf<Pair<String, String>?>(null) }
-                var prompt by remember { mutableStateOf<String?>(null) }
+                var prompt by remember { mutableStateOf<Pair<String, String>?>(null) }
                 var submitting by remember { mutableStateOf(false) }
                 AttemptScreen(session, attempts, if (route == HISTORY) null else selection.exam,
                     onCard = { deck, card -> source = deck to card },
@@ -127,7 +127,7 @@ internal fun PracticeHost(
                             }
                         }
                     },
-                    onAsk = { prompt = it.prompt },
+                    onAsk = { id, item -> prompt = id to item.prompt },
                     onBack = back,
                     onCitation = onCitation,
                 )
@@ -136,7 +136,7 @@ internal fun PracticeHost(
                         source = null
                     }
                 }
-                prompt?.let { QuestionDraftDialog(session, community, it) { prompt = null } }
+                prompt?.let { (id, text) -> QuestionDraftDialog(session, community, id, text) { prompt = null } }
             }
         }
     }

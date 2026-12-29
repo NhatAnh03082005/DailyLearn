@@ -24,7 +24,6 @@ import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.domain.repository.CommunityDraftInbox
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.core.ui.StudyError
-import java.util.UUID
 import kotlinx.coroutines.launch
 
 @Composable
@@ -69,6 +68,7 @@ internal fun SourceCardDialog(load: suspend () -> Pair<String, String>?, close: 
 internal fun QuestionDraftDialog(
     session: StudySession,
     inbox: CommunityDraftInbox?,
+    id: String,
     prompt: String,
     close: () -> Unit,
 ) {
@@ -77,17 +77,27 @@ internal fun QuestionDraftDialog(
         return
     }
     val scope = rememberCoroutineScope()
-    val id = rememberSaveable { UUID.randomUUID().toString() }
-    var body by rememberSaveable { mutableStateOf(prompt) }
+    var body by rememberSaveable(id) { mutableStateOf("") }
+    var loaded by rememberSaveable(id) { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
     var saved by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<ErrorCode?>(null) }
+    LaunchedEffect(id) {
+        if (!loaded) {
+            try {
+                body = inbox.get(session, id)?.body ?: prompt
+                loaded = true
+            } catch (failure: StudyDataException) {
+                error = failure.code
+            }
+        }
+    }
     AlertDialog(
         onDismissRequest = { if (!saving) close() },
         title = { Text(stringResource(R.string.practice_private)) },
         text = {
             if (saved) Text(stringResource(R.string.practice_saved))
-            else OutlinedTextField(body, { body = it; error = null }, enabled = !saving,
+            else OutlinedTextField(body, { body = it; error = null }, enabled = loaded && !saving,
                 label = { Text(stringResource(R.string.practice_body)) },
                 supportingText = { error?.let { StudyError(it) } },
             )
@@ -95,7 +105,7 @@ internal fun QuestionDraftDialog(
         dismissButton = { if (!saving && !saved) Close(close) },
         confirmButton = {
             if (saved) Close(close)
-            else TextButton(enabled = !saving && body.isNotBlank(), onClick = {
+            else TextButton(enabled = loaded && !saving && body.isNotBlank(), onClick = {
                 saving = true
                 scope.launch {
                     try {

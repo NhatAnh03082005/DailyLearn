@@ -63,7 +63,7 @@ internal fun AttemptScreen(
     exam: Exam?,
     onCard: (String, String) -> Unit,
     onDraft: (ExamQuestion) -> Unit,
-    onAsk: (ExamQuestion) -> Unit,
+    onAsk: (String, ExamQuestion) -> Unit,
     onBack: () -> Unit,
     onCitation: (Citation) -> Unit = {},
 ) {
@@ -119,7 +119,11 @@ internal fun AttemptScreen(
             key(active.index) {
                 FeatureScreen(title, back) {
                     if (state.failed) SaveFailure(model::retry)
-                    QuestionPanel(active, model::change, model::submit)
+                    QuestionPanel(active, { update ->
+                        model.change { current ->
+                            if (current.id == active.id && current.index == active.index) update(current) else current
+                        }
+                    }, model::submit)
                 }
             }
         }
@@ -282,7 +286,7 @@ private fun ReviewPanel(
     question: ExamQuestion,
     onCard: (String, String) -> Unit,
     onDraft: (ExamQuestion) -> Unit,
-    onAsk: (ExamQuestion) -> Unit,
+    onAsk: (String, ExamQuestion) -> Unit,
     onCitation: (Citation) -> Unit,
     retry: (() -> Unit)? = null,
 ) {
@@ -316,7 +320,10 @@ private fun ReviewPanel(
         if (retry != null) {
             Button(retry) { Text(stringResource(R.string.attempt_redo)) }
             OutlinedButton({ onDraft(question) }) { Text(stringResource(R.string.attempt_draft)) }
-            OutlinedButton({ onAsk(question) }) { Text(stringResource(R.string.attempt_ask)) }
+            OutlinedButton({
+                val index = attempt.exam.questions.indexOf(question)
+                onAsk("mistake-${attempt.id}-$index", question)
+            }) { Text(stringResource(R.string.attempt_ask)) }
         }
     }
 }
