@@ -9,6 +9,7 @@ import com.example.dailylearn.core.domain.repository.RecordResult
 import com.example.dailylearn.core.domain.repository.StudyCompletionEvent
 import com.example.dailylearn.feature.journey.data.RoomStudyActivityRecorder
 import com.example.dailylearn.feature.journey.data.RoomStudyJourney
+import com.example.dailylearn.feature.journey.data.RecordedActivity
 import com.example.dailylearn.feature.journey.data.StudyJourneyDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,6 +20,26 @@ import org.junit.Test
 import java.util.UUID
 
 class StudyJourneyDatabaseTest {
+    @Test fun rollsBackIfProfileChangesDuringTransaction() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), StudyJourneyDatabase::class.java).build()
+        try {
+            val row = RecordedActivity("user", "event", "workspace", "session", "FLASHCARD_REVIEW",
+                "2027-01-01", "Asia/Ho_Chi_Minh", "2026-12-31T17:30:00.000Z", "Math")
+            var checks = 0
+            val failure = runCatching {
+                db.journey().record(row) {
+                    checks++
+                    if (checks == 2) throw StudyDataException(ErrorCode.FORBIDDEN)
+                }
+            }.exceptionOrNull()
+            assertTrue(failure is StudyDataException && failure.code == ErrorCode.FORBIDDEN)
+            assertTrue(db.journey().observeDates("user").first().isEmpty())
+            assertTrue(db.journey().observeActivities("user", "2027-01-01").first().isEmpty())
+        } finally {
+            db.close()
+        }
+    }
+
     @Test fun persistedActivitySurvivesDatabaseReopen() = runBlocking {
         val context = ApplicationProvider.getApplicationContext<android.content.Context>()
         val name = "journey-test-${UUID.randomUUID()}.db"

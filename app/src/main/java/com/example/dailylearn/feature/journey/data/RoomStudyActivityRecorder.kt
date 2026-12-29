@@ -16,6 +16,8 @@ internal class RoomStudyActivityRecorder(
         if (activeUserId() != event.userId) throw StudyDataException(ErrorCode.FORBIDDEN)
         val row = RecordedActivity(event.userId, event.eventId, event.workspaceId, event.sessionId,
             event.activityType.name, event.localDate, event.timeZoneId, event.completedAt, event.topic)
-        return if (dao.record(row)) RecordResult.RECORDED else RecordResult.DUPLICATE
+        return if (dao.record(row) {
+                if (activeUserId() != event.userId) throw StudyDataException(ErrorCode.FORBIDDEN)
+            }) RecordResult.RECORDED else RecordResult.DUPLICATE
     }
 }

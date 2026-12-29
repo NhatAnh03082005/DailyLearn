@@ -31,10 +31,12 @@ internal abstract class StudyJourneyDao {
     abstract suspend fun insertDay(day: StudyDay): Long
 
     @Transaction
-    open suspend fun record(activity: RecordedActivity): Boolean {
-        if (insertActivity(activity) == -1L) return false
-        insertDay(StudyDay(activity.userId, activity.localDate))
-        return true
+    open suspend fun record(activity: RecordedActivity, checkProfile: () -> Unit): Boolean {
+        checkProfile()
+        val inserted = insertActivity(activity) != -1L
+        if (inserted) insertDay(StudyDay(activity.userId, activity.localDate))
+        checkProfile()
+        return inserted
     }
 
     @Query("SELECT localDate FROM StudyDay WHERE userId = :userId ORDER BY localDate DESC")
