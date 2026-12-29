@@ -21,6 +21,7 @@ import com.example.dailylearn.core.data.AiGateway
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.Solution
 import com.example.dailylearn.core.data.SolveRequest
+import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.domain.repository.FlashcardDraftBatch
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.ui.CitationLink
@@ -62,6 +63,7 @@ internal fun AssessmentScreen(
     onQuestionChanged: (String) -> Unit = {},
     hint: (suspend (SolveRequest) -> String)? = null,
     onReviewFlashcards: (suspend (FlashcardDraftBatch) -> Unit)? = null,
+    onOpenCommunityDraft: (suspend (CommunityDraft) -> Unit)? = null,
     assessmentLinks: @Composable ColumnScope.() -> Unit = {},
 ) {
     val key = (listOf(userId.orEmpty(), initialRequest.workspaceId, fixtureMode.toString(), solverScope) +
@@ -135,7 +137,7 @@ internal fun AssessmentScreen(
                 if (!fixtureMode) {
                     SolutionDraftAction(
                         state.question, (listOf(result.answer) + result.steps).joinToString("\n"),
-                        onReviewFlashcards,
+                        onReviewFlashcards, onOpenCommunityDraft,
                     )
                 }
                 result.citations.forEach { citation ->
