@@ -1,0 +1,28 @@
+<resources>
+    <string name="journey_calendar_title">Study calendar</string>
+    <string name="journey_calendar_subtitle">A little progress, one day at a time.</string>
+    <string name="journey_streak">%1$d day streak</string>
+    <string name="journey_total">%1$d study days</string>
+    <string name="journey_today_lit">You studied today</string>
+    <string name="journey_today_unlit">Today is a fresh start</string>
+    <string name="journey_previous_month">Previous month</string>
+    <string name="journey_next_month">Next month</string>
+    <string name="journey_go_today">Today</string>
+    <string name="journey_day_studied">%1$s, study day</string>
+    <string name="journey_day_not_studied">%1$s, no study recorded</string>
+    <string name="journey_day_today">%1$s, today</string>
+    <string name="journey_calendar_legend">• Study day</string>
+    <string name="journey_detail_title">Your study day</string>
+    <string name="journey_empty_title">A quiet day</string>
+    <string name="journey_empty_message">No study activity was recorded on this day. A short review is a lovely place to start.</string>
+    <string name="journey_start_studying">Go to practice</string>
+    <string name="journey_review">Flashcard review</string>
+    <string name="journey_quiz">Flashcard quiz</string>
+    <string name="journey_exam">Practice test</string>
+    <string name="journey_activity_unknown">Study activity</string>
+    <string name="journey_error">Couldn’t load your study history.</string>
+    <string name="journey_retry">Try again</string>
+    <string name="journey_close">Back to calendar</string>
+    <string name="journey_loading">Loading study history</string>
+    <string name="journey_home_description">See the days you showed up for yourself.</string>
+</resources>

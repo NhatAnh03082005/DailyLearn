@@ -1,0 +1,28 @@
+<resources>
+    <string name="journey_calendar_title">Lịch học tập</string>
+    <string name="journey_calendar_subtitle">Mỗi ngày một chút, cùng nhìn lại hành trình nhé.</string>
+    <string name="journey_streak">Chuỗi %1$d ngày</string>
+    <string name="journey_total">%1$d ngày đã học</string>
+    <string name="journey_today_lit">Hôm nay bạn đã học</string>
+    <string name="journey_today_unlit">Hôm nay là một khởi đầu mới</string>
+    <string name="journey_previous_month">Tháng trước</string>
+    <string name="journey_next_month">Tháng sau</string>
+    <string name="journey_go_today">Hôm nay</string>
+    <string name="journey_day_studied">%1$s, đã học</string>
+    <string name="journey_day_not_studied">%1$s, chưa ghi nhận học</string>
+    <string name="journey_day_today">%1$s, hôm nay</string>
+    <string name="journey_calendar_legend">• Ngày đã học</string>
+    <string name="journey_detail_title">Ngày học của bạn</string>
+    <string name="journey_empty_title">Một ngày nhẹ nhàng</string>
+    <string name="journey_empty_message">Chưa có hoạt động học được ghi nhận trong ngày này. Bạn có thể bắt đầu bằng một lượt ôn ngắn.</string>
+    <string name="journey_start_studying">Đến luyện tập</string>
+    <string name="journey_review">Ôn flashcard</string>
+    <string name="journey_quiz">Quiz từ flashcard</string>
+    <string name="journey_exam">Bài thi thử</string>
+    <string name="journey_activity_unknown">Hoạt động học</string>
+    <string name="journey_error">Không thể tải lịch sử học tập.</string>
+    <string name="journey_retry">Thử lại</string>
+    <string name="journey_close">Về lịch học</string>
+    <string name="journey_loading">Đang tải lịch sử học tập</string>
+    <string name="journey_home_description">Nhìn lại những ngày bạn đã dành thời gian học.</string>
+</resources>
