@@ -13,6 +13,10 @@ import com.example.dailylearn.feature.journey.data.RecordedActivity
 import com.example.dailylearn.feature.journey.data.StudyJourneyDatabase
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.async
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -77,7 +81,14 @@ class StudyJourneyDatabaseTest {
             val profile = MutableStateFlow<String?>("user")
             val journey = RoomStudyJourney(db.journey(), "user", profile)
             assertEquals(listOf("2027-01-01"), journey.observeDates().first())
+            val started = CompletableDeferred<Unit>()
+            val ongoing = async {
+                runCatching { journey.observeDates().onEach { started.complete(Unit) }.drop(1).first() }.exceptionOrNull()
+            }
+            started.await()
             profile.value = "other"
+            val ongoingFailure = ongoing.await()
+            assertTrue(ongoingFailure is StudyDataException && ongoingFailure.code == ErrorCode.FORBIDDEN)
             val readFailure = runCatching { journey.observeDates().first() }.exceptionOrNull()
             assertTrue(readFailure is StudyDataException && readFailure.code == ErrorCode.FORBIDDEN)
             active = "other"
