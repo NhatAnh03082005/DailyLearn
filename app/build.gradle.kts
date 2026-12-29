@@ -91,7 +91,7 @@ dependencies {
     implementation(libs.kotlinx.coroutines.rx3)
     implementation(libs.rxjava)
     ksp(libs.androidx.room.compiler)
-    debugImplementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.navigation.compose)
     testImplementation(libs.junit)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
