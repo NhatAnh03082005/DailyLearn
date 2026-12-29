@@ -144,7 +144,8 @@ internal fun DeckScreen(
         }
         if (active != null) {
             StudyFace(active, if (reviewing) review?.remaining?.size ?: 0 else 10 - index,
-                reviewing, busy, onOpenCitation, onNext = {
+                reviewing, busy, onOpenCitation, onNext = next@{
+                    if (quiz.getOrNull(index)?.id != active.id) return@next
                     if (index == 9) {
                         index = -1
                         onQuiz(deck.id, quiz)
