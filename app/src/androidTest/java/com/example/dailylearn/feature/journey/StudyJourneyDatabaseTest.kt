@@ -8,8 +8,10 @@ import com.example.dailylearn.core.domain.repository.ActivityType
 import com.example.dailylearn.core.domain.repository.RecordResult
 import com.example.dailylearn.core.domain.repository.StudyCompletionEvent
 import com.example.dailylearn.feature.journey.data.RoomStudyActivityRecorder
+import com.example.dailylearn.feature.journey.data.RoomStudyJourney
 import com.example.dailylearn.feature.journey.data.StudyJourneyDatabase
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -28,6 +30,12 @@ class StudyJourneyDatabaseTest {
             assertEquals(RecordResult.RECORDED, recorder.record(event.copy(eventId = "event2", workspaceId = "workspace2")))
             assertEquals(listOf("2027-01-01"), db.journey().observeDates("user").first())
             assertEquals(2, db.journey().observeActivities("user", "2027-01-01").first().size)
+            val profile = MutableStateFlow<String?>("user")
+            val journey = RoomStudyJourney(db.journey(), "user", profile)
+            assertEquals(listOf("2027-01-01"), journey.observeDates().first())
+            profile.value = "other"
+            val readFailure = runCatching { journey.observeDates().first() }.exceptionOrNull()
+            assertTrue(readFailure is StudyDataException && readFailure.code == ErrorCode.FORBIDDEN)
             active = "other"
             val failure = runCatching { recorder.record(event) }.exceptionOrNull()
             assertTrue(failure is StudyDataException && failure.code == ErrorCode.FORBIDDEN)
