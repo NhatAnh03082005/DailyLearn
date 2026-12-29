@@ -39,7 +39,7 @@ class StudyCalendarScreenTest {
         val model = StudyCalendarViewModel(fixture) { "2026-12-12" }
         app.setContent {
             DailyLearnTheme {
-                if (screen.value) StudyDayDetailScreen(model, { screen.value = false }, {})
+                if (screen.value) StudyDayDetailScreen(model, clickedDate, { screen.value = false }, {})
                 else StudyCalendarScreen(model, {}, { clickedDate = it; screen.value = true })
             }
         }
@@ -61,7 +61,7 @@ class StudyCalendarScreenTest {
         var practiceOpened = false
         app.setContent {
             DailyLearnTheme {
-                if (detail.value) StudyDayDetailScreen(model, { detail.value = false }, { practiceOpened = true })
+                if (detail.value) StudyDayDetailScreen(model, "2026-12-12", { detail.value = false }, { practiceOpened = true })
                 else StudyCalendarScreen(model, {}, { detail.value = true })
             }
         }

@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,8 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyPanel
 import com.example.dailylearn.core.ui.StudySection
+import com.example.dailylearn.core.ui.StudyIcon
+import com.example.dailylearn.core.ui.StudyGlyph
 import com.example.dailylearn.feature.journey.domain.StudyCalendar
 import java.text.DateFormat
 import java.text.DateFormatSymbols
@@ -55,16 +58,17 @@ internal fun StudyCalendarScreen(model: StudyCalendarViewModel, onBack: () -> Un
     }
     val locale = LocalConfiguration.current.locales[0]
     FeatureScreen(stringResource(R.string.journey_calendar_title), onBack) {
-        StudySection(stringResource(R.string.journey_calendar_title), stringResource(R.string.journey_calendar_subtitle))
+        StudySection(stringResource(R.string.journey_calendar_heading), stringResource(R.string.journey_calendar_subtitle))
         when {
             state.loading -> LoadingPanel()
             state.failed -> ErrorPanel(model::retry)
             else -> {
                 Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer) {
                     Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        StudyIcon(StudyGlyph.SPARK, tint = MaterialTheme.colorScheme.onPrimaryContainer)
                         Text(stringResource(if (state.status.learnedToday) R.string.journey_today_lit else R.string.journey_today_unlit),
                             style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(stringResource(R.string.journey_streak, state.status.currentStreak),
                                 style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
                             Text(stringResource(R.string.journey_total, state.status.totalStudyDays),
@@ -119,18 +123,20 @@ private fun CalendarGrid(state: CalendarUiState, locale: Locale, onDay: (String)
                     else {
                         val date = state.month.date(day)
                         val isToday = date == state.today
+                        val isSelected = date == state.selectedDate
                         val hasStudy = date in studied
                         val fullDate = fullDateLabel(date, locale)
                         val todayLabel = if (isToday) stringResource(R.string.journey_day_today, fullDate) else fullDate
-                        val description = stringResource(if (hasStudy) R.string.journey_day_studied else R.string.journey_day_not_studied, todayLabel)
+                        val selectedLabel = if (isSelected) stringResource(R.string.journey_day_selected, todayLabel) else todayLabel
+                        val description = stringResource(if (hasStudy) R.string.journey_day_studied else R.string.journey_day_not_studied, selectedLabel)
                         Surface(onClick = { onDay(date) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp)
                             .semantics { contentDescription = description },
                             shape = MaterialTheme.shapes.medium,
-                            color = if (isToday) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-                            border = if (isToday) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null) {
+                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
+                            border = if (isToday || isSelected) BorderStroke(1.dp, MaterialTheme.colorScheme.primary) else null) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.Center) {
                                 Text(day.toString(), style = MaterialTheme.typography.bodyMedium,
-                                    color = if (isToday) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
+                                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
                                 if (hasStudy) Surface(Modifier.padding(top = 2.dp).size(5.dp), shape = CircleShape,
                                     color = MaterialTheme.colorScheme.tertiary) {}
                             }
@@ -143,13 +149,14 @@ private fun CalendarGrid(state: CalendarUiState, locale: Locale, onDay: (String)
 }
 
 @Composable
-internal fun StudyDayDetailScreen(model: StudyCalendarViewModel, onBack: () -> Unit, onPractice: () -> Unit) {
+internal fun StudyDayDetailScreen(model: StudyCalendarViewModel, date: String, onBack: () -> Unit, onPractice: () -> Unit) {
     val state by model.state.collectAsStateWithLifecycle()
     val locale = LocalConfiguration.current.locales[0]
+    LaunchedEffect(date) { model.select(date) }
     FeatureScreen(stringResource(R.string.journey_detail_title), onBack) {
-        StudySection(stringResource(R.string.journey_detail_title), fullDateLabel(state.selectedDate, locale))
+        StudySection(stringResource(R.string.journey_detail_title), fullDateLabel(date, locale))
         when {
-            state.loading -> LoadingPanel()
+            state.loading || state.selectedDate != date -> LoadingPanel()
             state.failed -> ErrorPanel(model::retry)
             state.activities.isEmpty() -> StudyPanel {
                 Text(stringResource(R.string.journey_empty_title), style = MaterialTheme.typography.titleMedium)

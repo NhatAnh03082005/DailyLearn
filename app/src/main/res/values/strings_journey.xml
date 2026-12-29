@@ -1,6 +1,7 @@
 <resources>
     <string name="journey_calendar_title">Study calendar</string>
     <string name="journey_calendar_subtitle">A little progress, one day at a time.</string>
+    <string name="journey_calendar_heading">Your learning, at a glance</string>
     <string name="journey_streak">%1$d day streak</string>
     <string name="journey_total">%1$d study days</string>
     <string name="journey_today_lit">You studied today</string>
@@ -11,6 +12,7 @@
     <string name="journey_day_studied">%1$s, study day</string>
     <string name="journey_day_not_studied">%1$s, no study recorded</string>
     <string name="journey_day_today">%1$s, today</string>
+    <string name="journey_day_selected">%1$s, selected</string>
     <string name="journey_calendar_legend">• Study day</string>
     <string name="journey_detail_title">Your study day</string>
     <string name="journey_empty_title">A quiet day</string>

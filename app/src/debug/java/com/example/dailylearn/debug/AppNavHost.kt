@@ -184,10 +184,11 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             StudyPractice(back) { nav.navigate(it) }
         }
         composable("journey/calendar") {
-            StudyCalendarScreen(calendarModel, back) { nav.navigate("journey/day") }
+            StudyCalendarScreen(calendarModel, back) { date -> nav.navigate("journey/day/$date") }
         }
-        composable("journey/day") {
-            StudyDayDetailScreen(calendarModel, back) {
+        composable("journey/day/{date}") { entry ->
+            val date = entry.arguments?.getString("date") ?: return@composable
+            StudyDayDetailScreen(calendarModel, date, back) {
                 nav.navigate(StudyTab.PRACTICE.route) { popUpTo(StudyTab.TODAY.route) }
             }
         }

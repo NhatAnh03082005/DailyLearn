@@ -1,6 +1,7 @@
 <resources>
     <string name="journey_calendar_title">Lịch học tập</string>
     <string name="journey_calendar_subtitle">Mỗi ngày một chút, cùng nhìn lại hành trình nhé.</string>
+    <string name="journey_calendar_heading">Nhìn lại hành trình của bạn</string>
     <string name="journey_streak">Chuỗi %1$d ngày</string>
     <string name="journey_total">%1$d ngày đã học</string>
     <string name="journey_today_lit">Hôm nay bạn đã học</string>
@@ -11,6 +12,7 @@
     <string name="journey_day_studied">%1$s, đã học</string>
     <string name="journey_day_not_studied">%1$s, chưa ghi nhận học</string>
     <string name="journey_day_today">%1$s, hôm nay</string>
+    <string name="journey_day_selected">%1$s, đang chọn</string>
     <string name="journey_calendar_legend">• Ngày đã học</string>
     <string name="journey_detail_title">Ngày học của bạn</string>
     <string name="journey_empty_title">Một ngày nhẹ nhàng</string>
