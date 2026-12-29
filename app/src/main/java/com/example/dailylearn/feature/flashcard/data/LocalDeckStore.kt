@@ -26,6 +26,7 @@ import com.example.dailylearn.feature.flashcard.domain.ReviewCompletion
 import com.example.dailylearn.feature.flashcard.domain.SharedCard
 import com.example.dailylearn.feature.flashcard.domain.StudyCard
 import com.example.dailylearn.feature.flashcard.domain.reviewIds
+import java.io.File
 import java.util.TimeZone
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -34,10 +35,14 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-internal fun deckStore(context: Context): DeckStore = LocalDeckStore(
-    Room.databaseBuilder(context.applicationContext, DeckDatabase::class.java, "study-decks.db").build(),
-    FlashcardPdfExporter(context.contentResolver),
-)
+private var sharedStore: DeckStore? = null
+
+@Synchronized
+internal fun deckStore(context: Context): DeckStore = sharedStore ?: LocalDeckStore(
+    Room.databaseBuilder(context.applicationContext, DeckDatabase::class.java,
+        File(context.noBackupFilesDir, "study-decks.db").absolutePath).build(),
+    FlashcardPdfExporter(context.applicationContext.contentResolver),
+).also { sharedStore = it }
 
 private fun newId() = UUID.randomUUID().toString()
 private fun missing(): Nothing = throw StudyDataException(ErrorCode.NOT_FOUND)
@@ -68,6 +73,10 @@ internal class LocalDeckStore(
         }
 
     private suspend fun StudySession.row(id: String) = dao.deck(userId, workspaceId, id) ?: missing()
+
+    override suspend fun card(session: StudySession, deckId: String, cardId: String) = session.transaction {
+        dao.deck(userId, workspaceId, deckId)?.decode()?.cards?.find { it.id == cardId }
+    }
 
     private suspend fun StudySession.change(id: String, update: suspend (Deck) -> Deck) {
         val row = row(id)

@@ -81,8 +81,7 @@ internal data class DeckImportResult(val deckId: String, val cardCount: Int, val
 
 internal interface DeckStore : FlashcardDraftInbox {
     suspend fun decks(session: StudySession): List<Deck>
-    suspend fun card(session: StudySession, deckId: String, cardId: String): StudyCard? =
-        decks(session).find { it.id == deckId }?.cards?.find { it.id == cardId }
+    suspend fun card(session: StudySession, deckId: String, cardId: String): StudyCard?
 
     suspend fun saveDeck(session: StudySession, id: String?, title: String, topic: String): String
     suspend fun saveCard(session: StudySession, deckId: String, id: String?, question: String, answer: String)

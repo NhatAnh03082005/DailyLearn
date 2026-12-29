@@ -13,6 +13,7 @@ import androidx.room.Transaction
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.feature.practice.domain.Attempt
 import com.example.dailylearn.feature.practice.domain.AttemptStore
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOn
@@ -127,6 +128,7 @@ private var instance: AttemptStore? = null
 
 @Synchronized
 internal fun attemptStore(context: Context): AttemptStore = instance ?: RoomAttemptStore(
-    Room.databaseBuilder(context.applicationContext, AttemptDatabase::class.java, "practice-attempts.db")
+    Room.databaseBuilder(context.applicationContext, AttemptDatabase::class.java,
+        File(context.noBackupFilesDir, "practice-attempts.db").absolutePath)
         .build().attempts(),
 ).also { instance = it }

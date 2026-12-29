@@ -56,6 +56,18 @@ class LocalDeckStoreTest {
     }
 
     @Test
+    fun currentSourceFollowsEditsAndDeletionWithoutSeedingNewDecks() = runBlocking {
+        val deck = store.decks(owner).single()
+        val card = deck.cards.first()
+        store.saveCard(owner, deck.id, card.id, "Edited", "New answer")
+        assertEquals("Edited", store.card(owner, deck.id, card.id)?.question)
+        assertNull(store.card(other, deck.id, card.id))
+        store.remove(owner, deck.id)
+        assertNull(store.card(owner, deck.id, card.id))
+        assertTrue(db.dao().decks(owner.userId, owner.workspaceId).isEmpty())
+    }
+
+    @Test
     fun importedCopyResumesAndEmitsOnlyWhenFinished() = runBlocking {
         val request = DeckImportRequest("community:shared-001:1", DeckImportSource.COMMUNITY,
             "Đạo hàm cơ bản", "Toán", listOf(SharedCard("Đạo hàm của x^2 là bao nhiêu?", "2x")))
