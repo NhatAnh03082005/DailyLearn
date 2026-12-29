@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
@@ -69,9 +70,9 @@ internal fun StudyCalendarScreen(model: StudyCalendarViewModel, onBack: () -> Un
                         Text(stringResource(if (state.status.learnedToday) R.string.journey_today_lit else R.string.journey_today_unlit),
                             style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                            Text(stringResource(R.string.journey_streak, state.status.currentStreak),
+                            Text(pluralStringResource(R.plurals.journey_streak, state.status.currentStreak, state.status.currentStreak),
                                 style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Text(stringResource(R.string.journey_total, state.status.totalStudyDays),
+                            Text(pluralStringResource(R.plurals.journey_total, state.status.totalStudyDays, state.status.totalStudyDays),
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                     }

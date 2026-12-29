@@ -2,8 +2,8 @@
     <string name="journey_calendar_title">Lịch học tập</string>
     <string name="journey_calendar_subtitle">Mỗi ngày một chút, cùng nhìn lại hành trình nhé.</string>
     <string name="journey_calendar_heading">Nhìn lại hành trình của bạn</string>
-    <string name="journey_streak">Chuỗi %1$d ngày</string>
-    <string name="journey_total">%1$d ngày đã học</string>
+    <plurals name="journey_streak"><item quantity="other">Chuỗi %1$d ngày</item></plurals>
+    <plurals name="journey_total"><item quantity="other">%1$d ngày đã học</item></plurals>
     <string name="journey_today_lit">Hôm nay bạn đã học</string>
     <string name="journey_today_unlit">Hôm nay là một khởi đầu mới</string>
     <string name="journey_previous_month">Tháng trước</string>
@@ -24,7 +24,6 @@
     <string name="journey_activity_unknown">Hoạt động học</string>
     <string name="journey_error">Không thể tải lịch sử học tập.</string>
     <string name="journey_retry">Thử lại</string>
-    <string name="journey_close">Về lịch học</string>
     <string name="journey_loading">Đang tải lịch sử học tập</string>
     <string name="journey_home_description">Nhìn lại những ngày bạn đã dành thời gian học.</string>
 </resources>
