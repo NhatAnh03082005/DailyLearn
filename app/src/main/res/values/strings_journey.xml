@@ -4,8 +4,8 @@
     <string name="journey_calendar_heading">Your learning, at a glance</string>
     <plurals name="journey_streak"><item quantity="one">%1$d day streak</item><item quantity="other">%1$d day streak</item></plurals>
     <plurals name="journey_total"><item quantity="one">%1$d study day</item><item quantity="other">%1$d study days</item></plurals>
-    <string name="journey_today_lit">You studied today</string>
-    <string name="journey_today_unlit">Today is a fresh start</string>
+    <string name="journey_today_lit">Today’s flame is lit</string>
+    <string name="journey_today_unlit">Today’s flame is waiting</string>
     <string name="journey_previous_month">Previous month</string>
     <string name="journey_next_month">Next month</string>
     <string name="journey_go_today">Today</string>

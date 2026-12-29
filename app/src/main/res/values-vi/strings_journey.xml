@@ -4,8 +4,8 @@
     <string name="journey_calendar_heading">Nhìn lại hành trình của bạn</string>
     <plurals name="journey_streak"><item quantity="other">Chuỗi %1$d ngày</item></plurals>
     <plurals name="journey_total"><item quantity="other">%1$d ngày đã học</item></plurals>
-    <string name="journey_today_lit">Hôm nay bạn đã học</string>
-    <string name="journey_today_unlit">Hôm nay là một khởi đầu mới</string>
+    <string name="journey_today_lit">Lửa hôm nay đã sáng</string>
+    <string name="journey_today_unlit">Lửa hôm nay đang chờ bạn</string>
     <string name="journey_previous_month">Tháng trước</string>
     <string name="journey_next_month">Tháng sau</string>
     <string name="journey_go_today">Hôm nay</string>
