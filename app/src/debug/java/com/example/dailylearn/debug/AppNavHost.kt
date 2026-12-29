@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -89,6 +90,10 @@ private enum class Feature(val route: String) {
 private const val FLASHCARD_AI_PREVIEW_ROUTE = "flashcard/ai-preview"
 private const val FLASHCARD_VOICE_PREVIEW_ROUTE = "flashcard/voice-preview"
 
+private class JourneyProfileHolder(initialUserId: String?) : ViewModel() {
+    val activeProfile = MutableStateFlow(initialUserId)
+}
+
 @Composable
 internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = null) {
     val nav = rememberNavController()
@@ -105,9 +110,10 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
-    val activeProfile = remember(account, fixture.session.userId) {
-        MutableStateFlow<String?>(if (account == null) fixture.session.userId else account.services.firebaseAuth.currentUser?.uid)
+    val profileHolder = viewModel<JourneyProfileHolder>(key = "journey-profile-${fixture.session.userId}") {
+        JourneyProfileHolder(if (account == null) fixture.session.userId else account.services.firebaseAuth.currentUser?.uid)
     }
+    val activeProfile = profileHolder.activeProfile
     DisposableEffect(account, activeProfile) {
         val auth = account?.services?.firebaseAuth
         val listener = com.google.firebase.auth.FirebaseAuth.AuthStateListener { current ->
@@ -116,7 +122,6 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         auth?.addAuthStateListener(listener)
         onDispose {
             auth?.removeAuthStateListener(listener)
-            activeProfile.value = null
         }
     }
     val journey = remember(context, fixture.session.userId, activeProfile) {
