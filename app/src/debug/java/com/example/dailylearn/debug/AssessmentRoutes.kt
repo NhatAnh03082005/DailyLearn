@@ -47,6 +47,7 @@ import com.example.dailylearn.feature.assessment.AssessmentScreen
 import com.example.dailylearn.feature.assessment.AssessmentStorage
 import com.example.dailylearn.feature.assessment.AuthenticatedAssessmentScreen
 import com.example.dailylearn.feature.assessment.FirebaseAssessmentSession
+import com.example.dailylearn.core.domain.repository.CommunityDraftInbox
 import com.example.dailylearn.feature.assessment.GenerationPreview
 import com.example.dailylearn.feature.assessment.ImageSolvePreview
 import com.example.dailylearn.feature.assessment.LearningEventSink
@@ -75,6 +76,7 @@ internal fun NavGraphBuilder.assessmentRoutes(
     eventSink: LearningEventSink? = null,
     account: AccountIntegration? = null,
     accountDocuments: () -> List<DocumentMetadata> = { emptyList() },
+    communityDraftInbox: CommunityDraftInbox? = null,
     navigate: (String) -> Unit,
 ) {
     val links: @Composable ColumnScope.() -> Unit = {
@@ -92,9 +94,11 @@ internal fun NavGraphBuilder.assessmentRoutes(
         }
     }
     val openLiveCitation: (Citation) -> Unit = { navigate(assessmentSourceRoute(it)) }
+    val openCommunityDraft: (String) -> Unit = { navigate(solverCommunityDraftRoute(it)) }
     composable(route) {
         if (account != null) {
-            OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack, links = links)
+            OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack,
+                communityDraftInbox, openCommunityDraft, links = links)
         } else {
             val outbox = if (eventSink != null) SolveEventOutbox(rememberAssessmentStorage(fixture.session)) else null
             AssessmentScreen(
@@ -133,7 +137,8 @@ internal fun NavGraphBuilder.assessmentRoutes(
     composable("assessment/mistakes") { MistakeReviewPreview(onBack) }
     composable("assessment/image") {
         if (account != null) {
-            OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack, fromImage = true)
+            OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack,
+                communityDraftInbox, openCommunityDraft, fromImage = true)
             return@composable
         }
         val context = LocalContext.current
@@ -198,6 +203,8 @@ private fun OnlineAssessment(
     onOpenCitation: (Citation) -> Unit,
     onSaveCitation: (Citation) -> Unit,
     onBack: () -> Unit,
+    communityDraftInbox: CommunityDraftInbox?,
+    openCommunityDraft: (String) -> Unit,
     fromImage: Boolean = false,
     links: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -233,6 +240,8 @@ private fun OnlineAssessment(
         allowEmulatorHttp = emulator, onSaveCitation = onSaveCitation,
         advancedOcrBaseUrl = ocrUrl,
         fromImage = fromImage, requireIndexedSource = false,
+        communityInbox = communityDraftInbox,
+        openCommunityComposer = openCommunityDraft,
         question = question, onQuestionChanged = { question = it },
         sourceInput = { busy ->
             if (available.isNotEmpty()) {

@@ -2,18 +2,29 @@ package com.example.dailylearn.feature.assessment.presentation
 
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dailylearn.R
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.model.StudySession
+import com.example.dailylearn.debug.solverCommunityDraftRoute
+import com.example.dailylearn.debug.solverCommunityDraftRoutes
 import com.example.dailylearn.di.provideCommunityDraftInbox
 import com.example.dailylearn.feature.account.AccountServices
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
 import com.example.dailylearn.feature.account.firebase.await
+import com.example.dailylearn.feature.community.presentation.COMMUNITY_BODY_FIELD
 import com.example.dailylearn.ui.theme.DailyLearnTheme
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
@@ -47,8 +58,17 @@ class CommunitySolutionHandoffTest {
         try {
             compose.setContent {
                 DailyLearnTheme {
-                    SolutionDraftAction("Differentiate x².", solution,
-                        onOpenCommunityDraft = { openedDraft.set(inbox.submit(session, it)) })
+                    val nav = rememberNavController()
+                    NavHost(nav, startDestination = "solution") {
+                        composable("solution") {
+                            SolutionDraftAction("Differentiate x².", solution, onOpenCommunityDraft = {
+                                val receipt = inbox.submit(session, it)
+                                openedDraft.set(receipt)
+                                nav.navigate(solverCommunityDraftRoute(receipt))
+                            })
+                        }
+                        solverCommunityDraftRoutes(session, inbox) { nav.popBackStack() }
+                    }
                 }
             }
             compose.onNodeWithText(context.getString(R.string.assessment_draft_open)).performClick()
@@ -59,6 +79,7 @@ class CommunitySolutionHandoffTest {
             compose.onNodeWithText(context.getString(R.string.assessment_draft_open_composer)).performClick()
             compose.waitUntil(10_000) { openedDraft.get() != null }
             val receipt = requireNotNull(openedDraft.get())
+            val edited = "$selected Start with the exponent."
             runBlocking {
                 val saved = requireNotNull(inbox.get(session, receipt))
                 assertEquals(CommunityDraft.Origin.SOLUTION, saved.origin)
@@ -66,6 +87,16 @@ class CommunitySolutionHandoffTest {
                 assertEquals(selected, saved.body)
                 assertNull(inbox.get(session.copy(workspaceId = "other-workspace"), receipt))
             }
+            compose.waitUntil(10_000) {
+                compose.onAllNodes(hasTestTag(COMMUNITY_BODY_FIELD)).fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText(context.getString(R.string.community_publish)).assertDoesNotExist()
+            compose.onNodeWithTag(COMMUNITY_BODY_FIELD).performTextReplacement(edited)
+            val save = compose.onNodeWithText(context.getString(R.string.community_save_private_draft))
+            save.performScrollTo().performClick()
+            compose.waitUntil(10_000) { runBlocking { inbox.get(session, receipt)?.body == edited } }
+            save.assertIsNotEnabled()
+            assertEquals(receipt, runBlocking { inbox.get(session, receipt)?.draftId })
         } finally {
             runBlocking { user.delete().await() }
             auth.signOut()

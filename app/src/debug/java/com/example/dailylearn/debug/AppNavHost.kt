@@ -33,6 +33,7 @@ import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
+import com.example.dailylearn.di.provideCommunityDraftInbox
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.canResolve
@@ -100,6 +101,13 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
     val communitySamplePosts = remember { mutableStateMapOf<String, CommunityDraft>() }
+    val communityDraftInbox = remember(context, account) {
+        account?.let { signedIn ->
+            provideCommunityDraftInbox(context) {
+                signedIn.services.firebaseAuth.currentUser?.takeUnless { it.isAnonymous }?.uid
+            }
+        }
+    }
     val collection = viewModel {
         KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
     }
@@ -295,10 +303,14 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             Feature.ASSESSMENT.route, fixture, gateway, assessmentRequest,
             openCitation, collection::startSave, back, eventSink = sharedEventSink, account = account,
             accountDocuments = { accountDocuments },
+            communityDraftInbox = communityDraftInbox,
         ) {
             nav.navigate(it)
         }
         communitySampleRoutes(nav, communitySamplePosts, back)
+        if (account != null && communityDraftInbox != null) {
+            solverCommunityDraftRoutes(account.ready.session, communityDraftInbox, back)
+        }
         assistantRoutes(
             route = Feature.ASSISTANT.route,
             fixture = fixture,
