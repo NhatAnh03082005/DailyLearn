@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -21,6 +22,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -33,6 +38,10 @@ import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
+import com.example.dailylearn.di.StudyJourneyModule
+import com.example.dailylearn.feature.journey.presentation.StudyCalendarViewModel
+import com.example.dailylearn.feature.journey.presentation.StudyCalendarScreen
+import com.example.dailylearn.feature.journey.presentation.StudyDayDetailScreen
 import com.example.dailylearn.di.provideCommunityDraftInbox
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
@@ -72,6 +81,7 @@ import com.example.dailylearn.feature.planner.StudyPlannerViewModel
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
 
 private enum class Feature(val route: String) {
     ACCOUNT(StudyTab.FILES.route),
@@ -83,6 +93,10 @@ private enum class Feature(val route: String) {
 
 private const val FLASHCARD_AI_PREVIEW_ROUTE = "flashcard/ai-preview"
 private const val FLASHCARD_VOICE_PREVIEW_ROUTE = "flashcard/voice-preview"
+
+private class JourneyProfileHolder(initialUserId: String?) : ViewModel() {
+    val activeProfile = MutableStateFlow(initialUserId)
+}
 
 @Composable
 internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = null) {
@@ -100,6 +114,26 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
+    val profileHolder = viewModel<JourneyProfileHolder>(key = "journey-profile-${fixture.session.userId}") {
+        JourneyProfileHolder(if (account == null) fixture.session.userId else account.services.firebaseAuth.currentUser?.uid)
+    }
+    val activeProfile = profileHolder.activeProfile
+    DisposableEffect(account, activeProfile) {
+        val auth = account?.services?.firebaseAuth
+        val listener = com.google.firebase.auth.FirebaseAuth.AuthStateListener { current ->
+            activeProfile.value = current.currentUser?.uid
+        }
+        auth?.addAuthStateListener(listener)
+        onDispose {
+            auth?.removeAuthStateListener(listener)
+        }
+    }
+    val journey = remember(context, fixture.session.userId, activeProfile) {
+        StudyJourneyModule.journey(context, fixture.session.userId, activeProfile)
+    }
+    val calendarModel = viewModel<StudyCalendarViewModel>(key = "calendar-${fixture.session.userId}") {
+        StudyCalendarViewModel(journey)
+    }
     val communitySamplePosts = remember { mutableStateMapOf<String, CommunityDraft>() }
     val communityDraftInbox = remember(context, account) {
         account?.let { signedIn ->
@@ -160,10 +194,28 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
 
     val graph: NavGraphBuilder.() -> Unit = {
         composable(StudyTab.TODAY.route) {
-            StudyHome(account) { nav.navigate(it) }
+            val calendarState by calendarModel.state.collectAsStateWithLifecycle()
+            val lifecycle = LocalLifecycleOwner.current.lifecycle
+            DisposableEffect(lifecycle, calendarModel) {
+                val observer = LifecycleEventObserver { _, event ->
+                    if (event == Lifecycle.Event.ON_RESUME) calendarModel.refreshToday()
+                }
+                lifecycle.addObserver(observer)
+                onDispose { lifecycle.removeObserver(observer) }
+            }
+            StudyHome(account, calendarState) { nav.navigate(it) }
         }
         composable(StudyTab.PRACTICE.route) {
             StudyPractice(back) { nav.navigate(it) }
+        }
+        composable("journey/calendar") {
+            StudyCalendarScreen(calendarModel, back) { date -> nav.navigate("journey/day/$date") }
+        }
+        composable("journey/day/{date}") { entry ->
+            val date = entry.arguments?.getString("date") ?: return@composable
+            StudyDayDetailScreen(calendarModel, date, back) {
+                nav.navigate(StudyTab.PRACTICE.route) { popUpTo(StudyTab.TODAY.route) }
+            }
         }
         // Seminar search index (F06) uploads; in the Firebase build it opens from the library.
         val seminarAccount: @Composable () -> Unit = {
