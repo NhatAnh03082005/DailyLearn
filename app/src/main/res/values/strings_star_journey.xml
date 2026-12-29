@@ -1,0 +1,30 @@
+<resources>
+    <string name="star_title">Star journey</string>
+    <string name="star_home_description">Explore a universe that grows with your study days.</string>
+    <string name="star_heading">Your journey, one day at a time</string>
+    <string name="star_intro">Every day you study adds one star to your map.</string>
+    <string name="star_companion">Your little companion</string>
+    <string name="star_pet_description">A little space fox holding a star</string>
+    <string name="star_scene_start">Ready for takeoff</string>
+    <string name="star_scene_1">First light</string>
+    <string name="star_scene_3">Moonlit garden</string>
+    <string name="star_scene_7">Cloud of wishes</string>
+    <string name="star_scene_14">Constellation home</string>
+    <string name="star_scene_start_desc">Your companion is waiting for your first study day.</string>
+    <string name="star_scene_1_desc">A first little light appears in the night sky.</string>
+    <string name="star_scene_3_desc">The garden wakes under a gentle moon.</string>
+    <string name="star_scene_7_desc">A cloud of wishes lights the way ahead.</string>
+    <string name="star_scene_14_desc">Your stars have found their place in the sky.</string>
+    <string name="star_map_title">Your star map</string>
+    <string name="star_map_subtitle">Tap an unlocked stop to revisit it.</string>
+    <string name="star_unlocked">Unlocked</string>
+    <string name="star_locked">Not yet unlocked</string>
+    <string name="star_current">Viewing</string>
+    <plurals name="star_milestone"><item quantity="one">%d star</item><item quantity="other">%d stars</item></plurals>
+    <string name="star_all_unlocked">You have discovered every stop. Keep adding stars!</string>
+    <string name="star_keep_forever">Unlocked stops stay with you, even if you miss a day.</string>
+    <string name="star_progress_label">Your progress</string>
+    <string name="star_start_action">Start studying</string>
+    <plurals name="star_count"><item quantity="one">%d star collected</item><item quantity="other">%d stars collected</item></plurals>
+    <plurals name="star_remaining"><item quantity="one">%1$d more study day to the next stop</item><item quantity="other">%1$d more study days to the next stop</item></plurals>
+</resources>
