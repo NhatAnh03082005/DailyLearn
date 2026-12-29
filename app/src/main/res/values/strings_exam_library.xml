@@ -26,4 +26,6 @@
     <string name="exam_library_new">Create an AI exam</string>
     <string name="exam_library_fallback">Use offline sample</string>
     <string name="exam_library_lang">Question language</string>
+    <string name="exam_library_vi">Vietnamese</string>
+    <string name="exam_library_en">English</string>
 </resources>

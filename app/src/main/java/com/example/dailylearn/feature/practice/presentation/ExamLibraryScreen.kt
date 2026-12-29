@@ -140,8 +140,14 @@ internal fun ExamLibraryScreen(
                     )
                     Text(stringResource(R.string.exam_library_lang))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        for ((code, label) in listOf("vi" to "Tiếng Việt", "en" to "English")) {
-                            FilterChip(language == code, { language = code }, { Text(label) }, enabled = !state.busy)
+                        val languages = listOf("vi" to R.string.exam_library_vi, "en" to R.string.exam_library_en)
+                        for ((code, label) in languages) {
+                            FilterChip(
+                                selected = language == code,
+                                onClick = { language = code },
+                                label = { Text(stringResource(label)) },
+                                enabled = !state.busy,
+                            )
                         }
                     }
                     state.error?.let { StudyError(it) }

@@ -26,4 +26,6 @@
     <string name="exam_library_new">Tạo đề AI</string>
     <string name="exam_library_fallback">Mở đề mẫu ngoại tuyến</string>
     <string name="exam_library_lang">Ngôn ngữ câu hỏi</string>
+    <string name="exam_library_vi">Tiếng Việt</string>
+    <string name="exam_library_en">Tiếng Anh</string>
 </resources>
