@@ -16,8 +16,31 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.UUID
 
 class StudyJourneyDatabaseTest {
+    @Test fun persistedActivitySurvivesDatabaseReopen() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<android.content.Context>()
+        val name = "journey-test-${UUID.randomUUID()}.db"
+        val event = StudyCompletionEvent("persisted", "user", "workspace", ActivityType.EXAM_SUBMISSION,
+            "attempt", "2026-12-31T17:30:00.000Z", "2027-01-01", "Asia/Ho_Chi_Minh", "Math",
+            answeredQuestionCount = 1)
+        try {
+            var db = Room.databaseBuilder(context, StudyJourneyDatabase::class.java, name).build()
+            RoomStudyActivityRecorder(db.journey()) { "user" }.record(event)
+            db.close()
+            db = Room.databaseBuilder(context, StudyJourneyDatabase::class.java, name).build()
+            try {
+                assertEquals(listOf("2027-01-01"), db.journey().observeDates("user").first())
+                assertEquals(RecordResult.DUPLICATE, RoomStudyActivityRecorder(db.journey()) { "user" }.record(event))
+            } finally {
+                db.close()
+            }
+        } finally {
+            context.deleteDatabase(name)
+        }
+    }
+
     @Test fun retriesAndMultipleWorkspacesRecordOneDayPerProfile() = runBlocking {
         val db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), StudyJourneyDatabase::class.java).build()
         try {

@@ -20,5 +20,7 @@ class StudyEventValidatorTest {
         assertFalse(StudyEventValidator.isValid(event.copy(ratedCardCount = 0)))
         assertFalse(StudyEventValidator.isValid(event.copy(activityType = ActivityType.QUIZ_SUBMISSION)))
         assertFalse(StudyEventValidator.isValid(event.copy(completedAt = "2026-02-30T00:00:00.000Z")))
+        assertFalse(StudyEventValidator.isValid(event.copy(eventId = "bad\u007fid")))
+        assertFalse(StudyEventValidator.isValid(event.copy(answeredQuestionCount = 0)))
     }
 }
