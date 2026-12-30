@@ -66,7 +66,6 @@ private val assistant = StudyDestination("assistant", R.string.feature_assistant
 private val plan = StudyDestination("study-planner", R.string.planner_title, R.string.home_plan_description, StudyGlyph.PLAN)
 private val tree = StudyDestination("knowledge-tree", R.string.tree_title, R.string.home_tree_description, StudyGlyph.TREE)
 private val saved = StudyDestination("knowledge-collection", R.string.collection_title, R.string.home_saved_description, StudyGlyph.SAVED)
-private val quiz = StudyDestination("assessment/quiz", R.string.assessment_quiz, R.string.home_quiz_description, StudyGlyph.CHECK)
 private val progress = StudyDestination("assistant/progress", R.string.assistant_progress_title, R.string.home_progress_description, StudyGlyph.PLAN)
 private val studyCalendar = StudyDestination("journey/calendar", R.string.journey_calendar_title, R.string.journey_home_description, StudyGlyph.PLAN)
 private val starJourney = StudyDestination("journey/stars", R.string.star_title, R.string.star_home_description, StudyGlyph.SPARK)
@@ -174,7 +173,12 @@ internal fun StudyPractice(onBack: () -> Unit, open: (String) -> Unit) {
             stringResource(R.string.practice_heading),
             stringResource(R.string.practice_description),
         )
-        listOf(flashcards, quiz, solve, progress).forEach { DestinationRow(it, open) }
+        listOf(
+            StudyDestination("training/decks", R.string.practice_decks, R.string.practice_deck_hint, StudyGlyph.CARDS),
+            StudyDestination("training/exams", R.string.practice_exams, R.string.practice_exam_hint, StudyGlyph.CHECK),
+            StudyDestination("training/history", R.string.practice_history, R.string.practice_history_hint, StudyGlyph.SAVED),
+            solve, progress,
+        ).forEach { DestinationRow(it, open) }
     }
 }
 

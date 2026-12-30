@@ -38,6 +38,11 @@ import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
+import com.example.dailylearn.core.data.ErrorCode
+import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.di.PracticeHost
+import com.example.dailylearn.di.recordPractice
+import com.example.dailylearn.feature.flashcard.data.deckStore
 import com.example.dailylearn.di.StudyJourneyModule
 import com.example.dailylearn.di.FlameReminderModule
 import com.example.dailylearn.feature.journey.presentation.FlameReminderScreen
@@ -122,6 +127,8 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
+    val decks = remember(context) { deckStore(context) }
+    val openReview: (String) -> Unit = { id -> nav.navigate("training/decks?batch=${Uri.encode(id)}") }
     val profileHolder = viewModel<JourneyProfileHolder>(key = "journey-profile-${fixture.session.userId}") {
         JourneyProfileHolder(if (account == null) fixture.session.userId else account.services.firebaseAuth.currentUser?.uid)
     }
@@ -138,6 +145,10 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         onDispose {
             auth?.removeAuthStateListener(listener)
         }
+    }
+    val currentProfile by activeProfile.collectAsStateWithLifecycle()
+    LaunchedEffect(fixture.session, currentProfile) {
+        recordPractice(context, fixture.session, decks) { activeProfile.value }
     }
     val journey = remember(context, fixture.session.userId, activeProfile) {
         StudyJourneyModule.journey(context, fixture.session.userId, activeProfile)
@@ -231,6 +242,34 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         composable(StudyTab.PRACTICE.route) {
             StudyPractice(back) { nav.navigate(it) }
         }
+        composable("training/{section}?batch={batch}", arguments = listOf(
+            navArgument("batch") { type = NavType.StringType; nullable = true; defaultValue = null },
+        )) { entry ->
+            val owner = fixture.session
+            PracticeHost(
+                owner, decks, start = requireNotNull(entry.arguments?.getString("section")),
+                batchId = entry.arguments?.getString("batch"),
+                documents = accountDocuments,
+                baseUrl = account?.let { documentBackendUrl().ifBlank { null } },
+                token = {
+                    fun checkOwner() {
+                        if (account?.services?.firebaseAuth?.currentUser?.uid != owner.userId) {
+                            throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+                        }
+                        if (account.ready.session.workspaceId != owner.workspaceId) {
+                            throw StudyDataException(ErrorCode.FORBIDDEN)
+                        }
+                    }
+                    checkOwner()
+                    val token = account?.services?.auth?.idToken() ?: throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+                    checkOwner()
+                    token
+                },
+                community = communityDraftInbox,
+                openComposer = { nav.navigate(solverCommunityDraftRoute(it)) },
+                onCitation = openCitation, onExit = back,
+            )
+        }
         composable("journey/calendar") {
             StudyCalendarScreen(calendarModel, back) { date -> nav.navigate("journey/day/$date") }
         }
@@ -273,6 +312,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         if (account == null) {
             composable(Feature.ACCOUNT.route) { seminarAccount() }
         } else {
+            documentAnswerRoutes(account, nav, back, decks, openReview)
             accountRoutes(
                 route = Feature.ACCOUNT.route,
                 account = account,
@@ -384,6 +424,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             Feature.ASSESSMENT.route, fixture, gateway, assessmentRequest,
             openCitation, collection::startSave, back, eventSink = sharedEventSink, account = account,
             accountDocuments = { accountDocuments },
+            flashcardInbox = decks, openReview = openReview,
             communityDraftInbox = communityDraftInbox,
         ) {
             nav.navigate(it)

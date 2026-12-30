@@ -46,6 +46,7 @@ import com.example.dailylearn.feature.account.reader.resolveReaderDocument
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
 import com.example.dailylearn.feature.assessment.AssessmentScreen
 import com.example.dailylearn.feature.assessment.AssessmentStorage
+import com.example.dailylearn.core.domain.repository.FlashcardDraftInbox
 import com.example.dailylearn.feature.assessment.AuthenticatedAssessmentScreen
 import com.example.dailylearn.feature.assessment.FirebaseAssessmentSession
 import com.example.dailylearn.core.domain.repository.CommunityDraftInbox
@@ -77,6 +78,8 @@ internal fun NavGraphBuilder.assessmentRoutes(
     eventSink: LearningEventSink? = null,
     account: AccountIntegration? = null,
     accountDocuments: () -> List<DocumentMetadata> = { emptyList() },
+    flashcardInbox: FlashcardDraftInbox,
+    openReview: (String) -> Unit,
     communityDraftInbox: CommunityDraftInbox? = null,
     navigate: (String) -> Unit,
 ) {
@@ -99,7 +102,7 @@ internal fun NavGraphBuilder.assessmentRoutes(
     composable(route) {
         if (account != null) {
             OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack,
-                communityDraftInbox, openCommunityDraft, links = links)
+                flashcardInbox, openReview, communityDraftInbox, openCommunityDraft, links = links)
         } else {
             val outbox = if (eventSink != null) SolveEventOutbox(rememberAssessmentStorage(fixture.session)) else null
             AssessmentScreen(
@@ -139,7 +142,7 @@ internal fun NavGraphBuilder.assessmentRoutes(
     composable("assessment/image") {
         if (account != null) {
             OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack,
-                communityDraftInbox, openCommunityDraft, fromImage = true)
+                flashcardInbox, openReview, communityDraftInbox, openCommunityDraft, fromImage = true)
             return@composable
         }
         val context = LocalContext.current
@@ -204,6 +207,8 @@ private fun OnlineAssessment(
     onOpenCitation: (Citation) -> Unit,
     onSaveCitation: (Citation) -> Unit,
     onBack: () -> Unit,
+    flashcardInbox: FlashcardDraftInbox,
+    openReview: (String) -> Unit,
     communityDraftInbox: CommunityDraftInbox?,
     openCommunityDraft: (String) -> Unit,
     fromImage: Boolean = false,
@@ -246,6 +251,7 @@ private fun OnlineAssessment(
         owner, listOfNotNull(selected), baseUrl, session, eventSink, onOpenCitation, onBack,
         allowEmulatorHttp = emulator, onSaveCitation = onSaveCitation,
         advancedOcrBaseUrl = ocrUrl,
+        flashcardInbox = flashcardInbox, openFlashcardReview = openReview,
         fromImage = fromImage, requireIndexedSource = false,
         communityInbox = communityDraftInbox,
         openCommunityComposer = { composerDraftId = it },
