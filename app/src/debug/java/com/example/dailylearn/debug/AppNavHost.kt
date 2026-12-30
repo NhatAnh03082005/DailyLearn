@@ -39,6 +39,9 @@ import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.di.StudyJourneyModule
+import com.example.dailylearn.di.FlameReminderModule
+import com.example.dailylearn.feature.journey.presentation.FlameReminderScreen
+import com.example.dailylearn.feature.journey.presentation.FlameReminderViewModel
 import com.example.dailylearn.feature.journey.presentation.StudyCalendarViewModel
 import com.example.dailylearn.feature.journey.presentation.StudyCalendarScreen
 import com.example.dailylearn.feature.journey.presentation.StudyDayDetailScreen
@@ -84,6 +87,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 private enum class Feature(val route: String) {
     ACCOUNT(StudyTab.FILES.route),
@@ -101,7 +106,8 @@ private class JourneyProfileHolder(initialUserId: String?) : ViewModel() {
 }
 
 @Composable
-internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = null) {
+internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = null,
+    openPractice: Boolean = false, onPracticeOpened: () -> Unit = {}) {
     val nav = rememberNavController()
     val gateway = remember(fixture) { FixtureGateway(fixture) }
     val repository = remember { SeminarSearchRepository() }
@@ -120,6 +126,9 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         JourneyProfileHolder(if (account == null) fixture.session.userId else account.services.firebaseAuth.currentUser?.uid)
     }
     val activeProfile = profileHolder.activeProfile
+    LaunchedEffect(context, activeProfile) {
+        activeProfile.collect { id -> withContext(Dispatchers.IO) { FlameReminderModule.activate(context, id) } }
+    }
     DisposableEffect(account, activeProfile) {
         val auth = account?.services?.firebaseAuth
         val listener = com.google.firebase.auth.FirebaseAuth.AuthStateListener { current ->
@@ -138,6 +147,9 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
     }
     val starModel = viewModel<StarJourneyViewModel>(key = "stars-${fixture.session.userId}") {
         StarJourneyViewModel(journey)
+    }
+    val reminderModel = viewModel<FlameReminderViewModel>(key = "reminder-${fixture.session.userId}") {
+        FlameReminderViewModel(FlameReminderModule.settings(context, fixture.session.userId, activeProfile))
     }
     val communitySamplePosts = remember { mutableStateMapOf<String, CommunityDraft>() }
     val communityDraftInbox = remember(context, account) {
@@ -182,6 +194,12 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
     LaunchedEffect(library) {
         if (BuildConfig.SEMINAR_SEARCH) library.refresh()
     }
+    LaunchedEffect(openPractice) {
+        if (openPractice) {
+            nav.navigate(StudyTab.PRACTICE.route) { launchSingleTop = true }
+            onPracticeOpened()
+        }
+    }
     val back: () -> Unit = { nav.popBackStack() }
     fun openSource(document: DocumentMetadata, page: Int) {
         nav.navigate("source/${Uri.encode(document.documentId)}/${document.documentVersion}/$page")
@@ -221,6 +239,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
                 nav.navigate(StudyTab.PRACTICE.route) { popUpTo(StudyTab.TODAY.route) }
             }
         }
+        composable("journey/reminder") { FlameReminderScreen(reminderModel, back) }
         composable("journey/day/{date}") { entry ->
             val date = entry.arguments?.getString("date") ?: return@composable
             StudyDayDetailScreen(calendarModel, date, back) {

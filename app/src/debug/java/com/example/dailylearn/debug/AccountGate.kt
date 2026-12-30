@@ -17,6 +17,9 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.feature.account.AccountServices
+import com.example.dailylearn.di.FlameReminderModule
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import com.example.dailylearn.feature.account.auth.AuthScreen
 import com.example.dailylearn.feature.account.auth.AuthViewModel
 import com.example.dailylearn.feature.account.profile.Workspace
@@ -30,7 +33,7 @@ import com.example.dailylearn.feature.account.session.SessionViewModelStores
  * the active workspace. Each session gets its own ViewModels and navigation state.
  */
 @Composable
-internal fun AccountGate(fixture: SeminarFixture) {
+internal fun AccountGate(fixture: SeminarFixture, openPractice: Boolean = false, onPracticeOpened: () -> Unit = {}) {
     val context = LocalContext.current
     val services = remember { AccountServices.get(context) }
     val sessionModel = viewModel {
@@ -49,7 +52,10 @@ internal fun AccountGate(fixture: SeminarFixture) {
             Text(stringResource(R.string.account_loading))
         }
         is AccountSessionState.SignedOut -> {
-            LaunchedEffect(Unit) { stores.clear() }
+            LaunchedEffect(Unit) {
+                stores.clear()
+                withContext(Dispatchers.IO) { FlameReminderModule.activate(context, null) }
+            }
             val auth = viewModel(key = "auth-${current.sessionExpired}") {
                 AuthViewModel(services.auth, current.sessionExpired)
             }
@@ -67,7 +73,7 @@ internal fun AccountGate(fixture: SeminarFixture) {
             }
             SessionScope(current.session.userId, current.session.workspaceId) {
                 val rebased = remember { fixture.rebasedOn(current.session) }
-                AppNavHost(rebased, integration)
+                AppNavHost(rebased, integration, openPractice, onPracticeOpened)
             }
         }
     }

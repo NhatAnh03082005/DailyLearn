@@ -70,6 +70,7 @@ private val quiz = StudyDestination("assessment/quiz", R.string.assessment_quiz,
 private val progress = StudyDestination("assistant/progress", R.string.assistant_progress_title, R.string.home_progress_description, StudyGlyph.PLAN)
 private val studyCalendar = StudyDestination("journey/calendar", R.string.journey_calendar_title, R.string.journey_home_description, StudyGlyph.PLAN)
 private val starJourney = StudyDestination("journey/stars", R.string.star_title, R.string.star_home_description, StudyGlyph.SPARK)
+private val flameReminder = StudyDestination("journey/reminder", R.string.flame_title, R.string.flame_home_description, StudyGlyph.PLAN)
 
 @Composable
 internal fun StudyNavigation(active: StudyTab, open: (StudyTab) -> Unit) {
@@ -134,7 +135,7 @@ internal fun StudyHome(account: AccountIntegration?, journey: CalendarUiState, o
         StudySection(stringResource(R.string.home_study_section))
         DestinationGrid(listOf(search, flashcards, solve, assistant), open)
         StudySection(stringResource(R.string.home_organize_section))
-        listOf(studyCalendar, plan, tree, saved).forEach { DestinationRow(it, open) }
+        listOf(flameReminder, studyCalendar, plan, tree, saved).forEach { DestinationRow(it, open) }
     }
 }
 
