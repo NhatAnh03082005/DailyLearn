@@ -28,8 +28,18 @@ internal object FlameReminderModule {
         FlameReminders.activate(context, userId, FlameReminderWorker::class.java)
     }
 
-    fun isSessionCurrent(context: Context, userId: String): Boolean =
-        !BuildConfig.FIREBASE_AUTH || FirebaseEnvironment.auth(context).currentUser?.uid == userId
+    /** Guest IDs come from the session host; a guest is active only while Firebase is signed out. */
+    fun activateGuest(context: Context, userId: String) {
+        require(userId.isNotBlank())
+        if (BuildConfig.FIREBASE_AUTH && FirebaseEnvironment.auth(context).currentUser != null) return
+        FlameReminders.activate(context, userId, FlameReminderWorker::class.java, guest = true)
+    }
+
+    fun isSessionCurrent(context: Context, userId: String): Boolean {
+        if (!BuildConfig.FIREBASE_AUTH) return true
+        val current = FirebaseEnvironment.auth(context).currentUser?.uid
+        return if (FlameReminderStore(context).isActiveGuest(userId)) current == null else current == userId
+    }
 }
 
 class FlameReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {

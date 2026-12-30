@@ -29,11 +29,14 @@ internal object FlameReminders {
     private const val NOTIFICATION_ID = 40103
     const val OPEN_PRACTICE = "com.example.dailylearn.OPEN_PRACTICE"
 
-    fun activate(context: Context, userId: String?, worker: Class<out ListenableWorker>) {
+    fun activate(context: Context, userId: String?, worker: Class<out ListenableWorker>, guest: Boolean = false) {
         val store = FlameReminderStore(context)
         val previous = store.activeUser()
-        store.activate(userId)
-        if (previous != userId) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        val previousGuest = previous?.let(store::isActiveGuest) == true
+        store.activate(userId, guest)
+        if (previous != userId || previousGuest != (userId != null && guest)) {
+            NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
+        }
         reconcile(context, worker)
     }
 

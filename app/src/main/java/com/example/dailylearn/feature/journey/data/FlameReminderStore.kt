@@ -33,13 +33,17 @@ internal class FlameReminderStore(context: Context) {
 
     fun activeUser(): String? = synchronized(lock) { prefs.getString("active_user", null) }
 
+    fun isActiveGuest(userId: String): Boolean = synchronized(lock) {
+        prefs.getString("active_user", null) == userId && prefs.getBoolean("active_guest", false)
+    }
+
     fun withActiveSettings(action: (String?, FlameReminderSettings?) -> Unit) = synchronized(lock) {
         val active = prefs.getString("active_user", null)
         action(active, active?.let(::settings))
     }
 
-    fun activate(userId: String?) = synchronized(lock) {
-        check(prefs.edit().putString("active_user", userId).commit())
+    fun activate(userId: String?, guest: Boolean = false) = synchronized(lock) {
+        check(prefs.edit().putString("active_user", userId).putBoolean("active_guest", userId != null && guest).commit())
     }
 
     fun update(userId: String, settings: FlameReminderSettings) = synchronized(lock) {

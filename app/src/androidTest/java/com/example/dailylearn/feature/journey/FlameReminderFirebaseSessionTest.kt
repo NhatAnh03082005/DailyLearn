@@ -15,11 +15,15 @@ import com.example.dailylearn.feature.account.firebase.await
 import com.example.dailylearn.feature.journey.data.FlameReminderStore
 import com.example.dailylearn.feature.journey.domain.FlameReminderSettings
 import java.util.UUID
+import java.util.Calendar
+import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
@@ -42,14 +46,33 @@ class FlameReminderFirebaseSessionTest {
             store.update(first.uid, FlameReminderSettings(true, 0, 0))
             assertTrue(FlameReminderModule.isSessionCurrent(context, first.uid))
             auth.signOut()
+            val guest = "guest-$id"
+            FlameReminderModule.activateGuest(context, guest)
+            store.update(guest, FlameReminderSettings(true, 0, 0))
+            assertEquals(guest, store.activeUser())
+            assertTrue(FlameReminderStore(context).isActiveGuest(guest))
+            assertTrue(FlameReminderModule.isSessionCurrent(context, guest))
+            notifications.cancel(40103)
+            assertEquals(ListenableWorker.Result.success(), TestListenableWorkerBuilder<FlameReminderWorker>(context).build().doWork())
+            val now = Calendar.getInstance()
+            val date = String.format(Locale.ROOT, "%04d-%02d-%02d", now.get(Calendar.YEAR),
+                now.get(Calendar.MONTH) + 1, now.get(Calendar.DAY_OF_MONTH))
+            assertTrue(store.sentToday(guest, date))
+            var posted = notifications.activeNotifications.firstOrNull { it.id == 40103 }
+            repeat(100) { if (posted == null) { delay(50); posted = notifications.activeNotifications.firstOrNull { it.id == 40103 } } }
+            assertNotNull(posted)
+            notifications.cancel(40103)
             val second = withTimeout(30_000) { requireNotNull(auth.createUserWithEmailAndPassword("$id-b@example.invalid", id).await().user) }
             FlameReminderModule.activate(context, first.uid)
             assertFalse(FlameReminderModule.isSessionCurrent(context, first.uid))
+            assertFalse(FlameReminderModule.isSessionCurrent(context, guest))
+            FlameReminderModule.activateGuest(context, guest)
             notifications.cancel(40103)
             assertEquals(ListenableWorker.Result.success(), TestListenableWorkerBuilder<FlameReminderWorker>(context).build().doWork())
             assertNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
             FlameReminderModule.activate(context, second.uid)
             assertEquals(second.uid, store.activeUser())
+            assertFalse(store.isActiveGuest(second.uid))
             assertTrue(FlameReminderModule.isSessionCurrent(context, second.uid))
             auth.signOut()
             FlameReminderModule.activate(context, null)
