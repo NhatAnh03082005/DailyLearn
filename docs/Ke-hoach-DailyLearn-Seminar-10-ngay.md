@@ -95,3 +95,69 @@ Mỗi thành viên hoàn thiện 5 chức năng lõi trước khi chuyển sang 
 - **Tài liệu và quyền.** Dùng chung mã tài liệu, phiên bản, không gian và vị trí trích dẫn. F08/F20/F21 mở đúng nội dung nguồn. Backend xác thực token và kiểm tra quyền trên từng tài liệu, kể cả khi nguồn bị thay hoặc xóa. [Hợp đồng tích hợp](contracts.md)
 - **AI và tiến độ học.** F07/F11/F16/F20/F21 gọi qua backend dùng chung. Kiểm thử hủy luồng và hai yêu cầu đồng thời khi hạn mức còn một lượt. F09, F13, F18 và F20 phát sự kiện có mã ổn định để F23 loại trùng khi đồng bộ. F19 đọc kết quả lượt làm, F20 chuyển câu hỏi qua F17 và các luồng ghi chú dùng kho F08. Thanh toán dùng mô phỏng trong MVP theo đề xuất.
 - **Kiến trúc và chất lượng.** Giữ Kotlin/Compose, Firebase, Room và WorkManager theo đề xuất. Dùng Coroutines/StateFlow trong ViewModel, RxJava/RxKotlin tại luồng tra cứu F08 và xử lý nền cho ảnh nhiều trang F05. Khi nghiệm thu, từng màn hình cần dữ liệu thật, kiểm tra đầu vào, trạng thái tải/trống/thành công/ngoại tuyến/lỗi và cách thử lại hoặc khôi phục phù hợp. Chạy lại các luồng bằng tiếng Việt và tiếng Anh trên bản tích hợp.
+
+
+## 9. Checklist tiến độ đã làm
+
+Checklist này phản ánh trạng thái trên nhánh feat/community-draft-composer. Mỗi mục được đánh dấu hoàn thành khi đã có code và ca kiểm tra tương ứng.
+
+### Nền tảng và tài khoản
+
+- [x] Cấu trúc Android Kotlin/Compose, Room và quy ước chung đã có trong repo.
+- [x] Đăng ký, đăng nhập, đăng xuất và cách ly dữ liệu tài khoản cơ bản.
+- [x] Hai ca FirebaseAccountFlowTest đạt 2/2 sau khi cập nhật selector theo giao diện Trang chủ hiện tại.
+- [ ] Nối đầy đủ composition root và điều hướng tài khoản vào APK Release đã ký.
+- [ ] Đồng bộ Room/Firestore, hàng đợi khi mất mạng và xử lý xung đột giữa hai thiết bị.
+
+### Luyện tập và học liệu
+
+- [x] F12 thêm/sửa flashcard và lưu dữ liệu.
+- [x] F13 ôn flashcard với bốn mức đánh giá và lưu lịch ôn.
+- [x] F15 xuất bộ flashcard thành PDF, chọn nơi lưu và kiểm tra tiếng Việt.
+- [x] Quiz 10 câu từ 10 flashcard chạy ngoại tuyến.
+- [x] Sự kiện hoàn thành ôn thẻ và làm bài có kiểm tra chống ghi trùng ở phần cục bộ.
+- [ ] Nối sink F23 thật trên host tích hợp.
+- [ ] Nối sinh flashcard AI, sinh đề AI và giải bài AI vào host chung có quota.
+- [ ] Hoàn thiện F19 phân tích câu sai và luyện lại theo dữ liệu lượt làm.
+
+### Cộng đồng hỏi đáp và Kho bộ ôn
+
+- [x] C3 mở màn soạn bằng draftId.
+- [x] Sửa nháp rồi thoát không đăng bài.
+- [x] Chỉ đăng bài sau khi người dùng xác nhận.
+- [x] Bảng tin đọc được bài hỏi và lời giải giữa hai tài khoản.
+- [x] C4 xem trước bộ thẻ, công bố snapshot và thêm bản sao vào Luyện tập.
+- [x] F-CD03 thả/bỏ thích và chia sẻ bài.
+- [x] F-CD05 lưu bài, xem bài đã đăng, xem bài đã lưu và bỏ lưu.
+- [x] Điều khoản, báo cáo, chặn và hàng đợi kiểm duyệt cho bài hoặc bình luận.
+- [ ] F-CD02 thêm trạng thái câu hỏi đã được giải quyết.
+- [ ] F-CD04 sửa/xóa bài theo quyền tác giả.
+- [ ] Nối F-CD09/F-CD10 vào phòng chat.
+- [ ] F-CD07 chat chữ và F-CD08 gửi ảnh, PDF hoặc bộ thẻ.
+- [ ] Hoàn thiện C7 thêm PDF nhận từ chat vào thư viện.
+
+### Kiểm thử đã chạy
+
+- [x] Backend Cộng đồng đạt 11/11 ca ở lượt kiểm tra F-CD05.
+- [x] Backend Cộng đồng đạt 10/10 ca ở lượt kiểm tra F-CD03.
+- [x] Build assembleDebug và assembleDebugAndroidTest đạt cho các thay đổi Cộng đồng.
+- [x] Lint report Debug ghi nhận 0 lỗi.
+- [x] Các commit nhỏ của F-CD03 và F-CD05 đã được push lên PR #38.
+- [ ] Chạy lại toàn bộ hồi quy trên APK Release có tài khoản.
+- [ ] Chạy kiểm thử hai locale Việt và Anh trên bản tích hợp cuối.
+- [ ] Chốt bằng chứng 35 màn hình cho bản nộp.
+
+### Màn hình bổ sung trước hạn nộp
+
+- [ ] Huy · Bản tải ngoại tuyến và rà soát bản quét nhiều trang.
+- [ ] Thịnh · Điều phối chỉ mục và bộ sưu tập tri thức.
+- [ ] Nhật Anh · Nhập/xuất bộ thẻ và lịch sử xuất học liệu.
+- [ ] Công · Soạn đề từ ngân hàng và kho bài giải đã lưu.
+- [ ] Việt · Kiểm thử phiên bản trợ lý và lịch sử quyền lợi.
+
+### Quy tắc thực hiện tiếp
+
+- [ ] Mỗi task nhỏ phải có test riêng trước khi commit.
+- [ ] Task đạt mới được commit và push lên nhánh riêng.
+- [ ] Dọn dữ liệu test và tệp tạm của từng lượt trước khi chuyển task.
+- [ ] Không merge vào main cho tới khi các bên liên quan review và cổng chất lượng đạt.
