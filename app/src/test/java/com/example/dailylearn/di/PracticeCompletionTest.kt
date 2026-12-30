@@ -26,7 +26,7 @@ class PracticeCompletionTest {
         assertNull(answered.event(owner))
         assertNull(attempt.submit(1L, "UTC").event(owner))
         val exam = answered.submit(1L, "UTC")
-        assertEquals("EXAM_SUBMISSION", exam.event(owner)?.activityType)
-        assertEquals("QUIZ_SUBMISSION", exam.copy(exam = sampleExam.copy(deckId = "deck")).event(owner)?.activityType)
+        assertEquals("EXAM_SUBMISSION", exam.event(owner)?.activityType?.name)
+        assertEquals("QUIZ_SUBMISSION", exam.copy(exam = sampleExam.copy(deckId = "deck")).event(owner)?.activityType?.name)
     }
 }

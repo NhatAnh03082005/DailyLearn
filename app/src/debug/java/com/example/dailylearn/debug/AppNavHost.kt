@@ -41,6 +41,7 @@ import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.di.PracticeHost
+import com.example.dailylearn.di.recordPractice
 import com.example.dailylearn.feature.flashcard.data.deckStore
 import com.example.dailylearn.di.StudyJourneyModule
 import com.example.dailylearn.di.FlameReminderModule
@@ -144,6 +145,10 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         onDispose {
             auth?.removeAuthStateListener(listener)
         }
+    }
+    val currentProfile by activeProfile.collectAsStateWithLifecycle()
+    LaunchedEffect(fixture.session, currentProfile) {
+        recordPractice(context, fixture.session, decks) { activeProfile.value }
     }
     val journey = remember(context, fixture.session.userId, activeProfile) {
         StudyJourneyModule.journey(context, fixture.session.userId, activeProfile)
