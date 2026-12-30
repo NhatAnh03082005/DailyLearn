@@ -88,7 +88,6 @@ internal fun NavGraphBuilder.accountRoutes(
 ) {
     val services = account.services
     val session = account.ready.session
-    documentAnswerRoutes(account, nav, onBack)
     val emulator = FirebaseEnvironment.usesEmulator
     val configured = BuildConfig.F20_BASE_URL
     val baseUrl = if (configured.isBlank()) {

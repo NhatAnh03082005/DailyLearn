@@ -53,6 +53,7 @@ internal fun CommunityComposerScreen(
     BackHandler(onBack = exit)
     FeatureScreen(stringResource(R.string.community_compose_title), onBack = exit.takeIf { canClose }) {
         notice?.let { Text(it) }
+        if (!model.canPublish) Text(stringResource(R.string.community_private_draft_notice))
         when (val current = state) {
             CommunityComposerUiState.Loading -> {
                 CircularProgressIndicator()
@@ -70,12 +71,18 @@ internal fun CommunityComposerScreen(
                 CommunityPostFields(current, model::changeTitle, model::changeSubject, model::changeBody, model::changeType)
                 current.error?.let { StudyError(it) }
                 Button(
-                    enabled = !current.isPublishing && current.content.body.isNotBlank(),
-                    onClick = { confirmation = ComposerConfirmation.PUBLISH },
-                ) { Text(stringResource(R.string.community_publish)) }
+                    enabled = !current.isPublishing && current.content.body.isNotBlank() &&
+                        (model.canPublish || current.content != current.original),
+                    onClick = {
+                        if (model.canPublish) confirmation = ComposerConfirmation.PUBLISH
+                        else model.savePrivateDraft()
+                    },
+                ) {
+                    Text(stringResource(if (model.canPublish) R.string.community_publish else R.string.community_save_private_draft))
+                }
                 if (current.isPublishing) {
                     CircularProgressIndicator()
-                    Text(stringResource(R.string.community_publishing))
+                    Text(stringResource(if (model.canPublish) R.string.community_publishing else R.string.community_saving_private_draft))
                 }
             }
             CommunityComposerUiState.Published -> {

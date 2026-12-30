@@ -393,4 +393,5 @@
     <string name="assistant_device_revoke">Thu hồi phiên từ xa</string>
     <string name="assistant_devices_log_title">Nhật ký thao tác bảo mật</string>
     <string name="assistant_devices_log_sample">demo-android đã đăng nhập · đã xác minh không gian demo-math</string>
+    <string name="assessment_draft_open_composer">Mở màn soạn bài cộng đồng</string>
 </resources>

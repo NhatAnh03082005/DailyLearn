@@ -1,0 +1,30 @@
+<resources>
+    <string name="star_title">Hành trình sao</string>
+    <string name="star_home_description">Khám phá vũ trụ lớn dần theo mỗi ngày học.</string>
+    <string name="star_heading">Mỗi ngày học, một hành trình</string>
+    <string name="star_intro">Mỗi ngày bạn học góp thêm một ngôi sao vào bản đồ.</string>
+    <string name="star_companion">Người bạn đồng hành</string>
+    <string name="star_pet_description">Một chú cáo phi hành gia ôm ngôi sao</string>
+    <string name="star_scene_start">Sẵn sàng cất cánh</string>
+    <string name="star_scene_1">Ánh sáng đầu tiên</string>
+    <string name="star_scene_3">Khu vườn dưới trăng</string>
+    <string name="star_scene_7">Đám mây điều ước</string>
+    <string name="star_scene_14">Ngôi nhà chòm sao</string>
+    <string name="star_scene_start_desc">Người bạn nhỏ đang chờ ngày học đầu tiên của bạn.</string>
+    <string name="star_scene_1_desc">Một ánh sáng nhỏ vừa xuất hiện trên bầu trời.</string>
+    <string name="star_scene_3_desc">Khu vườn thức giấc dưới ánh trăng dịu dàng.</string>
+    <string name="star_scene_7_desc">Đám mây điều ước thắp sáng con đường phía trước.</string>
+    <string name="star_scene_14_desc">Những ngôi sao đã tìm được mái nhà trên bầu trời.</string>
+    <string name="star_map_title">Bản đồ sao của bạn</string>
+    <string name="star_map_subtitle">Chạm vào điểm đã mở để ghé thăm lại.</string>
+    <string name="star_unlocked">Đã mở</string>
+    <string name="star_locked">Chưa mở</string>
+    <string name="star_current">Đang xem</string>
+    <plurals name="star_milestone"><item quantity="other">%d sao</item></plurals>
+    <string name="star_all_unlocked">Bạn đã khám phá hết các điểm đến. Hãy tiếp tục góp sao nhé!</string>
+    <string name="star_keep_forever">Điểm đến đã mở sẽ ở lại, kể cả khi bạn nghỉ học một ngày.</string>
+    <string name="star_progress_label">Tiến độ của bạn</string>
+    <string name="star_start_action">Bắt đầu học</string>
+    <plurals name="star_count"><item quantity="other">Đã góp %d sao</item></plurals>
+    <plurals name="star_remaining"><item quantity="other">Còn %1$d ngày học để đến điểm tiếp theo</item></plurals>
+</resources>

@@ -393,4 +393,5 @@
     <string name="assistant_device_revoke">Revoke session remotely</string>
     <string name="assistant_devices_log_title">Security audit log</string>
     <string name="assistant_devices_log_sample">demo-android signed in · demo-math workspace verified</string>
+    <string name="assessment_draft_open_composer">Open community composer</string>
 </resources>

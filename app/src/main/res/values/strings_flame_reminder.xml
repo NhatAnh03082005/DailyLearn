@@ -1,0 +1,26 @@
+<resources>
+    <string name="flame_title">Study reminder</string>
+    <string name="flame_heading">Make a little space for learning</string>
+    <string name="flame_intro">A gentle reminder can help you return to your studies each day.</string>
+    <string name="flame_enable">Daily reminder</string>
+    <string name="flame_enable_description">Remind me if I haven’t studied today</string>
+    <string name="flame_time_label">Reminder time</string>
+    <string name="flame_time_change">Change time</string>
+    <string name="flame_time_dialog">Choose a reminder time</string>
+    <string name="flame_save">Save</string>
+    <string name="flame_cancel">Cancel</string>
+    <string name="flame_on">Your reminder is on</string>
+    <string name="flame_off">Your reminder is off</string>
+    <string name="flame_hero_on">A little nudge after %1$s, only if you need it.</string>
+    <string name="flame_hero_off">Choose a time that feels right for you.</string>
+    <string name="flame_how_title">A reminder that knows when to pause</string>
+    <string name="flame_how_description">A review with a rated card or a submitted test with an answer counts as a study day. If you’ve studied today, we won’t remind you. Android may deliver the reminder later than your chosen time.</string>
+    <string name="flame_permission_title">Notifications are turned off</string>
+    <string name="flame_permission_description">Allow notifications in settings to receive your reminder.</string>
+    <string name="flame_open_settings">Open notification settings</string>
+    <string name="flame_channel">Study reminders</string>
+    <string name="flame_notification_title">A little time for yourself</string>
+    <string name="flame_notification_body">A short study session can keep your learning journey going.</string>
+    <string name="flame_home_description">Choose a gentle daily reminder.</string>
+    <string name="flame_error">Couldn’t save your reminder. Please try again.</string>
+</resources>

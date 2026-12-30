@@ -34,6 +34,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,7 @@ import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyGlyph
 import com.example.dailylearn.core.ui.StudyIcon
 import com.example.dailylearn.core.ui.StudySection
+import com.example.dailylearn.feature.journey.presentation.CalendarUiState
 
 internal enum class StudyTab(val route: String, @get:StringRes val label: Int, val icon: StudyGlyph) {
     TODAY("home", R.string.nav_today, StudyGlyph.TODAY),
@@ -67,8 +69,10 @@ private val saved = StudyDestination("knowledge-collection", R.string.collection
 private val community = StudyDestination(
     COMMUNITY_SAMPLE_ROUTE, R.string.community_sample_title, R.string.community_sample_description, StudyGlyph.SEARCH,
 )
-private val quiz = StudyDestination("assessment/quiz", R.string.assessment_quiz, R.string.home_quiz_description, StudyGlyph.CHECK)
 private val progress = StudyDestination("assistant/progress", R.string.assistant_progress_title, R.string.home_progress_description, StudyGlyph.PLAN)
+private val studyCalendar = StudyDestination("journey/calendar", R.string.journey_calendar_title, R.string.journey_home_description, StudyGlyph.PLAN)
+private val starJourney = StudyDestination("journey/stars", R.string.star_title, R.string.star_home_description, StudyGlyph.SPARK)
+private val flameReminder = StudyDestination("journey/reminder", R.string.flame_title, R.string.flame_home_description, StudyGlyph.PLAN)
 
 @Composable
 internal fun StudyNavigation(active: StudyTab, open: (StudyTab) -> Unit) {
@@ -95,7 +99,7 @@ internal fun StudyNavigation(active: StudyTab, open: (StudyTab) -> Unit) {
 }
 
 @Composable
-internal fun StudyHome(account: AccountIntegration?, open: (String) -> Unit) {
+internal fun StudyHome(account: AccountIntegration?, journey: CalendarUiState, open: (String) -> Unit) {
     FeatureScreen(stringResource(R.string.app_name)) {
         val session = account?.ready?.session
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
@@ -127,12 +131,42 @@ internal fun StudyHome(account: AccountIntegration?, open: (String) -> Unit) {
         if (account?.ready?.isOffline == true) {
             Text(stringResource(R.string.home_offline), color = MaterialTheme.colorScheme.error)
         }
+        JourneyToday(journey) { open("journey/calendar") }
+        DestinationRow(starJourney, open)
         StartStudying { open(StudyTab.FILES.route) }
         StudySection(stringResource(R.string.home_study_section))
         DestinationGrid(listOf(search, flashcards, solve, assistant), open)
         DestinationRow(community, open)
         StudySection(stringResource(R.string.home_organize_section))
-        listOf(plan, tree, saved).forEach { DestinationRow(it, open) }
+        listOf(flameReminder, studyCalendar, plan, tree, saved).forEach { DestinationRow(it, open) }
+    }
+}
+
+@Composable
+private fun JourneyToday(state: CalendarUiState, onOpen: () -> Unit) {
+    Surface(onClick = onOpen, modifier = Modifier.fillMaxWidth(), shape = MaterialTheme.shapes.extraLarge,
+        color = MaterialTheme.colorScheme.primaryContainer) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surface) {
+                Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
+                    StudyIcon(StudyGlyph.SPARK, tint = MaterialTheme.colorScheme.primary)
+                }
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                when {
+                    state.loading -> Text(stringResource(R.string.journey_loading), style = MaterialTheme.typography.bodyMedium)
+                    state.failed -> Text(stringResource(R.string.journey_error), style = MaterialTheme.typography.bodyMedium)
+                    else -> {
+                        Text(stringResource(if (state.status.learnedToday) R.string.journey_today_lit else R.string.journey_today_unlit),
+                            style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text(pluralStringResource(R.plurals.journey_streak, state.status.currentStreak, state.status.currentStreak),
+                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                    }
+                }
+            }
+            StudyIcon(StudyGlyph.NEXT, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
     }
 }
 
@@ -143,7 +177,12 @@ internal fun StudyPractice(onBack: () -> Unit, open: (String) -> Unit) {
             stringResource(R.string.practice_heading),
             stringResource(R.string.practice_description),
         )
-        listOf(flashcards, quiz, solve, progress).forEach { DestinationRow(it, open) }
+        listOf(
+            StudyDestination("training/decks", R.string.practice_decks, R.string.practice_deck_hint, StudyGlyph.CARDS),
+            StudyDestination("training/exams", R.string.practice_exams, R.string.practice_exam_hint, StudyGlyph.CHECK),
+            StudyDestination("training/history", R.string.practice_history, R.string.practice_history_hint, StudyGlyph.SAVED),
+            solve, progress,
+        ).forEach { DestinationRow(it, open) }
     }
 }
 

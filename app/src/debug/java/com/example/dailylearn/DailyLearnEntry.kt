@@ -16,7 +16,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun DailyLearnEntry() {
+internal fun DailyLearnEntry(openPractice: Boolean = false, onPracticeOpened: () -> Unit = {}) {
     val assets = LocalContext.current.assets
     val loaded by produceState<Result<SeminarFixture>?>(null, assets) {
         value = withContext(Dispatchers.IO) { runCatching { SeminarFixture.load(assets) } }
@@ -24,7 +24,8 @@ internal fun DailyLearnEntry() {
     val result = loaded
     val fixture = result?.getOrNull()
     if (fixture != null) {
-        if (BuildConfig.FIREBASE_AUTH) AccountGate(fixture) else AppNavHost(fixture)
+        if (BuildConfig.FIREBASE_AUTH) AccountGate(fixture, openPractice, onPracticeOpened)
+        else AppNavHost(fixture, openPractice = openPractice, onPracticeOpened = onPracticeOpened)
     } else {
         FeatureScreen(stringResource(R.string.app_name)) {
             if (result == null) CircularProgressIndicator() else StudyError(ErrorCode.UNAVAILABLE)

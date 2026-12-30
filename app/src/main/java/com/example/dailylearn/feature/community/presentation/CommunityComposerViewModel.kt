@@ -32,10 +32,12 @@ internal sealed interface CommunityComposerUiState {
 internal class CommunityComposerViewModel(
     private val session: StudySession,
     private val inbox: CommunityDraftInbox,
-    private val posts: CommunityPostRepository,
+    private val posts: CommunityPostRepository? = null,
     private val draftId: String? = null,
 ) : ViewModel() {
     private val requestId = draftId ?: UUID.randomUUID().toString()
+    val canPublish: Boolean get() = posts != null
+    private var privateDraft: CommunityDraft? = null
     private val mutableState = MutableStateFlow<CommunityComposerUiState>(CommunityComposerUiState.Loading)
     val state = mutableState.asStateFlow()
 
@@ -55,6 +57,7 @@ internal class CommunityComposerViewModel(
         viewModelScope.launch {
             mutableState.value = try {
                 inbox.get(session, draftId)?.let {
+                    privateDraft = it
                     CommunityComposerUiState.Editing(
                         CommunityPostContent(it.postType, it.body, it.title, it.subject),
                         isNewPost = false,
@@ -83,6 +86,25 @@ internal class CommunityComposerViewModel(
     }
 
     fun publishConfirmed() {
+        val repository = posts ?: return
+        submitEdit { content ->
+            repository.publish(session, requestId, content)
+            CommunityComposerUiState.Published
+        }
+    }
+
+    fun savePrivateDraft() {
+        if (canPublish) return
+        val draft = privateDraft ?: return
+        submitEdit { content ->
+            val updated = draft.copy(body = content.body, title = content.title, subject = content.subject)
+            inbox.submit(session, updated)
+            privateDraft = updated
+            CommunityComposerUiState.Editing(content, isNewPost = false)
+        }
+    }
+
+    private fun submitEdit(save: suspend (CommunityPostContent) -> CommunityComposerUiState) {
         val editing = state.value as? CommunityComposerUiState.Editing ?: return
         if (editing.isPublishing) return
         val content = editing.content.normalized()
@@ -94,8 +116,7 @@ internal class CommunityComposerViewModel(
         mutableState.value = editing.copy(isPublishing = true, error = null)
         viewModelScope.launch {
             try {
-                posts.publish(session, requestId, content)
-                mutableState.value = CommunityComposerUiState.Published
+                mutableState.value = save(content)
             } catch (failure: StudyDataException) {
                 mutableState.value = editing.copy(error = failure.code)
             }

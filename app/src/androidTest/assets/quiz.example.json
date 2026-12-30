@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "requestId": "b3a1c0de-0000-4000-8000-000000000001",
+  "quizId": "quiz-001",
+  "quizVersion": 1,
+  "generatedByAi": true,
+  "questions": [
+    {
+      "questionId": "q-001",
+      "prompt": "Đạo hàm của x^2 là gì?",
+      "topic": "Đạo hàm",
+      "options": [
+        {
+          "optionId": "opt-1",
+          "text": "x"
+        },
+        {
+          "optionId": "opt-2",
+          "text": "2x"
+        },
+        {
+          "optionId": "opt-3",
+          "text": "x^2"
+        },
+        {
+          "optionId": "opt-4",
+          "text": "2"
+        }
+      ],
+      "correctOptionId": "opt-2",
+      "explanation": "Áp dụng quy tắc lũy thừa với n = 2.",
+      "sources": [
+        {
+          "documentId": "calculus-derivatives",
+          "documentVersion": 1,
+          "pageNumber": 2,
+          "chunkId": "derivatives-v1-p2-rule",
+          "excerpt": "Quy tắc lũy thừa: d/dx(x^n) = n*x^(n-1)."
+        }
+      ]
+    }
+  ]
+}
