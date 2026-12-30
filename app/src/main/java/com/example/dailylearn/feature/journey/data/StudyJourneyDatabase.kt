@@ -42,6 +42,9 @@ internal abstract class StudyJourneyDao {
     @Query("SELECT localDate FROM StudyDay WHERE userId = :userId ORDER BY localDate DESC")
     abstract fun observeDates(userId: String): Flow<List<String>>
 
+    @Query("SELECT EXISTS(SELECT 1 FROM StudyDay WHERE userId = :userId AND localDate = :date)")
+    abstract fun hasStudyDay(userId: String, date: String): Boolean
+
     @Query("SELECT * FROM RecordedActivity WHERE userId = :userId AND localDate = :date ORDER BY completedAt")
     abstract fun observeActivities(userId: String, date: String): Flow<List<RecordedActivity>>
 }

@@ -1,0 +1,40 @@
+package com.example.dailylearn.di
+
+import android.content.Context
+import androidx.work.CoroutineWorker
+import androidx.work.WorkerParameters
+import com.example.dailylearn.BuildConfig
+import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
+import com.example.dailylearn.feature.journey.data.FlameReminderStore
+import com.example.dailylearn.feature.journey.data.FlameReminders
+import com.example.dailylearn.feature.journey.data.LocalFlameReminderSettings
+import com.example.dailylearn.feature.journey.domain.FlameReminderSettingsRepository
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.StateFlow
+
+internal object FlameReminderModule {
+    fun settings(context: Context, userId: String, activeUser: StateFlow<String?>): FlameReminderSettingsRepository =
+        LocalFlameReminderSettings(userId, FlameReminderStore(context), activeUser) {
+            FlameReminders.reconcile(context, FlameReminderWorker::class.java)
+        }
+
+    fun activate(context: Context, userId: String?) = FlameReminders.activate(context, userId, FlameReminderWorker::class.java)
+
+    fun isSessionCurrent(context: Context, userId: String): Boolean =
+        !BuildConfig.FIREBASE_AUTH || FirebaseEnvironment.auth(context).currentUser?.uid == userId
+}
+
+class FlameReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result = withContext(Dispatchers.IO) {
+        try {
+            FlameReminders.check(applicationContext, { FlameReminderModule.isSessionCurrent(applicationContext, it) })
+            Result.success()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            Result.retry()
+        }
+    }
+}
