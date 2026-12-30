@@ -33,6 +33,10 @@ class LikeBody(Body):
     liked: bool
 
 
+class SaveBody(Body):
+    saved: bool
+
+
 class PostBody(Body):
     requestId: Identifier
     type: Literal["QUESTION", "SOLUTION"]
@@ -129,6 +133,14 @@ def register_community(app, access, store):
     def posts(request: Request, before: str | None = None):
         return response(store.list_items(actor(request), "POST", before=page(before)))
 
+    @app.get(f"{prefix}/posts/mine")
+    def mine(request: Request, before: str | None = None):
+        return response(store.list_owned(actor(request), before=page(before)))
+
+    @app.get(f"{prefix}/posts/saved")
+    def saved(request: Request, before: str | None = None):
+        return response(store.list_saved(actor(request), before=page(before)))
+
     @app.post(f"{prefix}/posts")
     async def publish_post(request: Request):
         user, body = await document_request(request, access, PostBody, max_bytes=131_072)
@@ -138,6 +150,11 @@ def register_community(app, access, store):
             if field is not None:
                 payload[key] = public_text(field)
         return response(await run_in_threadpool(store.publish, user, "POST", body.requestId, payload))
+
+    @app.post(f"{prefix}/posts/{{post_id}}/save")
+    async def save_post(request: Request, post_id: Identifier):
+        user, body = await document_request(request, access, SaveBody)
+        return response(await run_in_threadpool(store.toggle_save, user, post_id, body.saved))
 
     @app.get(f"{prefix}/posts/{{post_id}}")
     def post(request: Request, post_id: Identifier):

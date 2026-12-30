@@ -145,6 +145,22 @@ class CommunityTest(unittest.TestCase):
         self.assertEqual(second, {"liked": False, "likeCount": 0})
         self.assertFalse(self.request("GET", f"posts/{post['id']}", "reader")["likedByViewer"])
 
+    def test_saved_posts_are_idempotent_private_and_removable(self):
+        self.accept("owner")
+        self.accept("reader")
+        post = self.post()
+        self.assertEqual(self.request("GET", "posts/saved", "reader")["items"], [])
+        self.assertEqual(self.request("POST", f"posts/{post['id']}/save", "reader", {"saved": True}),
+                         {"saved": True})
+        self.assertEqual(self.request("POST", f"posts/{post['id']}/save", "reader", {"saved": True}),
+                         {"saved": True})
+        self.assertEqual(self.request("GET", "posts/saved", "reader")["items"][0]["id"], post["id"])
+        self.assertEqual(self.request("GET", "posts/mine", "owner")["items"][0]["id"], post["id"])
+        self.assertEqual(self.request("GET", "posts/mine", "reader")["items"], [])
+        self.assertEqual(self.request("POST", f"posts/{post['id']}/save", "reader", {"saved": False}),
+                         {"saved": False})
+        self.assertEqual(self.request("GET", "posts/saved", "reader")["items"], [])
+
     def test_block_both_directions_and_unblock(self):
         self.accept("owner")
         self.accept("reader")

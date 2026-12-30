@@ -62,6 +62,11 @@ class CommunityStore:
                     created INTEGER NOT NULL, PRIMARY KEY(actor, kind, target)
                 );
                 CREATE INDEX IF NOT EXISTS community_reactions ON reactions(kind, target);
+                CREATE TABLE IF NOT EXISTS bookmarks (
+                    actor TEXT NOT NULL, target TEXT NOT NULL, created INTEGER NOT NULL,
+                    PRIMARY KEY(actor, target)
+                );
+                CREATE INDEX IF NOT EXISTS community_bookmarks ON bookmarks(actor, created);
                 CREATE TABLE IF NOT EXISTS reports (
                     id TEXT PRIMARY KEY, reporter TEXT NOT NULL, kind TEXT NOT NULL,
                     conversation TEXT NOT NULL, target TEXT NOT NULL, details TEXT,
@@ -165,6 +170,10 @@ class CommunityStore:
                 "SELECT 1 FROM reactions WHERE actor = ? AND kind = ? AND target = ?",
                 (actor.uid, row["kind"], row["id"]),
             ).fetchone() is not None
+            result["savedByViewer"] = db.execute(
+                "SELECT 1 FROM bookmarks WHERE actor = ? AND target = ?",
+                (actor.uid, row["id"]),
+            ).fetchone() is not None
         return result
 
     def publish(self, actor, kind, request_id, payload, parent=""):
@@ -236,6 +245,56 @@ class CommunityStore:
                 (target,),
             ).fetchone()[0]
             return {"liked": desired, "likeCount": count}
+
+    def toggle_save(self, actor, target, enabled):
+        with self._transaction(write=True) as db:
+            self._visible(db, actor, "POST", target)
+            exists = db.execute(
+                "SELECT 1 FROM bookmarks WHERE actor = ? AND target = ?",
+                (actor.uid, target),
+            ).fetchone() is not None
+            if enabled and not exists:
+                db.execute(
+                    "INSERT INTO bookmarks(actor, target, created) VALUES (?, ?, ?)",
+                    (actor.uid, target, time.time_ns() // 1_000_000),
+                )
+            elif not enabled and exists:
+                db.execute(
+                    "DELETE FROM bookmarks WHERE actor = ? AND target = ?",
+                    (actor.uid, target),
+                )
+            return {"saved": enabled}
+
+    def list_owned(self, actor, before=None):
+        with self._transaction() as db:
+            created, item_id = (2**63 - 1, "") if before is None else before
+            rows = db.execute("""
+                SELECT item.* FROM items AS item
+                WHERE item.kind = 'POST' AND item.owner = ? AND item.status = 'VISIBLE'
+                AND (item.created, item.id) < (?, ?)
+                ORDER BY item.created DESC, item.id DESC LIMIT 31
+            """, (actor.uid, created, item_id)).fetchall()
+            items = [self._public(row, db, actor) for row in rows[:30]]
+            cursor = f"{rows[29]['created']}.{rows[29]['id']}" if len(rows) > 30 else None
+            return {"items": items, "nextCursor": cursor}
+
+    def list_saved(self, actor, before=None):
+        with self._transaction() as db:
+            created, item_id = (2**63 - 1, "") if before is None else before
+            rows = db.execute("""
+                SELECT item.* FROM items AS item
+                JOIN bookmarks AS saved ON saved.target = item.id AND saved.actor = ?
+                WHERE item.kind = 'POST' AND item.status = 'VISIBLE'
+                AND (item.created, item.id) < (?, ?)
+                AND NOT EXISTS (
+                    SELECT 1 FROM blocks WHERE (actor = ? AND target = item.owner)
+                    OR (actor = item.owner AND target = ?)
+                )
+                ORDER BY item.created DESC, item.id DESC LIMIT 31
+            """, (actor.uid, created, item_id, actor.uid, actor.uid)).fetchall()
+            items = [self._public(row, db, actor) for row in rows[:30]]
+            cursor = f"{rows[29]['created']}.{rows[29]['id']}" if len(rows) > 30 else None
+            return {"items": items, "nextCursor": cursor}
 
     def moderation_status(self, actor, kind, target, conversation=""):
         owner = self._require_chat_owner(actor, kind, conversation, target) if conversation else None
