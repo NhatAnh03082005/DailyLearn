@@ -131,6 +131,20 @@ class CommunityTest(unittest.TestCase):
         self.assertNotIn("authorId", preview)
         self.request("POST", "decks", "owner", {**deck, "title": "Changed"}, status=409)
 
+    def test_like_is_idempotent_and_visible_to_each_reader(self):
+        self.accept("owner")
+        self.accept("reader")
+        post = self.post()
+        self.assertEqual(self.request("GET", "posts", "reader")["items"][0]["likeCount"], 0)
+        first = self.request("POST", f"posts/{post['id']}/like", "reader", {"liked": True})
+        self.assertEqual(first, {"liked": True, "likeCount": 1})
+        self.assertEqual(self.request("POST", f"posts/{post['id']}/like", "reader", {"liked": True}), first)
+        self.assertTrue(self.request("GET", f"posts/{post['id']}", "reader")["likedByViewer"])
+        self.assertEqual(self.request("GET", f"posts/{post['id']}", "owner")["likeCount"], 1)
+        second = self.request("POST", f"posts/{post['id']}/like", "reader", {"liked": False})
+        self.assertEqual(second, {"liked": False, "likeCount": 0})
+        self.assertFalse(self.request("GET", f"posts/{post['id']}", "reader")["likedByViewer"])
+
     def test_block_both_directions_and_unblock(self):
         self.accept("owner")
         self.accept("reader")

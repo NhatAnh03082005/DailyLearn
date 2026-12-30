@@ -57,6 +57,11 @@ class CommunityStore:
                     UNIQUE(kind, owner, request)
                 );
                 CREATE INDEX IF NOT EXISTS community_feed ON items(kind, parent, status, created, id);
+                CREATE TABLE IF NOT EXISTS reactions (
+                    actor TEXT NOT NULL, kind TEXT NOT NULL, target TEXT NOT NULL,
+                    created INTEGER NOT NULL, PRIMARY KEY(actor, kind, target)
+                );
+                CREATE INDEX IF NOT EXISTS community_reactions ON reactions(kind, target);
                 CREATE TABLE IF NOT EXISTS reports (
                     id TEXT PRIMARY KEY, reporter TEXT NOT NULL, kind TEXT NOT NULL,
                     conversation TEXT NOT NULL, target TEXT NOT NULL, details TEXT,
@@ -146,11 +151,21 @@ class CommunityStore:
         return row
 
     @staticmethod
-    def _public(row):
+    def _public(row, db=None, actor=None):
         payload = json.loads(row["payload"])
         if row["kind"] == "DECK":
             return {"schemaVersion": 1, "sharedDeckId": row["id"], "snapshotVersion": 1, **payload}
-        return {"id": row["id"], "authorId": row["owner"], "publishedAtMillis": row["created"], **payload}
+        result = {"id": row["id"], "authorId": row["owner"], "publishedAtMillis": row["created"], **payload}
+        if db is not None and row["kind"] in ("POST", "COMMENT"):
+            result["likeCount"] = db.execute(
+                "SELECT COUNT(*) FROM reactions WHERE kind = ? AND target = ?",
+                (row["kind"], row["id"]),
+            ).fetchone()[0]
+            result["likedByViewer"] = db.execute(
+                "SELECT 1 FROM reactions WHERE actor = ? AND kind = ? AND target = ?",
+                (actor.uid, row["kind"], row["id"]),
+            ).fetchone() is not None
+        return result
 
     def publish(self, actor, kind, request_id, payload, parent=""):
         encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True)
@@ -165,12 +180,12 @@ class CommunityStore:
             if previous:
                 if previous["payload"] != encoded or previous["parent"] != parent:
                     raise SolveError("CONFLICT")
-                return self._public(previous)
+                return self._public(previous, db, actor)
             item_id = str(uuid4())
             db.execute("""
                 INSERT INTO items(id, kind, owner, parent, request, payload, created) VALUES (?, ?, ?, ?, ?, ?, ?)
             """, (item_id, kind, actor.uid, parent, request_id, encoded, time.time_ns() // 1_000_000))
-            return self._public(self._item(db, kind, item_id))
+            return self._public(self._item(db, kind, item_id), db, actor)
 
     def list_items(self, actor, kind, parent="", before=None):
         with self._transaction() as db:
@@ -187,7 +202,7 @@ class CommunityStore:
                 )
                 ORDER BY item.created DESC, item.id DESC LIMIT 31
             """, (kind, parent, created, item_id, actor.uid, actor.uid)).fetchall()
-            items = [self._public(row) for row in rows[:30]]
+            items = [self._public(row, db, actor) for row in rows[:30]]
             if kind == "DECK":
                 for item in items:
                     item["cardCount"] = len(item.pop("cards"))
@@ -196,7 +211,31 @@ class CommunityStore:
 
     def read_item(self, actor, kind, item_id):
         with self._transaction() as db:
-            return self._public(self._visible(db, actor, kind, item_id))
+            return self._public(self._visible(db, actor, kind, item_id), db, actor)
+
+    def toggle_like(self, actor, target, enabled=None):
+        with self._transaction(write=True) as db:
+            self._visible(db, actor, "POST", target)
+            existing = db.execute(
+                "SELECT 1 FROM reactions WHERE actor = ? AND kind = 'POST' AND target = ?",
+                (actor.uid, target),
+            ).fetchone() is not None
+            desired = (not existing) if enabled is None else enabled
+            if desired and not existing:
+                db.execute(
+                    "INSERT INTO reactions(actor, kind, target, created) VALUES (?, 'POST', ?, ?)",
+                    (actor.uid, target, time.time_ns() // 1_000_000),
+                )
+            elif not desired and existing:
+                db.execute(
+                    "DELETE FROM reactions WHERE actor = ? AND kind = 'POST' AND target = ?",
+                    (actor.uid, target),
+                )
+            count = db.execute(
+                "SELECT COUNT(*) FROM reactions WHERE kind = 'POST' AND target = ?",
+                (target,),
+            ).fetchone()[0]
+            return {"liked": desired, "likeCount": count}
 
     def moderation_status(self, actor, kind, target, conversation=""):
         owner = self._require_chat_owner(actor, kind, conversation, target) if conversation else None

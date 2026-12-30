@@ -139,6 +139,11 @@ def register_community(app, access, store):
     def post(request: Request, post_id: Identifier):
         return response(store.read_item(actor(request), "POST", post_id))
 
+    @app.post(f"{prefix}/posts/{{post_id}}/like")
+    async def like_post(request: Request, post_id: Identifier):
+        user = actor(request)
+        return response(await run_in_threadpool(store.toggle_like, user, post_id))
+
     @app.get(f"{prefix}/posts/{{post_id}}/comments")
     def comments(request: Request, post_id: Identifier, before: str | None = None):
         return response(store.list_items(actor(request), "COMMENT", post_id, before=page(before)))
