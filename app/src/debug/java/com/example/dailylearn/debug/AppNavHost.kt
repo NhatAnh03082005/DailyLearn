@@ -45,6 +45,11 @@ import com.example.dailylearn.di.recordPractice
 import com.example.dailylearn.feature.flashcard.data.deckStore
 import com.example.dailylearn.di.StudyJourneyModule
 import com.example.dailylearn.di.FlameReminderModule
+import com.example.dailylearn.di.GroupChatModule
+import com.example.dailylearn.feature.groupchat.presentation.ConversationListScreen
+import com.example.dailylearn.feature.groupchat.presentation.ConversationListViewModel
+import com.example.dailylearn.feature.groupchat.presentation.ChatRoomScreen
+import com.example.dailylearn.feature.groupchat.presentation.ChatRoomViewModel
 import com.example.dailylearn.feature.journey.presentation.FlameReminderScreen
 import com.example.dailylearn.feature.journey.presentation.FlameReminderViewModel
 import com.example.dailylearn.feature.journey.presentation.StudyCalendarViewModel
@@ -279,6 +284,25 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             }
         }
         composable("journey/reminder") { FlameReminderScreen(reminderModel, back) }
+        if (account != null) {
+            composable("group-chat") {
+                val chat = remember(fixture.session.userId, fixture.session.workspaceId) {
+                    GroupChatModule.create(context, fixture.session.userId, fixture.session.workspaceId)
+                }
+                val model = viewModel<ConversationListViewModel> { ConversationListViewModel(chat) }
+                ConversationListScreen(model, back) { id -> nav.navigate("group-chat/${Uri.encode(id)}") }
+            }
+        }
+        if (account != null) {
+            composable("group-chat/{id}") { entry ->
+                val id = entry.arguments?.getString("id") ?: return@composable
+                val chat = remember(fixture.session.userId, fixture.session.workspaceId) {
+                    GroupChatModule.create(context, fixture.session.userId, fixture.session.workspaceId)
+                }
+                val model = viewModel<ChatRoomViewModel> { ChatRoomViewModel(chat, id) }
+                ChatRoomScreen(model, back)
+            }
+        }
         composable("journey/day/{date}") { entry ->
             val date = entry.arguments?.getString("date") ?: return@composable
             StudyDayDetailScreen(calendarModel, date, back) {

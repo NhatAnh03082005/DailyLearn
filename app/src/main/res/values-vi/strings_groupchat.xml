@@ -1,0 +1,30 @@
+<resources>
+    <string name="groupchat_title">Chat học nhóm</string>
+    <string name="groupchat_home_description">Trò chuyện cùng bạn học</string>
+    <string name="groupchat_list_heading">Học cùng nhau</string>
+    <string name="groupchat_list_description">Giữ các cuộc trò chuyện với bạn học ở một nơi.</string>
+    <string name="groupchat_your_id">Mã thành viên của bạn</string>
+    <string name="groupchat_copy_id">Sao chép mã</string>
+    <string name="groupchat_create">Tạo cuộc trò chuyện</string>
+    <string name="groupchat_confirm_create">Tạo</string>
+    <string name="groupchat_empty">Chưa có cuộc trò chuyện. Hãy tạo một cuộc trò chuyện và mời bạn học.</string>
+    <string name="groupchat_create_title">Bắt đầu trò chuyện</string>
+    <string name="groupchat_create_help">Nhờ bạn học sao chép mã thành viên tại màn hình này. Nếu có nhiều mã, hãy ngăn cách bằng dấu phẩy hoặc xuống dòng.</string>
+    <string name="groupchat_room_name">Tên cuộc trò chuyện</string>
+    <string name="groupchat_member_ids">Mã thành viên</string>
+    <string name="groupchat_cancel">Hủy</string>
+    <string name="groupchat_retry">Thử lại</string>
+    <string name="groupchat_room">Cuộc trò chuyện</string>
+    <string name="groupchat_room_empty">Hãy gửi tin nhắn đầu tiên để bắt đầu cuộc trò chuyện.</string>
+    <string name="groupchat_message_hint">Viết tin nhắn</string>
+    <string name="groupchat_send">Gửi</string>
+    <string name="groupchat_you">Bạn · Đã gửi</string>
+    <string name="groupchat_sending">Đang chờ gửi</string>
+    <string name="groupchat_failed">Chưa xác nhận được việc gửi</string>
+    <string name="groupchat_offline">Đang ngoại tuyến · Hiển thị tin đã lưu. Hãy kiểm tra kết nối để gửi hoặc cập nhật tin.</string>
+    <string name="groupchat_unread_unavailable">Chưa cập nhật được tin chưa đọc</string>
+    <string name="groupchat_error_conflict">Yêu cầu này khác với lần thử trước. Hãy kiểm tra cuộc trò chuyện rồi thử lại.</string>
+    <string name="groupchat_error_not_found">Cuộc trò chuyện hoặc tin nhắn này không còn khả dụng.</string>
+    <plurals name="groupchat_members"><item quantity="other">%d thành viên</item></plurals>
+    <plurals name="groupchat_unread"><item quantity="other">%d tin chưa đọc</item></plurals>
+</resources>
