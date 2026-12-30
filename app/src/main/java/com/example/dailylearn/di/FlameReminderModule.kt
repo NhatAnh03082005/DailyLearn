@@ -15,10 +15,12 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.StateFlow
 
 internal object FlameReminderModule {
-    fun settings(context: Context, userId: String, activeUser: StateFlow<String?>): FlameReminderSettingsRepository =
-        LocalFlameReminderSettings(userId, FlameReminderStore(context), activeUser) {
-            FlameReminders.reconcile(context, FlameReminderWorker::class.java)
+    fun settings(context: Context, userId: String, activeUser: StateFlow<String?>): FlameReminderSettingsRepository {
+        val appContext = context.applicationContext
+        return LocalFlameReminderSettings(userId, FlameReminderStore(appContext), activeUser) {
+            FlameReminders.reconcile(appContext, FlameReminderWorker::class.java)
         }
+    }
 
     fun activate(context: Context, userId: String?) {
         // Ignore a stale session effect after Firebase has already switched accounts.

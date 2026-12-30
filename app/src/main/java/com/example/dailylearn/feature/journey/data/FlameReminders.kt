@@ -102,7 +102,7 @@ internal object FlameReminders {
         val open = PendingIntent.getActivity(context, NOTIFICATION_ID, intent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         val notification = NotificationCompat.Builder(context, FLAME_REMINDER_CHANNEL)
-            .setSmallIcon(R.mipmap.ic_launcher)
+            .setSmallIcon(R.drawable.ic_flame_notification)
             .setContentTitle(context.getString(R.string.flame_notification_title))
             .setContentText(context.getString(R.string.flame_notification_body))
             .setContentIntent(open).setAutoCancel(true).build()

@@ -4,7 +4,6 @@ import android.Manifest
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.ActivityNotFoundException
-import android.net.Uri
 import android.os.Build
 import android.provider.Settings
 import android.text.format.DateFormat as AndroidDateFormat
@@ -48,6 +47,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.app.NotificationManagerCompat
+import androidx.core.net.toUri
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -96,11 +96,20 @@ internal fun FlameReminderScreen(model: FlameReminderViewModel, onBack: () -> Un
                     val wide = maxWidth >= 300.dp
                     Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(stringResource(if (state.settings.enabled) R.string.flame_on else R.string.flame_off),
+                            val status = when {
+                                !state.settings.enabled -> R.string.flame_off
+                                !canNotify -> R.string.flame_permission_title
+                                else -> R.string.flame_on
+                            }
+                            Text(stringResource(status),
                                 style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
-                            Text(if (state.settings.enabled) stringResource(R.string.flame_hero_on,
-                                formattedTime(context, state.settings.hour, state.settings.minute))
-                            else stringResource(R.string.flame_hero_off), style = MaterialTheme.typography.bodyMedium,
+                            val description = when {
+                                !state.settings.enabled -> stringResource(R.string.flame_hero_off)
+                                !canNotify -> stringResource(R.string.flame_permission_description)
+                                else -> stringResource(R.string.flame_hero_on,
+                                    formattedTime(context, state.settings.hour, state.settings.minute))
+                            }
+                            Text(description, style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
                         if (wide) Image(painterResource(R.drawable.journey_pet), null, Modifier.size(100.dp))
@@ -136,11 +145,13 @@ internal fun FlameReminderScreen(model: FlameReminderViewModel, onBack: () -> Un
                 Text(stringResource(R.string.flame_permission_title), style = MaterialTheme.typography.titleMedium)
                 Text(stringResource(R.string.flame_permission_description), style = MaterialTheme.typography.bodyMedium)
                 Button(onClick = {
-                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    val fallback = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        "package:${context.packageName}".toUri())
+                    val intent = if (Build.VERSION.SDK_INT >= 26) {
+                        Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    } else fallback
                     try { context.startActivity(intent) } catch (_: ActivityNotFoundException) {
-                        context.startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                            Uri.parse("package:${context.packageName}")))
+                        context.startActivity(fallback)
                     }
                 }) { Text(stringResource(R.string.flame_open_settings)) }
             }

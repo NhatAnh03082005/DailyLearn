@@ -1,6 +1,7 @@
 package com.example.dailylearn.feature.journey.data
 
 import android.content.Context
+import android.annotation.SuppressLint
 import android.content.SharedPreferences
 import com.example.dailylearn.feature.journey.domain.FlameReminderSettings
 import com.example.dailylearn.feature.journey.domain.FlameReminderSettingsRepository
@@ -13,6 +14,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.withContext
 
 /** Private local preferences; all mutations and notification claims use the same process lock. */
+// SharedPreferences.edit(commit = true) discards the Boolean needed to report persistence failures.
+@SuppressLint("UseKtx")
 internal class FlameReminderStore(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("flame_reminder", Context.MODE_PRIVATE)
 
