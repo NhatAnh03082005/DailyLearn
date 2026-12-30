@@ -8,6 +8,8 @@ import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.feature.practice.domain.Exam
 import com.example.dailylearn.feature.practice.domain.ExamLibrary
 import com.example.dailylearn.feature.practice.domain.ExamRequest
+import com.example.dailylearn.feature.practice.domain.ExamRetry
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,6 +20,7 @@ internal data class ExamLibraryUiState(
     val preview: Exam? = null,
     val busy: Boolean = false,
     val error: ErrorCode? = null,
+    val waiting: Boolean = false,
     val localError: Boolean = false,
 )
 
@@ -37,6 +40,7 @@ internal class ExamLibraryViewModel(
     }
 
     fun generate(request: ExamRequest) = runAction {
+        if (mutable.value.waiting) return@runAction
         mutable.value = mutable.value.copy(preview = library.generate(session, request))
     }
 
@@ -62,6 +66,13 @@ internal class ExamLibraryViewModel(
                 action()
             } catch (cancelled: CancellationException) {
                 throw cancelled
+            } catch (retry: ExamRetry) {
+                val error = if (retry.status == 429) ErrorCode.QUOTA_EXCEEDED else ErrorCode.UNAVAILABLE
+                mutable.value = mutable.value.copy(error = error, waiting = true)
+                viewModelScope.launch {
+                    delay(retry.waitMillis)
+                    mutable.value = mutable.value.copy(waiting = false)
+                }
             } catch (error: StudyDataException) {
                 mutable.value = mutable.value.copy(error = error.code)
             } catch (_: Exception) {

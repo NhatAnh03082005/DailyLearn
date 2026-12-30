@@ -4,6 +4,8 @@ import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.IndexStatus
 import com.example.dailylearn.core.model.StudySession
 
+internal class ExamRetry(val status: Int, val waitMillis: Long) : Exception()
+
 internal interface ExamLibrary {
     val canGenerate: Boolean
     suspend fun generate(session: StudySession, request: ExamRequest): Exam

@@ -151,7 +151,7 @@ internal fun ExamLibraryScreen(
                         }
                     }
                     state.error?.let { StudyError(it) }
-                    Button({ model.generate(request) }, enabled = request.isValid(session) && !state.busy) {
+                    Button({ model.generate(request) }, enabled = request.isValid(session) && !state.busy && !state.waiting) {
                         Text(stringResource(if (state.error == null) R.string.exam_library_generate
                             else R.string.exam_library_retry))
                     }

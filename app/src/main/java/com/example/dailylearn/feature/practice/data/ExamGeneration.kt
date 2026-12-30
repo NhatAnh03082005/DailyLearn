@@ -9,6 +9,9 @@ import com.example.dailylearn.feature.practice.domain.Choice
 import com.example.dailylearn.feature.practice.domain.Exam
 import com.example.dailylearn.feature.practice.domain.ExamQuestion
 import com.example.dailylearn.feature.practice.domain.ExamRequest
+import com.example.dailylearn.feature.practice.domain.ExamRetry
+import java.text.SimpleDateFormat
+import java.util.Locale
 import java.net.ConnectException
 import java.net.HttpURLConnection
 import java.net.URL
@@ -105,6 +108,10 @@ internal class ExamGeneration(
                 connection.setFixedLengthStreamingMode(body.size)
                 connection.outputStream.use { it.write(body) }
                 val status = connection.responseCode
+                if (status == 429 || status == 503) {
+                    val wait = retryDelayMillis(connection.getHeaderField("Retry-After"), System.currentTimeMillis())
+                    if (wait > 0) throw ExamRetry(status, wait)
+                }
                 if (status != 200) throw StudyDataException(examError(status))
                 val raw = connection.inputStream.bufferedReader().use { reader ->
                     val buffer = CharArray(8192)
@@ -124,6 +131,8 @@ internal class ExamGeneration(
             }
         } catch (cancelled: CancellationException) {
             throw cancelled
+        } catch (retry: ExamRetry) {
+            throw retry
         } catch (error: StudyDataException) {
             throw error
         } catch (_: UnknownHostException) {
@@ -144,4 +153,12 @@ internal fun examError(status: Int) = when (status) {
     409 -> ErrorCode.CONFLICT
     429 -> ErrorCode.QUOTA_EXCEEDED
     else -> ErrorCode.UNAVAILABLE
+}
+
+internal fun retryDelayMillis(header: String?, now: Long): Long {
+    val value = header?.trim() ?: return 0
+    value.toLongOrNull()?.let { return it.coerceIn(0, Long.MAX_VALUE / 1000) * 1000 }
+    val format = SimpleDateFormat("EEE, dd MMM yyyy HH:mm:ss zzz", Locale.US).apply { isLenient = false }
+    val date = format.parse(value, java.text.ParsePosition(0)) ?: return 0
+    return (date.time - now).coerceAtLeast(0)
 }
