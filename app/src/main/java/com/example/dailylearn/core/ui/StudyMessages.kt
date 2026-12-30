@@ -1,5 +1,6 @@
 package com.example.dailylearn.core.ui
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
@@ -22,8 +23,8 @@ internal fun CitationLink(citation: Citation, onOpen: (Citation) -> Unit) {
 }
 
 @Composable
-internal fun StudyError(code: ErrorCode) {
-    val message = when (code) {
+internal fun StudyError(code: ErrorCode, @StringRes messageOverride: Int? = null) {
+    val message = messageOverride ?: when (code) {
         ErrorCode.INVALID_INPUT -> R.string.error_invalid_input
         ErrorCode.UNAUTHENTICATED -> R.string.error_unauthenticated
         ErrorCode.FORBIDDEN -> R.string.error_forbidden

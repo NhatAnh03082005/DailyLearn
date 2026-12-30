@@ -1,0 +1,30 @@
+<resources>
+    <string name="groupchat_title">Study chats</string>
+    <string name="groupchat_home_description">Talk with your study partners</string>
+    <string name="groupchat_list_heading">Learn together</string>
+    <string name="groupchat_list_description">Keep conversations with your study partners in one place.</string>
+    <string name="groupchat_your_id">Your member ID</string>
+    <string name="groupchat_copy_id">Copy ID</string>
+    <string name="groupchat_create">New conversation</string>
+    <string name="groupchat_confirm_create">Create</string>
+    <string name="groupchat_empty">No conversations yet. Create one and invite a study partner.</string>
+    <string name="groupchat_create_title">Start a conversation</string>
+    <string name="groupchat_create_help">Ask your study partners to copy their member IDs from this screen. Separate multiple IDs with commas or new lines.</string>
+    <string name="groupchat_room_name">Conversation name</string>
+    <string name="groupchat_member_ids">Member IDs</string>
+    <string name="groupchat_cancel">Cancel</string>
+    <string name="groupchat_retry">Try again</string>
+    <string name="groupchat_room">Conversation</string>
+    <string name="groupchat_room_empty">Start the conversation by sending a message.</string>
+    <string name="groupchat_message_hint">Write a message</string>
+    <string name="groupchat_send">Send</string>
+    <string name="groupchat_you">You · Sent</string>
+    <string name="groupchat_sending">Waiting to send</string>
+    <string name="groupchat_failed">Delivery not confirmed</string>
+    <string name="groupchat_offline">Offline · Showing saved messages. Check your connection to send or refresh.</string>
+    <string name="groupchat_unread_unavailable">Unread unavailable</string>
+    <string name="groupchat_error_conflict">This request conflicts with an earlier attempt. Check the conversation and try again.</string>
+    <string name="groupchat_error_not_found">This conversation or message is no longer available.</string>
+    <plurals name="groupchat_members"><item quantity="one">%d member</item><item quantity="other">%d members</item></plurals>
+    <plurals name="groupchat_unread"><item quantity="one">%d unread</item><item quantity="other">%d unread</item></plurals>
+</resources>
