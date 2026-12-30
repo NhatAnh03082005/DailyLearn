@@ -29,6 +29,10 @@ class BlockBody(Body):
     blocked: bool
 
 
+class LikeBody(Body):
+    liked: bool
+
+
 class PostBody(Body):
     requestId: Identifier
     type: Literal["QUESTION", "SOLUTION"]
@@ -141,8 +145,8 @@ def register_community(app, access, store):
 
     @app.post(f"{prefix}/posts/{{post_id}}/like")
     async def like_post(request: Request, post_id: Identifier):
-        user = actor(request)
-        return response(await run_in_threadpool(store.toggle_like, user, post_id))
+        user, body = await document_request(request, access, LikeBody)
+        return response(await run_in_threadpool(store.toggle_like, user, post_id, body.liked))
 
     @app.get(f"{prefix}/posts/{{post_id}}/comments")
     def comments(request: Request, post_id: Identifier, before: str | None = None):
