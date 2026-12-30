@@ -110,11 +110,10 @@ internal class LocalDeckStore(
     ) = session.transaction {
         require(question.isNotBlank() && answer.isNotBlank())
         change(deckId) { deck ->
-            val fresh = StudyCard(id ?: newId(), question.trim(), answer.trim())
-            if (id == null) deck.copy(cards = deck.cards + fresh)
+            if (id == null) deck.copy(cards = deck.cards + StudyCard(newId(), question.trim(), answer.trim()))
             else {
                 if (deck.cards.none { it.id == id }) missing()
-                deck.copy(cards = deck.cards.map { if (it.id == id) fresh.copy(citations = it.citations) else it })
+                deck.copy(cards = deck.cards.map { if (it.id == id) it.copy(question = question.trim(), answer = answer.trim()) else it })
             }
         }
     }
