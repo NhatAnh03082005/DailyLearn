@@ -14,7 +14,7 @@
     <string name="flame_hero_on">Một lời nhắc sau %1$s, chỉ khi bạn cần.</string>
     <string name="flame_hero_off">Chọn khoảng thời gian phù hợp với bạn nhé.</string>
     <string name="flame_how_title">Nhắc vừa đủ, nghỉ đúng lúc</string>
-    <string name="flame_how_description">Nếu hôm nay bạn đã hoàn thành một hoạt động học, ứng dụng sẽ không nhắc nữa. Android có thể gửi thông báo muộn hơn giờ bạn chọn.</string>
+    <string name="flame_how_description">Phiên ôn có đánh giá thẻ hoặc bài đã nộp có câu trả lời được tính là một ngày học. Nếu hôm nay bạn đã học, ứng dụng sẽ không nhắc nữa. Android có thể gửi thông báo muộn hơn giờ bạn chọn.</string>
     <string name="flame_permission_title">Thông báo đang bị tắt</string>
     <string name="flame_permission_description">Hãy cho phép thông báo trong cài đặt để nhận lời nhắc.</string>
     <string name="flame_open_settings">Mở cài đặt thông báo</string>

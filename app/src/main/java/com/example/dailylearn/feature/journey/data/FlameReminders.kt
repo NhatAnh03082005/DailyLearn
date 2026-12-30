@@ -71,7 +71,7 @@ internal object FlameReminders {
                 FlameReminderPolicy.shouldNotify(settings.enabled, canNotify(context), current.get(Calendar.HOUR_OF_DAY),
                     current.get(Calendar.MINUTE), settings.hour, settings.minute, false, store.sentToday(userId, date)) &&
                 !database.journey().hasStudyDay(userId, date)) {
-                store.postIfCurrent(userId, settings, date) { post(context) }
+                store.postIfCurrent(userId, settings, date) { sessionMatches(userId) && post(context) }
             }
             Unit
         })

@@ -47,7 +47,7 @@ internal class FlameReminderStore(context: Context) {
     }
 
     fun sentToday(userId: String, date: String): Boolean = synchronized(lock) {
-        prefs.getString(key(userId, "sent"), null) == date
+        date in sentDates(userId)
     }
 
     /** Rechecks session and preferences immediately before posting, serialized with sign-out and edits. */
@@ -55,12 +55,18 @@ internal class FlameReminderStore(context: Context) {
         synchronized(lock) {
             if (prefs.getString("active_user", null) != userId || settings(userId) != expected ||
                 !expected.enabled || sentToday(userId, date)) return@synchronized false
-            // Claim first: a process death cannot post the same day's reminder twice.
-            check(prefs.edit().putString(key(userId, "sent"), date).commit())
+            // Remember dates independently: moving the clock or timezone back must not send a duplicate.
+            val previous = sentDates(userId)
+            check(prefs.edit().putStringSet(key(userId, "sent_dates"), previous + date)
+                .remove(key(userId, "sent")).commit())
             if (post()) return@synchronized true
-            check(prefs.edit().remove(key(userId, "sent")).commit())
+            check(prefs.edit().putStringSet(key(userId, "sent_dates"), previous).commit())
             false
         }
+
+    private fun sentDates(userId: String): Set<String> =
+        prefs.getStringSet(key(userId, "sent_dates"), emptySet()).orEmpty().toSet() +
+            listOfNotNull(prefs.getString(key(userId, "sent"), null))
 
     private fun key(userId: String, suffix: String) = "$userId:$suffix"
     private companion object { val lock = Any() }

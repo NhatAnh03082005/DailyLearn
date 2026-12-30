@@ -14,7 +14,7 @@
     <string name="flame_hero_on">A little nudge after %1$s, only if you need it.</string>
     <string name="flame_hero_off">Choose a time that feels right for you.</string>
     <string name="flame_how_title">A reminder that knows when to pause</string>
-    <string name="flame_how_description">If you’ve already completed a study activity today, we won’t remind you again. Android may deliver the reminder later than your chosen time.</string>
+    <string name="flame_how_description">A review with a rated card or a submitted test with an answer counts as a study day. If you’ve studied today, we won’t remind you. Android may deliver the reminder later than your chosen time.</string>
     <string name="flame_permission_title">Notifications are turned off</string>
     <string name="flame_permission_description">Allow notifications in settings to receive your reminder.</string>
     <string name="flame_open_settings">Open notification settings</string>

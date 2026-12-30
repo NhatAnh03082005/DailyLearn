@@ -26,7 +26,6 @@ class MainActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        setIntent(intent)
         if (intent.action == FlameReminders.OPEN_PRACTICE) openPractice = true
     }
 

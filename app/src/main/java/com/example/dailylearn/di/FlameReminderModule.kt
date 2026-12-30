@@ -20,7 +20,11 @@ internal object FlameReminderModule {
             FlameReminders.reconcile(context, FlameReminderWorker::class.java)
         }
 
-    fun activate(context: Context, userId: String?) = FlameReminders.activate(context, userId, FlameReminderWorker::class.java)
+    fun activate(context: Context, userId: String?) {
+        // Ignore a stale session effect after Firebase has already switched accounts.
+        if (BuildConfig.FIREBASE_AUTH && FirebaseEnvironment.auth(context).currentUser?.uid != userId) return
+        FlameReminders.activate(context, userId, FlameReminderWorker::class.java)
+    }
 
     fun isSessionCurrent(context: Context, userId: String): Boolean =
         !BuildConfig.FIREBASE_AUTH || FirebaseEnvironment.auth(context).currentUser?.uid == userId

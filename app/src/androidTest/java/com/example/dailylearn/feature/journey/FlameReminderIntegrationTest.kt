@@ -5,6 +5,10 @@ import android.app.NotificationManager
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.rule.GrantPermissionRule
+import androidx.work.ListenableWorker
+import androidx.work.testing.TestListenableWorkerBuilder
+import com.example.dailylearn.BuildConfig
+import com.example.dailylearn.di.FlameReminderWorker
 import com.example.dailylearn.feature.journey.data.FlameReminderStore
 import com.example.dailylearn.feature.journey.data.FlameReminders
 import com.example.dailylearn.feature.journey.data.RecordedActivity
@@ -20,6 +24,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
+import org.junit.Assume.assumeFalse
 
 class FlameReminderIntegrationTest {
     @get:Rule val permission = GrantPermissionRule.grant(Manifest.permission.POST_NOTIFICATIONS)
@@ -87,5 +92,51 @@ class FlameReminderIntegrationTest {
             assertNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
         } finally { notifications.cancel(40103); store.activate(original) }
     }
-}
 
+    @Test fun sessionChangeImmediatelyBeforePostingDoesNotSendOrClaimDay() = runBlocking<Unit> {
+        val store = FlameReminderStore(context)
+        val original = store.activeUser()
+        val user = UUID.randomUUID().toString()
+        try {
+            notifications.cancel(40103)
+            store.activate(user)
+            store.update(user, FlameReminderSettings(true, 20, 0))
+            var calls = 0
+            FlameReminders.check(context, { ++calls < 3 }, { time(20, 1) })
+            assertNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
+            assertFalse(store.sentToday(user, "2026-12-12"))
+        } finally { notifications.cancel(40103); store.activate(original) }
+    }
+
+    @Test fun workerReadsSavedProfileAndPostsAtMostOnce() = runBlocking<Unit> {
+        assumeFalse(BuildConfig.FIREBASE_AUTH)
+        val store = FlameReminderStore(context)
+        val original = store.activeUser()
+        val user = UUID.randomUUID().toString()
+        try {
+            notifications.cancel(40103)
+            store.activate(user)
+            store.update(user, FlameReminderSettings(true, 0, 0))
+            val worker = TestListenableWorkerBuilder<FlameReminderWorker>(context).build()
+            assertEquals(ListenableWorker.Result.success(), worker.doWork())
+            assertNotNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
+            notifications.cancel(40103)
+            assertEquals(ListenableWorker.Result.success(), worker.doWork())
+            assertNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
+        } finally { notifications.cancel(40103); store.activate(original) }
+    }
+
+    @Test fun movingBackToAPreviouslyNotifiedDateDoesNotSendAgain() {
+        val store = FlameReminderStore(context)
+        val original = store.activeUser()
+        val user = UUID.randomUUID().toString()
+        val settings = FlameReminderSettings(true, 20, 0)
+        try {
+            store.activate(user)
+            store.update(user, settings)
+            assertTrue(store.postIfCurrent(user, settings, "2026-12-12") { true })
+            assertTrue(store.postIfCurrent(user, settings, "2026-12-13") { true })
+            assertFalse(store.postIfCurrent(user, settings, "2026-12-12") { true })
+        } finally { store.activate(original) }
+    }
+}
