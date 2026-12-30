@@ -260,7 +260,9 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
                     checkOwner()
                     token
                 },
-                community = communityDraftInbox, onCitation = openCitation, onExit = back,
+                community = communityDraftInbox,
+                openComposer = { nav.navigate(solverCommunityDraftRoute(it)) },
+                onCitation = openCitation, onExit = back,
             )
         }
         composable("journey/calendar") {

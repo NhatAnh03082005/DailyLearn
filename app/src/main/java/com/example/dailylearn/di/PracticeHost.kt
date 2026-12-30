@@ -62,6 +62,7 @@ internal fun PracticeHost(
     baseUrl: String? = null,
     token: suspend () -> String = { throw StudyDataException(ErrorCode.UNAUTHENTICATED) },
     community: CommunityDraftInbox? = null,
+    openComposer: (String) -> Unit = {},
     onCitation: (Citation) -> Unit = {},
     onExit: () -> Unit = {},
 ) {
@@ -136,7 +137,7 @@ internal fun PracticeHost(
                         source = null
                     }
                 }
-                prompt?.let { (id, text) -> QuestionDraftDialog(session, community, id, text) { prompt = null } }
+                prompt?.let { (id, text) -> QuestionDraftDialog(session, community, id, text, openComposer) { prompt = null } }
             }
         }
     }

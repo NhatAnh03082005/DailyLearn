@@ -7,7 +7,6 @@
     <string name="practice_source">Thẻ hiện tại</string>
     <string name="practice_deleted">Thẻ hoặc bộ thẻ này đã bị xóa.</string>
     <string name="practice_private">Nháp câu hỏi riêng tư</string>
-    <string name="practice_saved">Đã lưu nháp riêng tư. Chưa đăng lên Cộng đồng.</string>
     <string name="practice_body">Chỉnh câu hỏi trước khi chia sẻ</string>
     <string name="practice_save_draft">Lưu nháp</string>
     <string name="practice_deck_hint">Ôn nhanh tối đa 5 thẻ hoặc làm quiz 10 câu.</string>

@@ -70,6 +70,7 @@ internal fun QuestionDraftDialog(
     inbox: CommunityDraftInbox?,
     id: String,
     prompt: String,
+    openComposer: (String) -> Unit,
     close: () -> Unit,
 ) {
     if (inbox == null) {
@@ -80,7 +81,6 @@ internal fun QuestionDraftDialog(
     var body by rememberSaveable(id) { mutableStateOf("") }
     var loaded by rememberSaveable(id) { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
-    var saved by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<ErrorCode?>(null) }
     LaunchedEffect(id) {
         if (!loaded) {
@@ -96,22 +96,21 @@ internal fun QuestionDraftDialog(
         onDismissRequest = { if (!saving) close() },
         title = { Text(stringResource(R.string.practice_private)) },
         text = {
-            if (saved) Text(stringResource(R.string.practice_saved))
-            else OutlinedTextField(body, { body = it; error = null }, enabled = loaded && !saving,
+            OutlinedTextField(body, { body = it; error = null }, enabled = loaded && !saving,
                 label = { Text(stringResource(R.string.practice_body)) },
                 supportingText = { error?.let { StudyError(it) } },
             )
         },
-        dismissButton = { if (!saving && !saved) Close(close) },
+        dismissButton = { if (!saving) Close(close) },
         confirmButton = {
-            if (saved) Close(close)
-            else TextButton(enabled = loaded && !saving && body.isNotBlank(), onClick = {
+            TextButton(enabled = loaded && !saving && body.isNotBlank(), onClick = {
                 saving = true
                 scope.launch {
                     try {
-                        inbox.submit(session, CommunityDraft(id, CommunityDraft.Origin.WRONG_ANSWER,
+                        val draftId = inbox.submit(session, CommunityDraft(id, CommunityDraft.Origin.WRONG_ANSWER,
                             CommunityDraft.PostType.QUESTION, body.trim(), System.currentTimeMillis()))
-                        saved = true
+                        close()
+                        openComposer(draftId)
                     } catch (failure: StudyDataException) {
                         error = failure.code
                     } finally {

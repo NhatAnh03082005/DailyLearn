@@ -7,7 +7,6 @@
     <string name="practice_source">Current card</string>
     <string name="practice_deleted">This card or deck has been deleted.</string>
     <string name="practice_private">Private question draft</string>
-    <string name="practice_saved">Saved privately. Nothing has been posted.</string>
     <string name="practice_body">Edit the question before sharing</string>
     <string name="practice_save_draft">Save draft</string>
     <string name="practice_deck_hint">Review up to five cards or take a 10-question quiz.</string>
