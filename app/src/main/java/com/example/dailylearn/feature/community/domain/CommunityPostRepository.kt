@@ -21,6 +21,7 @@ internal data class CommunityPost(
     val requestId: String,
     val content: CommunityPostContent,
     val publishedAtMillis: Long,
+    val id: String = requestId,
 )
 
 internal interface CommunityPostRepository {

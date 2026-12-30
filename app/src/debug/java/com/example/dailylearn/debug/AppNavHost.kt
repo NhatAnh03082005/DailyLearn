@@ -42,6 +42,14 @@ import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.di.PracticeHost
+import com.example.dailylearn.di.COMMUNITY_TERMS_ROUTE
+import com.example.dailylearn.di.CommunityDecks
+import com.example.dailylearn.di.authenticatedCommunityRoutes
+import com.example.dailylearn.di.communityShareRoute
+import com.example.dailylearn.feature.account.auth.AuthError
+import com.example.dailylearn.feature.account.auth.AuthException
+import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
+import com.example.dailylearn.feature.community.data.HttpCommunityBoard
 import com.example.dailylearn.di.recordPractice
 import com.example.dailylearn.feature.flashcard.data.deckStore
 import com.example.dailylearn.di.StudyJourneyModule
@@ -178,6 +186,35 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             }
         }
     }
+    val communityBoard = remember(account, fixture.session) {
+        account?.let { signedIn ->
+            val session = fixture.session
+            HttpCommunityBoard(documentBackendUrl(), FirebaseEnvironment.usesEmulator, session) {
+                fun checkSession() {
+                    val user = signedIn.services.firebaseAuth.currentUser
+                    if (user == null || user.isAnonymous || user.uid != session.userId) {
+                        throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+                    }
+                    if (signedIn.ready.session.workspaceId != session.workspaceId) {
+                        throw StudyDataException(ErrorCode.FORBIDDEN)
+                    }
+                }
+                checkSession()
+                val token = try {
+                    signedIn.services.auth.idToken() ?: throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+                } catch (failure: AuthException) {
+                    throw StudyDataException(when (failure.error) {
+                        AuthError.SESSION_EXPIRED, AuthError.USER_DISABLED -> ErrorCode.UNAUTHENTICATED
+                        AuthError.OFFLINE -> ErrorCode.OFFLINE
+                        AuthError.TOO_MANY_REQUESTS -> ErrorCode.QUOTA_EXCEEDED
+                        else -> ErrorCode.UNAVAILABLE
+                    })
+                }
+                checkSession()
+                token
+            }
+        }
+    }
     val collection = viewModel {
         KnowledgeCollectionViewModel(KnowledgeCollectionDatabase.get(context).notes(), fixture.session)
     }
@@ -274,6 +311,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
                     token
                 },
                 community = communityDraftInbox,
+                onShareDeck = communityBoard?.let { { id -> nav.navigate(communityShareRoute(id)) } },
                 openComposer = { nav.navigate(solverCommunityDraftRoute(it)) },
                 onCitation = openCitation, onExit = back,
             )
@@ -442,7 +480,16 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             stringResource(R.string.community_sample_notice)
         }
         if (account != null && communityDraftInbox != null) {
-            solverCommunityDraftRoutes(account.ready.session, communityDraftInbox, back)
+            solverCommunityDraftRoutes(account.ready.session, communityDraftInbox, posts = communityBoard,
+                onTerms = { nav.navigate(COMMUNITY_TERMS_ROUTE) }, onBack = back)
+            if (communityBoard != null) {
+                authenticatedCommunityRoutes(
+                    account.ready.session, communityDraftInbox, communityBoard,
+                    CommunityDecks(decks, account.ready.session),
+                    navigate = { nav.navigate(it) }, onBack = back,
+                    onPractice = { nav.navigate("training/decks") },
+                )
+            }
         }
         assistantRoutes(
             route = Feature.ASSISTANT.route,

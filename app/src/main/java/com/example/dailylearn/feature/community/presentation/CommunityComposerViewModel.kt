@@ -24,6 +24,7 @@ internal sealed interface CommunityComposerUiState {
         val isNewPost: Boolean,
         val content: CommunityPostContent = original,
         val isPublishing: Boolean = false,
+        val savingPrivately: Boolean = false,
         val error: ErrorCode? = null,
     ) : CommunityComposerUiState
     data object Published : CommunityComposerUiState
@@ -37,6 +38,7 @@ internal class CommunityComposerViewModel(
 ) : ViewModel() {
     private val requestId = draftId ?: UUID.randomUUID().toString()
     val canPublish: Boolean get() = posts != null
+    val hasPrivateDraft: Boolean get() = draftId != null
     private var privateDraft: CommunityDraft? = null
     private val mutableState = MutableStateFlow<CommunityComposerUiState>(CommunityComposerUiState.Loading)
     val state = mutableState.asStateFlow()
@@ -94,9 +96,8 @@ internal class CommunityComposerViewModel(
     }
 
     fun savePrivateDraft() {
-        if (canPublish) return
         val draft = privateDraft ?: return
-        submitEdit { content ->
+        submitEdit(savingPrivately = true) { content ->
             val updated = draft.copy(body = content.body, title = content.title, subject = content.subject)
             inbox.submit(session, updated)
             privateDraft = updated
@@ -104,7 +105,10 @@ internal class CommunityComposerViewModel(
         }
     }
 
-    private fun submitEdit(save: suspend (CommunityPostContent) -> CommunityComposerUiState) {
+    private fun submitEdit(
+        savingPrivately: Boolean = false,
+        save: suspend (CommunityPostContent) -> CommunityComposerUiState,
+    ) {
         val editing = state.value as? CommunityComposerUiState.Editing ?: return
         if (editing.isPublishing) return
         val content = editing.content.normalized()
@@ -113,7 +117,7 @@ internal class CommunityComposerViewModel(
             return
         }
         // F-CD01: The composer never publishes while loading or editing a draft.
-        mutableState.value = editing.copy(isPublishing = true, error = null)
+        mutableState.value = editing.copy(isPublishing = true, savingPrivately = savingPrivately, error = null)
         viewModelScope.launch {
             try {
                 mutableState.value = save(content)

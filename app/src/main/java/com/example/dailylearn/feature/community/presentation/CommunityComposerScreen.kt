@@ -22,6 +22,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
+import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
@@ -36,6 +37,7 @@ internal fun CommunityComposerScreen(
     model: CommunityComposerViewModel,
     onBack: () -> Unit,
     notice: String? = null,
+    onTerms: (() -> Unit)? = null,
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     val editing = state as? CommunityComposerUiState.Editing
@@ -80,9 +82,19 @@ internal fun CommunityComposerScreen(
                 ) {
                     Text(stringResource(if (model.canPublish) R.string.community_publish else R.string.community_save_private_draft))
                 }
+                if (model.canPublish && model.hasPrivateDraft) {
+                    TextButton(
+                        enabled = !current.isPublishing && current.content != current.original &&
+                            current.content.body.isNotBlank(),
+                        onClick = model::savePrivateDraft,
+                    ) { Text(stringResource(R.string.community_save_private_draft)) }
+                }
+                if (current.error == ErrorCode.FORBIDDEN && onTerms != null) {
+                    TextButton(onClick = onTerms) { Text(stringResource(R.string.community_terms)) }
+                }
                 if (current.isPublishing) {
                     CircularProgressIndicator()
-                    Text(stringResource(if (model.canPublish) R.string.community_publishing else R.string.community_saving_private_draft))
+                    Text(stringResource(if (current.savingPrivately) R.string.community_saving_private_draft else R.string.community_publishing))
                 }
             }
             CommunityComposerUiState.Published -> {

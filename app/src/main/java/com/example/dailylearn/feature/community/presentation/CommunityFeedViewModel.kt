@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.model.StudySession
+import com.example.dailylearn.feature.community.domain.CommunityBoard
 import com.example.dailylearn.feature.community.domain.CommunityPost
 import com.example.dailylearn.feature.community.domain.CommunityPostRepository
 import kotlinx.coroutines.Job
@@ -14,7 +15,12 @@ import kotlinx.coroutines.launch
 
 internal sealed interface CommunityFeedState {
     data object Loading : CommunityFeedState
-    data class Ready(val posts: List<CommunityPost>) : CommunityFeedState
+    data class Ready(
+        val posts: List<CommunityPost>,
+        val next: String? = null,
+        val loadingMore: Boolean = false,
+        val pageError: ErrorCode? = null,
+    ) : CommunityFeedState
     data class Failed(val code: ErrorCode) : CommunityFeedState
 }
 
@@ -26,12 +32,30 @@ internal class CommunityFeedViewModel(
     val state = mutableState.asStateFlow()
     private var load: Job? = null
 
+    fun more() {
+        val current = mutableState.value as? CommunityFeedState.Ready ?: return
+        val cursor = current.next ?: return
+        val board = repository as? CommunityBoard ?: return
+        if (current.loadingMore) return
+        mutableState.value = current.copy(loadingMore = true, pageError = null)
+        load = viewModelScope.launch {
+            mutableState.value = try {
+                val page = board.posts(session, cursor)
+                CommunityFeedState.Ready((current.posts + page.items).distinctBy { it.id }, page.next)
+            } catch (failure: StudyDataException) {
+                current.copy(pageError = failure.code)
+            }
+        }
+    }
+
     fun refresh() {
         load?.cancel()
         mutableState.value = CommunityFeedState.Loading
         load = viewModelScope.launch {
             mutableState.value = try {
-                CommunityFeedState.Ready(repository.listPosts(session))
+                val page = (repository as? CommunityBoard)?.posts(session)
+                if (page == null) CommunityFeedState.Ready(repository.listPosts(session))
+                else CommunityFeedState.Ready(page.items, page.next)
             } catch (error: StudyDataException) {
                 CommunityFeedState.Failed(error.code)
             }

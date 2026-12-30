@@ -16,6 +16,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -33,6 +34,7 @@ import com.example.dailylearn.R
 import com.example.dailylearn.core.ui.FeatureTopBar
 import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.core.ui.StudyPanel
+import com.example.dailylearn.feature.community.domain.CommunityPost
 import com.example.dailylearn.feature.community.domain.CommunityPostContent
 
 @Composable
@@ -40,6 +42,7 @@ internal fun CommunityFeedScreen(
     model: CommunityFeedViewModel,
     onNewPost: () -> Unit,
     onBack: () -> Unit,
+    postActions: @Composable (CommunityPost) -> Unit = {},
     extraActions: @Composable () -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -88,7 +91,15 @@ internal fun CommunityFeedScreen(
                                 ))
                             }
                         }
-                        items(visible) { post -> CommunityPostCard(post.content) }
+                        items(visible, key = { "${it.authorId}:${it.id}" }) { post ->
+                            CommunityPostCard(post.content) { postActions(post) }
+                        }
+                        if (current.next != null) item {
+                            current.pageError?.let { StudyError(it) }
+                            TextButton(
+                                enabled = !current.loadingMore, onClick = model::more,
+                            ) { Text(stringResource(R.string.community_more)) }
+                        }
                     }
                 }
             }
@@ -97,7 +108,7 @@ internal fun CommunityFeedScreen(
 }
 
 @Composable
-private fun CommunityPostCard(content: CommunityPostContent) {
+internal fun CommunityPostCard(content: CommunityPostContent, actions: @Composable () -> Unit = {}) {
     StudyPanel {
         val type = stringResource(content.type.labelResource)
         Text(
@@ -108,5 +119,6 @@ private fun CommunityPostCard(content: CommunityPostContent) {
             Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
         Text(content.body)
+        actions()
     }
 }
