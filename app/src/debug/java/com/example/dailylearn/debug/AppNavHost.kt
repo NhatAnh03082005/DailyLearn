@@ -42,6 +42,8 @@ import com.example.dailylearn.di.StudyJourneyModule
 import com.example.dailylearn.feature.journey.presentation.StudyCalendarViewModel
 import com.example.dailylearn.feature.journey.presentation.StudyCalendarScreen
 import com.example.dailylearn.feature.journey.presentation.StudyDayDetailScreen
+import com.example.dailylearn.feature.journey.presentation.StarJourneyScreen
+import com.example.dailylearn.feature.journey.presentation.StarJourneyViewModel
 import com.example.dailylearn.di.provideCommunityDraftInbox
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
@@ -134,6 +136,9 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
     val calendarModel = viewModel<StudyCalendarViewModel>(key = "calendar-${fixture.session.userId}") {
         StudyCalendarViewModel(journey)
     }
+    val starModel = viewModel<StarJourneyViewModel>(key = "stars-${fixture.session.userId}") {
+        StarJourneyViewModel(journey)
+    }
     val communitySamplePosts = remember { mutableStateMapOf<String, CommunityDraft>() }
     val communityDraftInbox = remember(context, account) {
         account?.let { signedIn ->
@@ -210,6 +215,11 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         }
         composable("journey/calendar") {
             StudyCalendarScreen(calendarModel, back) { date -> nav.navigate("journey/day/$date") }
+        }
+        composable("journey/stars") {
+            StarJourneyScreen(starModel, back) {
+                nav.navigate(StudyTab.PRACTICE.route) { popUpTo(StudyTab.TODAY.route) }
+            }
         }
         composable("journey/day/{date}") { entry ->
             val date = entry.arguments?.getString("date") ?: return@composable
