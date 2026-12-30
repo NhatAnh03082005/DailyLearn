@@ -42,16 +42,17 @@ Chỉ merge qua PR sau khi ghi nhận đồng thuận của thành viên liên q
 - F-KT01 · Với HTTP 429 hoặc 503 có Retry-After, nút tạo đề tạm khóa theo số giây hoặc ngày HTTP. Thử lại cùng cấu hình trong màn hiện tại sử dụng lại requestId. Kiểm thử API thật còn chờ backend.
 - F-KT05 · Đăng nhập, sửa câu hỏi từ sổ sai rồi lưu. Kiểm tra màn soạn mở đúng nội dung và tài khoản khác không đọc được.
 - F-KT06 · Lật 10 thẻ chưa ghi ngày. Nộp quiz có câu trả lời ghi một hoạt động vào Hành trình. Mở lại ứng dụng và kiểm tra không tạo bản ghi thứ hai.
+- F-TC01 / F-TC02 (C5) · Đối chiếu đủ 6 ca ghép với [handoff F-TC01](handoff-viet-study-completion.md) và ca 1 của [handoff F-TC02](handoff-study-calendar.md): phiên ôn (`FLASHCARD_REVIEW`) + quiz khác workspace tạo 2 hoạt động / 1 ngày trên `StudyJourney`, gửi lại cùng `eventId` trả `DUPLICATE`, mốc `00:30` Việt Nam / qua năm giữ nguyên ngày sau khi đổi múi giờ và hợp lệ qua `StudyEventValidator`, đổi hồ sơ (`FORBIDDEN`) giữ hàng đợi chờ không rò sang hồ sơ mới, và lỗi `SQLiteException` trước/sau khi ghi retry cùng `eventId` không mất hoặc nhân đôi hoạt động.
 
-## Kết quả kiểm tra mã tại 1e8446d sau khi ghép main
+## Kết quả kiểm tra mã tại 1e7bbfa sau khi ghép main
 
 | Kiểm tra | Kết quả |
 | --- | --- |
 | `git diff --check origin/main`, `python tools/check_architecture.py`, `python contracts/validate.py` | Sạch diff, 196 tệp được checker kiểm (0 vi phạm), 16 schema đạt |
-| `python -m compileall -q backend`, `python -B -m unittest backend.test_quiz backend.test_assistant_backend backend.test_gemini_gateway backend.test_solve backend.test_study_provider backend.test_routed_solve_gateway` với `PYTHONPATH=backend` | Biên dịch sạch, 68/68 ca đạt (6.232s) |
-| `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | Build đạt, 62/62 unit test đạt (gồm `RetryAfterTest` và `PracticeCompletionTest`) |
-| `.\gradlew.bat :app:lintDebug :app:assembleRelease` | Release chưa ký build đạt (`app-release-unsigned.apk`, 53,455,969 byte). Lint Debug 0 lỗi, 44 cảnh báo, 4 gợi ý |
-| `adb -s emulator-5554 shell am instrument -w -e class … com.example.dailylearn.test/androidx.test.runner.AndroidJUnitRunner` | Máy ảo API 37, Debug mặc định, 10/10 ca đạt (97.52s) trong `LocalDeckStoreTest` (3), `ExamLibraryTest` (4), `AttemptDatabaseTest` (1) và `PracticeJourneyTest` (2). Bao gồm kiểm tra giữ chuỗi nhớ khi sửa thẻ, lật 10 thẻ chưa ghi ngày học rồi nộp quiz ghi một `QUIZ_SUBMISSION`, và nháp câu sai mở lại đúng nội dung đã sửa và cách ly workspace |
+| `python -m compileall -q backend`, `python -B -m unittest backend.test_quiz backend.test_assistant_backend backend.test_gemini_gateway backend.test_solve backend.test_study_provider backend.test_routed_solve_gateway` với `PYTHONPATH=backend` | Biên dịch sạch, 68/68 ca đạt (6.232s; chạy tại `1e8446d`, phần backend không đổi ở `1e7bbfa`) |
+| `.\gradlew.bat :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | Build đạt, 63/63 unit test đạt (gồm `RetryAfterTest` và 3 ca `PracticeCompletionTest` kiểm `00:30` VN, đóng băng múi giờ và `StudyEventValidator`) |
+| `.\gradlew.bat :app:lintDebug :app:assembleRelease` | Release chưa ký build đạt. Lint Debug 0 lỗi, 44 cảnh báo, 4 gợi ý |
+| `adb -s emulator-5554 shell am instrument -w -e class … com.example.dailylearn.test/androidx.test.runner.AndroidJUnitRunner` | Máy ảo API 37, Debug mặc định, 17/17 ca đạt (17.543s) trong `LocalDeckStoreTest` (3), `ExamLibraryTest` (4), `AttemptDatabaseTest` (1), `PracticeJourneyTest` (2), `PracticeCompletionIntegrationTest` (3), `StudyJourneyDatabaseTest` (3) và `StudyCalendarIntegrationTest` (1) |
 
 Trên máy Windows này, Gradle tự chọn JRE của VS Code thiếu jlink. Dùng JDK 25.0.2 cài sẵn và đặt JAVA_HOME cho tiến trình chạy. Lần chạy đầu trong khi sửa mã gặp lỗi biên dịch test C5 và lỗi nội bộ lint. Bản ổn định chạy lại đạt với các cờ sau, dùng 1 worker khi chạy lint và Release.
 
