@@ -1,0 +1,26 @@
+<resources>
+    <string name="flame_title">Nhắc giữ lửa</string>
+    <string name="flame_heading">Dành một khoảng nhỏ cho việc học</string>
+    <string name="flame_intro">Một lời nhắc nhẹ nhàng giúp bạn trở lại với việc học mỗi ngày.</string>
+    <string name="flame_enable">Nhắc học hằng ngày</string>
+    <string name="flame_enable_description">Nhắc mình nếu hôm nay chưa học</string>
+    <string name="flame_time_label">Thời gian nhắc</string>
+    <string name="flame_time_change">Đổi giờ</string>
+    <string name="flame_time_dialog">Chọn giờ nhắc học</string>
+    <string name="flame_save">Lưu</string>
+    <string name="flame_cancel">Hủy</string>
+    <string name="flame_on">Lời nhắc đang bật</string>
+    <string name="flame_off">Lời nhắc đang tắt</string>
+    <string name="flame_hero_on">Một lời nhắc sau %1$s, chỉ khi bạn cần.</string>
+    <string name="flame_hero_off">Chọn khoảng thời gian phù hợp với bạn nhé.</string>
+    <string name="flame_how_title">Nhắc vừa đủ, nghỉ đúng lúc</string>
+    <string name="flame_how_description">Phiên ôn có đánh giá thẻ hoặc bài đã nộp có câu trả lời được tính là một ngày học. Nếu hôm nay bạn đã học, ứng dụng sẽ không nhắc nữa. Android có thể gửi thông báo muộn hơn giờ bạn chọn.</string>
+    <string name="flame_permission_title">Thông báo đang bị tắt</string>
+    <string name="flame_permission_description">Hãy cho phép thông báo trong cài đặt để nhận lời nhắc.</string>
+    <string name="flame_open_settings">Mở cài đặt thông báo</string>
+    <string name="flame_channel">Nhắc học hằng ngày</string>
+    <string name="flame_notification_title">Một khoảng nhỏ cho bạn</string>
+    <string name="flame_notification_body">Một buổi học ngắn sẽ giúp hành trình của bạn tiếp tục nhé.</string>
+    <string name="flame_home_description">Chọn một lời nhắc nhẹ nhàng mỗi ngày.</string>
+    <string name="flame_error">Chưa thể lưu lời nhắc. Hãy thử lại nhé.</string>
+</resources>

@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.assessment.domain
 
+import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.domain.repository.FlashcardDraft
 import com.example.dailylearn.core.domain.repository.FlashcardDraftBatch
 import com.example.dailylearn.core.domain.repository.FlashcardDraftOrigin
@@ -12,7 +13,11 @@ internal sealed interface SolutionDraft {
         )
     }
 
-    data class Community(val body: String) : SolutionDraft
+    data class Community(val body: String) : SolutionDraft {
+        fun toPayload(draftId: String, createdAtMillis: Long) = CommunityDraft(
+            draftId, CommunityDraft.Origin.SOLUTION, CommunityDraft.PostType.SOLUTION, body, createdAtMillis,
+        )
+    }
 }
 
 internal object CreateSolutionDraft {

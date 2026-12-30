@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.domain.repository.FlashcardDraftBatch
 import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.feature.assessment.domain.CreateSolutionDraft
@@ -37,6 +38,7 @@ internal fun SolutionDraftAction(
     question: String,
     solution: String,
     onReviewFlashcards: (suspend (FlashcardDraftBatch) -> Unit)? = null,
+    onOpenCommunityDraft: (suspend (CommunityDraft) -> Unit)? = null,
 ) {
     var visible by remember(solution) { mutableStateOf(false) }
     TextButton(onClick = { visible = true }) { Text(stringResource(R.string.assessment_draft_open)) }
@@ -97,7 +99,7 @@ internal fun SolutionDraftAction(
                     is SolutionDraft.Community -> SelectionContainer {
                         Column {
                             Text(content.body)
-                            Text(stringResource(R.string.assessment_draft_community_pending))
+                            if (onOpenCommunityDraft == null) Text(stringResource(R.string.assessment_draft_community_pending))
                         }
                     }
                 }
@@ -119,7 +121,11 @@ internal fun SolutionDraftAction(
                             Text(stringResource(R.string.reader_document_send_for_review))
                         }
                     }
-                    is SolutionDraft.Community -> Unit
+                    is SolutionDraft.Community -> onOpenCommunityDraft?.let { send ->
+                        TextButton(enabled = !sending, onClick = { handoff { send(content.toPayload(draftId, createdAt)) } }) {
+                            Text(stringResource(R.string.assessment_draft_open_composer))
+                        }
+                    }
                     null -> Unit
                 }
             }

@@ -1,0 +1,5 @@
+<resources>
+    <string name="community_private_draft_notice">Nháp riêng được lưu trong không gian học này. Màn này chưa hỗ trợ đăng bài.</string>
+    <string name="community_save_private_draft">Lưu nháp riêng</string>
+    <string name="community_saving_private_draft">Đang lưu nháp…</string>
+</resources>

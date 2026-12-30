@@ -11,6 +11,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -48,6 +49,7 @@ import com.example.dailylearn.feature.assessment.AssessmentStorage
 import com.example.dailylearn.core.domain.repository.FlashcardDraftInbox
 import com.example.dailylearn.feature.assessment.AuthenticatedAssessmentScreen
 import com.example.dailylearn.feature.assessment.FirebaseAssessmentSession
+import com.example.dailylearn.core.domain.repository.CommunityDraftInbox
 import com.example.dailylearn.feature.assessment.GenerationPreview
 import com.example.dailylearn.feature.assessment.ImageSolvePreview
 import com.example.dailylearn.feature.assessment.LearningEventSink
@@ -78,6 +80,7 @@ internal fun NavGraphBuilder.assessmentRoutes(
     accountDocuments: () -> List<DocumentMetadata> = { emptyList() },
     flashcardInbox: FlashcardDraftInbox,
     openReview: (String) -> Unit,
+    communityDraftInbox: CommunityDraftInbox? = null,
     navigate: (String) -> Unit,
 ) {
     val links: @Composable ColumnScope.() -> Unit = {
@@ -95,9 +98,11 @@ internal fun NavGraphBuilder.assessmentRoutes(
         }
     }
     val openLiveCitation: (Citation) -> Unit = { navigate(assessmentSourceRoute(it)) }
+    val openCommunityDraft: (String) -> Unit = { navigate(solverCommunityDraftRoute(it)) }
     composable(route) {
         if (account != null) {
-            OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack, flashcardInbox, openReview, links = links)
+            OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack,
+                flashcardInbox, openReview, communityDraftInbox, openCommunityDraft, links = links)
         } else {
             val outbox = if (eventSink != null) SolveEventOutbox(rememberAssessmentStorage(fixture.session)) else null
             AssessmentScreen(
@@ -136,7 +141,8 @@ internal fun NavGraphBuilder.assessmentRoutes(
     composable("assessment/mistakes") { MistakeReviewPreview(onBack) }
     composable("assessment/image") {
         if (account != null) {
-            OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack, flashcardInbox, openReview, fromImage = true)
+            OnlineAssessment(account, accountDocuments(), eventSink, openLiveCitation, onSaveCitation, onBack,
+                flashcardInbox, openReview, communityDraftInbox, openCommunityDraft, fromImage = true)
             return@composable
         }
         val context = LocalContext.current
@@ -203,6 +209,8 @@ private fun OnlineAssessment(
     onBack: () -> Unit,
     flashcardInbox: FlashcardDraftInbox,
     openReview: (String) -> Unit,
+    communityDraftInbox: CommunityDraftInbox?,
+    openCommunityDraft: (String) -> Unit,
     fromImage: Boolean = false,
     links: @Composable ColumnScope.() -> Unit = {},
 ) {
@@ -224,6 +232,12 @@ private fun OnlineAssessment(
     }
     val available = documents.filter { it.uploadStatus == UploadStatus.UPLOADED && it.mimeType == "application/pdf" }
     var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
+    var composerDraftId by remember { mutableStateOf<String?>(null) }
+    LaunchedEffect(composerDraftId) {
+        val draftId = composerDraftId ?: return@LaunchedEffect
+        composerDraftId = null
+        openCommunityDraft(draftId)
+    }
     var question by rememberSaveable { mutableStateOf("") }
     var expanded by remember { mutableStateOf(false) }
     val selected = available.firstOrNull { it.documentId == selectedId }
@@ -239,6 +253,8 @@ private fun OnlineAssessment(
         advancedOcrBaseUrl = ocrUrl,
         flashcardInbox = flashcardInbox, openFlashcardReview = openReview,
         fromImage = fromImage, requireIndexedSource = false,
+        communityInbox = communityDraftInbox,
+        openCommunityComposer = { composerDraftId = it },
         question = question, onQuestionChanged = { question = it },
         sourceInput = { busy ->
             if (available.isNotEmpty()) {
