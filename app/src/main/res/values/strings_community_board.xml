@@ -19,6 +19,10 @@
     <string name="community_deck_public_fields">People can see the title, topic, questions and answers shown here.</string>
     <string name="community_deck_confirm">Publish a copy of these cards to the community library?</string>
     <string name="community_thread">Discussion</string>
+    <string name="community_like">Like (%1$d)</string>
+    <string name="community_unlike">Unlike (%1$d)</string>
+    <string name="community_share">Share</string>
+    <string name="community_share_title">Share DailyLearn post</string>
     <string name="community_comments">Comments</string>
     <string name="community_comments_empty">Be the first to comment.</string>
     <string name="community_comment_hint">Write a comment</string>

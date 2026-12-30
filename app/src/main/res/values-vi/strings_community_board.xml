@@ -19,6 +19,10 @@
     <string name="community_deck_public_fields">Người khác có thể xem tiêu đề, chủ đề, câu hỏi và đáp án ở đây.</string>
     <string name="community_deck_confirm">Bạn muốn công bố bản sao các thẻ này trong kho cộng đồng?</string>
     <string name="community_thread">Thảo luận</string>
+    <string name="community_like">Thích (%1$d)</string>
+    <string name="community_unlike">Bỏ thích (%1$d)</string>
+    <string name="community_share">Chia sẻ</string>
+    <string name="community_share_title">Chia sẻ bài DailyLearn</string>
     <string name="community_comments">Bình luận</string>
     <string name="community_comments_empty">Hãy là người bình luận đầu tiên.</string>
     <string name="community_comment_hint">Viết bình luận</string>

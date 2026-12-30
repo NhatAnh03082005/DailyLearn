@@ -27,6 +27,8 @@ import com.example.dailylearn.feature.community.presentation.CommunityDeckLibrar
 import com.example.dailylearn.feature.community.presentation.CommunityFeedScreen
 import com.example.dailylearn.feature.community.presentation.CommunityFeedViewModel
 import com.example.dailylearn.feature.community.presentation.CommunityModerationScreen
+import com.example.dailylearn.feature.community.presentation.CommunityLikeButton
+import com.example.dailylearn.feature.community.presentation.CommunityShareButton
 import com.example.dailylearn.feature.community.presentation.CommunityPublishDeckScreen
 import com.example.dailylearn.feature.community.presentation.CommunitySafetyActions
 import com.example.dailylearn.feature.community.presentation.CommunitySaveDeckScreen
@@ -68,6 +70,8 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
             TextButton(onClick = { navigate("$THREAD/${Uri.encode(post.id)}") }) {
                 Text(stringResource(R.string.community_thread))
             }
+            CommunityLikeButton(board, post, model::refresh)
+            CommunityShareButton(post)
             if (post.authorId != session.userId) {
                 CommunitySafetyActions(board, ReportTarget(ContentType.POST, post.id), post.authorId, model::refresh)
             }

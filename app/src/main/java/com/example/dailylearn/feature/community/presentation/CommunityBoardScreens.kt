@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.community.presentation
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -26,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.example.dailylearn.R
@@ -368,6 +370,51 @@ internal fun CommunitySafetyActions(
             }
         }
     }
+}
+
+
+
+@Composable
+internal fun CommunityLikeButton(
+    board: CommunityBoard,
+    post: CommunityPost,
+    onChanged: () -> Unit,
+) {
+    val action = rememberAction()
+    TextButton(enabled = !action.busy, onClick = {
+        action.run {
+            board.toggleLike(post.id, !post.likedByViewer)
+            onChanged()
+        }
+    }) {
+        Text(stringResource(
+            if (post.likedByViewer) R.string.community_unlike else R.string.community_like,
+            post.likeCount,
+        ))
+    }
+    ActionFeedback(action)
+}
+
+@Composable
+internal fun CommunityShareButton(post: CommunityPost) {
+    val context = LocalContext.current
+    val shareTitle = stringResource(R.string.community_share_title)
+    TextButton(onClick = {
+        val title = post.content.title.orEmpty().ifBlank { shareTitle }
+        val subject = post.content.subject.orEmpty()
+        val text = buildString {
+            append(title)
+            if (subject.isNotBlank()) append("\n").append(subject)
+            append("\n\n").append(post.content.body)
+        }
+        context.startActivity(Intent.createChooser(
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, text)
+            },
+            shareTitle,
+        ))
+    }) { Text(stringResource(R.string.community_share)) }
 }
 
 @Composable

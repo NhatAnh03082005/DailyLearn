@@ -62,6 +62,11 @@ internal class HttpCommunityBoard(
 
     override suspend fun post(id: String) = read { call("posts/${Uri.encode(id)}").post() }
 
+    override suspend fun toggleLike(postId: String, enabled: Boolean): Pair<Boolean, Int> = read {
+        val data = call("posts/" + Uri.encode(postId) + "/like", JSONObject().put("liked", enabled))
+        data.getBoolean("liked") to data.getInt("likeCount")
+    }
+
     override suspend fun comments(postId: String, before: String?) = read {
         call("posts/${Uri.encode(postId)}/comments" + cursor(before)).page {
             CommunityComment(it.getString("id"), it.getString("authorId"), it.getString("body"))
@@ -212,6 +217,7 @@ internal class HttpCommunityBoard(
         content = CommunityPostContent(CommunityDraft.PostType.valueOf(getString("type")), getString("body"),
             optional("title"), optional("subject")),
         publishedAtMillis = getLong("publishedAtMillis"), id = getString("id"),
+        likeCount = optInt("likeCount", 0), likedByViewer = optBoolean("likedByViewer", false),
     )
 
     private fun JSONObject.optional(key: String) = if (isNull(key)) null else getString(key)
