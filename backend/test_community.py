@@ -69,11 +69,16 @@ class CommunityTest(unittest.TestCase):
         self.assertFalse(self.request("GET", "session", "reader")["canModerate"])
         self.assertTrue(self.request("GET", "session", "staff")["canModerate"])
         status = self.request("GET", "terms", "owner")
-        self.assertIsNone(status["acceptedVersion"])
+        self.assertNotIn("acceptedVersion", status)
+        schema = Path(__file__).parents[1] / "contracts/schemas/terms-status.schema.json"
+        terms_schema = json.loads(schema.read_text(encoding="utf-8"))
+        validate(status, terms_schema)
         self.request("POST", "terms", "owner", {"version": 2}, status=409)
         self.request("POST", "posts", "owner", {"requestId": "f1", "type": "QUESTION", "body": "Q"}, status=403)
-        self.assertEqual(self.accept("owner"), self.accept("owner"))
-        self.assertIsNone(self.request("GET", "terms", "reader")["acceptedVersion"])
+        accepted = self.accept("owner")
+        validate(accepted, terms_schema)
+        self.assertEqual(accepted, self.accept("owner"))
+        self.assertNotIn("acceptedVersion", self.request("GET", "terms", "reader"))
 
     def test_confirmed_content_projected_and_shared_across_users_and_restarts(self):
         self.accept("owner")

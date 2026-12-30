@@ -100,9 +100,10 @@ class CommunityStore:
                     WHERE terms.version <> excluded.version
                 """, (actor.uid, version, time.time_ns() // 1_000_000))
             row = db.execute("SELECT version, accepted_at FROM terms WHERE uid = ?", (actor.uid,)).fetchone()
-            return {"userId": actor.uid, "currentVersion": self.terms_version,
-                    "acceptedVersion": row["version"] if row else None,
-                    "acceptedAtMillis": row["accepted_at"] if row else None}
+            result = {"userId": actor.uid, "currentVersion": self.terms_version}
+            if row:
+                result.update(acceptedVersion=row["version"], acceptedAtMillis=row["accepted_at"])
+            return result
 
     def blocked(self, actor, other):
         with self._transaction() as db:
