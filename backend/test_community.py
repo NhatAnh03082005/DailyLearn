@@ -1,0 +1,214 @@
+"""Regression coverage for the authenticated, shared community API."""
+
+from contextlib import closing
+import concurrent.futures
+import sqlite3
+import tempfile
+import unittest
+from pathlib import Path
+from uuid import uuid4
+
+from fastapi.testclient import TestClient
+from jsonschema import validate
+import json
+
+from .community_http import CommunityAccess, register_community
+from .community_store import CommunityStore
+from .document_search_http import create_document_app
+from .solve_service import SolveError
+
+
+class CommunityTest(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory(prefix="dailylearn-community-")
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name) / "community.sqlite3"
+        self.store = CommunityStore(self.path, 3, self.chat_owner)
+        self.client = self.make_client(self.store)
+        self.addCleanup(self.client.close)
+
+    def make_client(self, store):
+        app = create_document_app(None)
+        register_community(app, CommunityAccess(self.claims), store)
+        return TestClient(app)
+
+    @staticmethod
+    def claims(token):
+        if token not in {"owner", "reader", "third", "fourth", "fifth", "staff", "guest"}:
+            raise SolveError("UNAUTHENTICATED")
+        return {"uid": token, "firebase": {"sign_in_provider": "anonymous" if token == "guest" else "password"},
+                "communityModerator": token == "staff"}
+
+    @staticmethod
+    def chat_owner(uid, kind, conversation, target):
+        if uid in {"reader", "third", "fourth", "owner"} and (kind, conversation, target) == (
+                "CHAT_MESSAGE", "thread-a", "msg-a"):
+            return "owner"
+        return None
+
+    def request(self, method, path, uid=None, payload=None, status=200):
+        headers = {"Authorization": f"Bearer {uid}"} if uid else {}
+        result = self.client.request(method, f"/v1/community/{path}", headers=headers, json=payload)
+        self.assertEqual(result.status_code, status, result.text)
+        self.assertEqual(result.headers["Cache-Control"], "no-store")
+        return result.json()
+
+    def accept(self, uid):
+        return self.request("POST", "terms", uid, {"version": 1})
+
+    def post(self, request_id="post-one", body="Giải thích quy tắc lũy thừa", uid="owner"):
+        return self.request("POST", "posts", uid,
+                            {"requestId": request_id, "type": "SOLUTION", "body": body, "subject": "Toán"})
+
+    def report(self, uid, content_id, kind="POST", **other):
+        return self.request("POST", "reports", uid, {"contentType": kind, "contentId": content_id, **other})
+
+    def test_authentication_and_terms(self):
+        for uid in (None, "forged", "guest"):
+            self.request("GET", "posts", uid, status=401)
+        self.assertFalse(self.request("GET", "session", "reader")["canModerate"])
+        self.assertTrue(self.request("GET", "session", "staff")["canModerate"])
+        status = self.request("GET", "terms", "owner")
+        self.assertIsNone(status["acceptedVersion"])
+        self.request("POST", "terms", "owner", {"version": 2}, status=409)
+        self.request("POST", "posts", "owner", {"requestId": "f1", "type": "QUESTION", "body": "Q"}, status=403)
+        self.assertEqual(self.accept("owner"), self.accept("owner"))
+        self.assertIsNone(self.request("GET", "terms", "reader")["acceptedVersion"])
+
+    def test_confirmed_content_projected_and_shared_across_users_and_restarts(self):
+        self.accept("owner")
+        self.assertEqual(self.request("GET", "posts", "reader")["items"], [])
+        post = self.post()
+        self.assertEqual(post, self.post())
+        self.assertNotIn("requestId", post)
+        self.assertNotIn("draftId", post)
+        self.assertEqual(post["authorId"], "owner")
+        self.assertEqual(self.request("GET", "posts", "reader")["items"], [post])
+        self.request("POST", "posts", "owner",
+                     {"requestId": "post-one", "type": "SOLUTION", "body": "Changed"}, status=409)
+        self.request("POST", "posts", "owner",
+                     {"requestId": "new", "type": "QUESTION", "body": "gs://private/notes.pdf"}, status=400)
+        self.request("POST", "posts", "owner",
+                     {"requestId": "new", "type": "QUESTION", "body": "Text", "authorId": "reader"}, status=400)
+        self.request("POST", "posts", "owner",
+                     {"requestId": "new", "type": "QUESTION", "body": "users/a/workspaces/b/file"}, status=400)
+        with self.make_client(CommunityStore(self.path, 3)) as restarted:
+            response = restarted.get("/v1/community/posts", headers={"Authorization": "Bearer reader"})
+            self.assertEqual(response.json()["items"], [post])
+
+    def test_page_cursor_has_no_gap_or_overlap(self):
+        self.accept("owner")
+        for number in range(32):
+            self.post(f"post-{number}")
+        page = self.request("GET", "posts", "reader")
+        self.assertEqual(len(page["items"]), 30)
+        last = self.request("GET", f"posts?before={page['nextCursor']}", "reader")
+        self.assertEqual(len(last["items"]), 2)
+        self.assertIsNone(last["nextCursor"])
+        self.assertEqual(len({row["id"] for row in page["items"] + last["items"]}), 32)
+        self.request("GET", "posts?before=invalid", "reader", status=400)
+
+    def test_snapshot_only_public_fields_and_immutable(self):
+        self.accept("owner")
+        card = {"question": "Đạo hàm của x²?", "answer": "2x"}
+        deck = {"requestId": "deck-share", "title": "Giải tích", "topic": "Toán", "cards": [card]}
+        for bad in ({**deck, "cards": []}, {**deck, "cards": [{**card, "citations": []}]},
+                    {**deck, "cards": [{**card, "answer": " "}]}, {**deck, "sourceDeckId": "hidden"}):
+            self.request("POST", "decks", "owner", bad, status=400)
+        public = self.request("POST", "decks", "owner", deck)
+        schema = Path(__file__).parents[1] / "contracts/schemas/shared-deck-snapshot.schema.json"
+        validate(public, json.loads(schema.read_text(encoding="utf-8")))
+        self.assertEqual(public, self.request("POST", "decks", "owner", deck))
+        self.assertEqual(public, self.request("GET", f"decks/{public['sharedDeckId']}", "reader"))
+        preview = self.request("GET", "decks", "reader")["items"][0]
+        self.assertEqual(preview["cardCount"], 1)
+        self.assertNotIn("cards", preview)
+        self.assertNotIn("authorId", preview)
+        self.request("POST", "decks", "owner", {**deck, "title": "Changed"}, status=409)
+
+    def test_block_both_directions_and_unblock(self):
+        self.accept("owner")
+        self.accept("reader")
+        one = self.post()
+        two = self.post(uid="reader")
+        path = f"posts/{one['id']}/comments"
+        data = {"requestId": "comment-one", "body": "Cảm ơn bạn"}
+        comment = self.request("POST", path, "reader", data)
+        self.assertEqual(self.request("POST", path, "reader", data), comment)
+        self.request("POST", "blocks", "reader", {"userId": "owner", "blocked": True})
+        self.assertEqual(self.request("GET", "blocks", "reader")["items"], ["owner"])
+        self.assertEqual(self.request("GET", "blocks", "owner")["items"], [])
+        self.assertEqual(self.request("GET", "posts", "owner")["items"], [one])
+        self.assertEqual(self.request("GET", "posts", "reader")["items"], [two])
+        self.assertEqual(self.request("GET", path, "owner")["items"], [])
+        self.request("GET", path, "reader", status=404)
+        self.request("POST", path, "reader", data, status=404)
+        self.request("POST", "blocks", "reader", {"userId": "owner", "blocked": False})
+        self.assertEqual(self.request("GET", path, "owner")["items"], [comment])
+
+    def test_three_distinct_reports_moderator_role_and_restore(self):
+        self.accept("owner")
+        post_id = self.post()["id"]
+        first = self.report("reader", post_id)
+        duplicate = self.report("reader", post_id)
+        self.assertEqual(first["reportId"], duplicate["reportId"])
+        self.assertTrue(duplicate["alreadyReported"])
+        self.assertEqual(self.report("third", post_id)["moderationStatus"], "VISIBLE")
+        self.assertEqual(self.report("fourth", post_id)["moderationStatus"], "PENDING_REVIEW")
+        self.assertEqual(self.request("GET", "posts", "reader")["items"], [])
+        target = {"contentType": "POST", "contentId": post_id}
+        self.request("GET", "moderation", "owner", status=403)
+        self.request("POST", "moderation", "reader", {**target, "moderationStatus": "VISIBLE"}, status=403)
+        queue = self.request("GET", "moderation", "staff")["items"]
+        self.assertEqual(queue[0]["contentId"], post_id)
+        self.assertNotIn("reporter", queue[0])
+        self.request("POST", "moderation", "staff", {**target, "moderationStatus": "REMOVED"})
+        self.assertEqual(self.report("reader", post_id)["moderationStatus"], "REMOVED")
+        self.request("POST", "moderation", "staff", {**target, "moderationStatus": "VISIBLE"})
+        self.assertEqual(self.report("reader", post_id)["reportId"], first["reportId"])
+        self.assertEqual(self.report("fifth", post_id)["moderationStatus"], "VISIBLE")
+        self.assertEqual(self.request("GET", "posts", "reader")["items"][0]["id"], post_id)
+        with closing(sqlite3.connect(self.path)) as db:
+            decisions = db.execute("""
+                SELECT moderator, previous_status, status FROM moderation_decisions WHERE target = ? ORDER BY id
+            """, (post_id,)).fetchall()
+        self.assertEqual(decisions, [("staff", "PENDING_REVIEW", "REMOVED"), ("staff", "REMOVED", "VISIBLE")])
+
+    def test_comment_moderation_does_not_remove_its_post(self):
+        self.accept("owner")
+        self.accept("reader")
+        post_id = self.post()["id"]
+        path = f"posts/{post_id}/comments"
+        comment = self.request("POST", path, "reader", {"requestId": "comment-one", "body": "A comment"})
+        for reporter in ("owner", "third", "fourth"):
+            result = self.report(reporter, comment["id"], "COMMENT")
+        self.assertEqual(result["moderationStatus"], "PENDING_REVIEW")
+        self.assertEqual(self.request("GET", path, "fifth")["items"], [])
+        self.assertEqual(self.request("GET", "posts", "fifth")["items"][0]["id"], post_id)
+
+    def test_chat_report_requires_authorized_membership_and_exact_conversation(self):
+        data = {"contentType": "CHAT_MESSAGE", "contentId": "msg-a"}
+        self.request("POST", "reports", "reader", data, status=400)
+        self.request("POST", "reports", "fifth", {**data, "conversationId": "thread-a"}, status=403)
+        self.request("POST", "reports", "reader", {**data, "conversationId": "thread-b"}, status=403)
+        for user in ("reader", "third", "fourth"):
+            result = self.report(user, "msg-a", "CHAT_MESSAGE", conversationId="thread-a")
+        self.assertEqual(result["moderationStatus"], "PENDING_REVIEW")
+        self.assertEqual(self.request("POST", "status", "reader",
+                                      {**data, "conversationId": "thread-a"})["moderationStatus"], "PENDING_REVIEW")
+        with self.make_client(CommunityStore(self.path, 3)) as unconnected:
+            response = unconnected.post("/v1/community/reports", headers={"Authorization": "Bearer reader"},
+                                        json={**data, "conversationId": "thread-a"})
+            self.assertEqual(response.status_code, 403)
+
+    def test_concurrent_retry_publishes_only_one_post(self):
+        self.accept("owner")
+        key = str(uuid4())
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+            results = list(pool.map(lambda _: self.post(request_id=key), range(8)))
+        self.assertEqual(len({row["id"] for row in results}), 1)
+        self.assertEqual(len(self.request("GET", "posts", "reader")["items"]), 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

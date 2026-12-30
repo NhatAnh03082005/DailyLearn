@@ -48,10 +48,13 @@ class FirebaseSolveAccess:
         self.require_index = require_index
 
     def verify_token(self, token):
+        return self.verified_claims(token)["uid"]
+
+    def verified_claims(self, token):
         from firebase_admin import auth, exceptions
 
         try:
-            return auth.verify_id_token(token, app=self.app, check_revoked=True)["uid"]
+            return auth.verify_id_token(token, app=self.app, check_revoked=True)
         except auth.CertificateFetchError:
             raise SolveError("UNAVAILABLE") from None
         except (auth.InvalidIdTokenError, auth.ExpiredIdTokenError, auth.RevokedIdTokenError,

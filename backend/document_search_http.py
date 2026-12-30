@@ -73,7 +73,7 @@ def unique_fields(pairs):
     return fields
 
 
-async def document_request(request, service, model):
+async def document_request(request, service, model, *, max_bytes=32_768):
     authorization = request.headers.getlist("authorization")
     uid = await run_in_threadpool(service.authenticate, authorization[0] if len(authorization) == 1 else None)
     if request.headers.get("content-type", "").split(";", 1)[0].strip().lower() != "application/json":
@@ -81,7 +81,7 @@ async def document_request(request, service, model):
     try:
         raw = bytearray()
         async for chunk in request.stream():
-            if len(raw) + len(chunk) > 32_768:
+            if len(raw) + len(chunk) > max_bytes:
                 raise ValueError("Request is too large.")
             raw.extend(chunk)
         return uid, model.model_validate(json.loads(raw.decode("utf-8"), object_pairs_hook=unique_fields))
