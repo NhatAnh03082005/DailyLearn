@@ -3,6 +3,12 @@ package com.example.dailylearn
 import androidx.activity.ComponentActivity
 import androidx.compose.runtime.LaunchedEffect
 import com.example.dailylearn.di.recordPractice
+import com.example.dailylearn.di.provideCommunityDraftInbox
+import com.example.dailylearn.feature.practice.presentation.QuestionDraftDialog
+import com.example.dailylearn.core.domain.model.community.CommunityDraft
+import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.isEnabled
 import com.example.dailylearn.feature.journey.data.StudyJourneyDatabase
 import com.example.dailylearn.feature.practice.data.attemptStore
 import kotlinx.coroutines.flow.first
@@ -29,6 +35,28 @@ import org.junit.Test
 
 class PracticeJourneyTest {
     @get:Rule val app = createAndroidComposeRule<ComponentActivity>()
+
+    @Test fun mistakeDraftOpensForTheSameOwnerWithReviewedText() {
+        val owner = StudySession(UUID.randomUUID().toString(), "", "math", "")
+        val inbox = provideCommunityDraftInbox(app.activity) { owner.userId }
+        var opened: String? = null
+        app.setContent {
+            DailyLearnTheme {
+                QuestionDraftDialog(owner, inbox, "mistake-001", "Original", { opened = it }, {})
+            }
+        }
+        val editor = hasSetTextAction() and isEnabled()
+        app.waitUntil(10_000) { app.onAllNodes(editor).fetchSemanticsNodes().isNotEmpty() }
+        app.onNode(editor).performTextReplacement("Reviewed question")
+        app.onNodeWithText(label(R.string.practice_save_draft)).performClick()
+        app.waitUntil(10_000) { opened != null }
+        runBlocking {
+            val id = requireNotNull(opened)
+            val draft = requireNotNull(inbox.get(owner, id))
+            check(draft.body == "Reviewed question" && draft.origin == CommunityDraft.Origin.WRONG_ANSWER)
+            check(inbox.get(owner.copy(workspaceId = "other"), id) == null)
+        }
+    }
 
     @Test fun studyTenCardsSubmitOneWrongAndOpenSource() {
         val session = StudySession(UUID.randomUUID().toString(), "", "offline", "")
