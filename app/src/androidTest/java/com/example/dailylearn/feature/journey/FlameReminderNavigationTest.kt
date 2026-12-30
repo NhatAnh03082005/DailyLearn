@@ -58,6 +58,7 @@ class FlameReminderNavigationTest {
                     clock.add(Calendar.DAY_OF_MONTH, 1)
                 }
                 FlameReminders.check(context, { true }) { clock }
+                app.waitUntil(10_000) { manager.activeNotifications.any { it.id == 40103 } }
                 val notification = manager.activeNotifications.first { it.id == 40103 }.notification
                 notification.contentIntent.send()
                 val practice = context.getString(R.string.practice_heading)

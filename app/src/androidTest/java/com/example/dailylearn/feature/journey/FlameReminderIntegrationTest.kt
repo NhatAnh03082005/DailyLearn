@@ -13,10 +13,13 @@ import com.example.dailylearn.feature.journey.data.FlameReminderStore
 import com.example.dailylearn.feature.journey.data.FlameReminders
 import com.example.dailylearn.feature.journey.data.RecordedActivity
 import com.example.dailylearn.feature.journey.data.StudyJourneyDatabase
+import com.example.dailylearn.feature.journey.data.LocalFlameReminderSettings
 import com.example.dailylearn.feature.journey.domain.FlameReminderSettings
 import java.util.Calendar
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -33,6 +36,13 @@ class FlameReminderIntegrationTest {
     private fun time(hour: Int, minute: Int) = Calendar.getInstance().apply {
         set(2026, Calendar.DECEMBER, 12, hour, minute, 0); set(Calendar.MILLISECOND, 0)
     }
+    private suspend fun awaitPosted(): android.service.notification.StatusBarNotification? {
+        repeat(100) {
+            notifications.activeNotifications.firstOrNull { it.id == 40103 }?.let { return it }
+            delay(50)
+        }
+        return null
+    }
 
     @Test fun checksTimeSessionAndDeduplicatesNotification() = runBlocking<Unit> {
         val store = FlameReminderStore(context)
@@ -47,7 +57,8 @@ class FlameReminderIntegrationTest {
             FlameReminders.check(context, { false }, { time(20, 1) })
             assertNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
             FlameReminders.check(context, { true }, { time(20, 1) })
-            assertNotNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
+            assertTrue(store.sentToday(user, "2026-12-12"))
+            assertNotNull(awaitPosted())
             notifications.cancel(40103)
             FlameReminders.check(context, { true }, { time(21, 1) })
             assertNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
@@ -119,7 +130,7 @@ class FlameReminderIntegrationTest {
             store.update(user, FlameReminderSettings(true, 0, 0))
             val worker = TestListenableWorkerBuilder<FlameReminderWorker>(context).build()
             assertEquals(ListenableWorker.Result.success(), worker.doWork())
-            assertNotNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
+            assertNotNull(awaitPosted())
             notifications.cancel(40103)
             assertEquals(ListenableWorker.Result.success(), worker.doWork())
             assertNull(notifications.activeNotifications.firstOrNull { it.id == 40103 })
@@ -137,6 +148,20 @@ class FlameReminderIntegrationTest {
             assertTrue(store.postIfCurrent(user, settings, "2026-12-12") { true })
             assertTrue(store.postIfCurrent(user, settings, "2026-12-13") { true })
             assertFalse(store.postIfCurrent(user, settings, "2026-12-12") { true })
+        } finally { store.activate(original) }
+    }
+
+    @Test fun changingTimeIsPersistedForTheActiveProfile() = runBlocking<Unit> {
+        val store = FlameReminderStore(context)
+        val original = store.activeUser()
+        val user = UUID.randomUUID().toString()
+        try {
+            store.activate(user)
+            var changes = 0
+            val repository = LocalFlameReminderSettings(user, store, MutableStateFlow(user)) { changes++ }
+            repository.setTime(6, 35)
+            assertEquals(FlameReminderSettings(false, 6, 35), FlameReminderStore(context).settings(user))
+            assertEquals(1, changes)
         } finally { store.activate(original) }
     }
 }
