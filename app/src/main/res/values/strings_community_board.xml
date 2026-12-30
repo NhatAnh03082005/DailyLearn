@@ -23,6 +23,10 @@
     <string name="community_unlike">Unlike (%1$d)</string>
     <string name="community_share">Share</string>
     <string name="community_share_title">Share DailyLearn post</string>
+    <string name="community_save">Save</string>
+    <string name="community_unsave">Remove saved</string>
+    <string name="community_my_posts">My posts</string>
+    <string name="community_saved_posts">Saved posts</string>
     <string name="community_comments">Comments</string>
     <string name="community_comments_empty">Be the first to comment.</string>
     <string name="community_comment_hint">Write a comment</string>

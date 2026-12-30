@@ -29,6 +29,7 @@ import com.example.dailylearn.feature.community.presentation.CommunityFeedViewMo
 import com.example.dailylearn.feature.community.presentation.CommunityModerationScreen
 import com.example.dailylearn.feature.community.presentation.CommunityLikeButton
 import com.example.dailylearn.feature.community.presentation.CommunityShareButton
+import com.example.dailylearn.feature.community.presentation.CommunitySaveButton
 import com.example.dailylearn.feature.community.presentation.CommunityPublishDeckScreen
 import com.example.dailylearn.feature.community.presentation.CommunitySafetyActions
 import com.example.dailylearn.feature.community.presentation.CommunitySaveDeckScreen
@@ -43,6 +44,8 @@ private const val COMMUNITY_DECKS = "$COMMUNITY_BOARD_ROUTE/decks"
 private const val SHARE = "$COMMUNITY_BOARD_ROUTE/share"
 private const val BLOCKS = "$COMMUNITY_BOARD_ROUTE/blocks"
 private const val MODERATION = "$COMMUNITY_BOARD_ROUTE/moderation"
+private const val MINE = "$COMMUNITY_BOARD_ROUTE/mine"
+private const val SAVED = "$COMMUNITY_BOARD_ROUTE/saved"
 
 internal fun communityShareRoute(deckId: String) = "$SHARE/${Uri.encode(deckId)}"
 
@@ -72,6 +75,7 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
             }
             CommunityLikeButton(board, post, model::refresh)
             CommunityShareButton(post)
+            CommunitySaveButton(board, post, model::refresh)
             if (post.authorId != session.userId) {
                 CommunitySafetyActions(board, ReportTarget(ContentType.POST, post.id), post.authorId, model::refresh)
             }
@@ -80,11 +84,33 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
                 TextButton(onClick = { navigate(COMMUNITY_DECKS) }) { Text(stringResource(R.string.community_deck_library)) }
                 TextButton(onClick = openTerms) { Text(stringResource(R.string.community_terms)) }
                 TextButton(onClick = { navigate(BLOCKS) }) { Text(stringResource(R.string.community_blocks)) }
+                TextButton(onClick = { navigate(MINE) }) { Text(stringResource(R.string.community_my_posts)) }
+                TextButton(onClick = { navigate(SAVED) }) { Text(stringResource(R.string.community_saved_posts)) }
                 if (canModerate) TextButton(onClick = { navigate(MODERATION) }) {
                     Text(stringResource(R.string.community_moderation))
                 }
             }
         }
+    }
+    composable(MINE) {
+        val model = viewModel {
+            CommunityFeedViewModel(session, board) { before -> board.ownedPosts(before) }
+        }
+        CommunityFeedScreen(model, { navigate(COMPOSE) }, onBack, postActions = { post ->
+            CommunityLikeButton(board, post, model::refresh)
+            CommunityShareButton(post)
+            CommunitySaveButton(board, post, model::refresh)
+        })
+    }
+    composable(SAVED) {
+        val model = viewModel {
+            CommunityFeedViewModel(session, board) { before -> board.savedPosts(before) }
+        }
+        CommunityFeedScreen(model, { navigate(COMPOSE) }, onBack, postActions = { post ->
+            CommunityLikeButton(board, post, model::refresh)
+            CommunityShareButton(post)
+            CommunitySaveButton(board, post, model::refresh)
+        })
     }
     composable(COMPOSE) {
         val model = viewModel { CommunityComposerViewModel(session, inbox, board) }

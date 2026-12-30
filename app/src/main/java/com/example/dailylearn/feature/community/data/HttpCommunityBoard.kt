@@ -67,6 +67,18 @@ internal class HttpCommunityBoard(
         data.getBoolean("liked") to data.getInt("likeCount")
     }
 
+    override suspend fun toggleSave(postId: String, enabled: Boolean): Boolean = read {
+        call("posts/" + Uri.encode(postId) + "/save", JSONObject().put("saved", enabled)).getBoolean("saved")
+    }
+
+    override suspend fun ownedPosts(before: String?) = read {
+        call("posts/mine" + cursor(before)).page { it.post() }
+    }
+
+    override suspend fun savedPosts(before: String?) = read {
+        call("posts/saved" + cursor(before)).page { it.post() }
+    }
+
     override suspend fun comments(postId: String, before: String?) = read {
         call("posts/${Uri.encode(postId)}/comments" + cursor(before)).page {
             CommunityComment(it.getString("id"), it.getString("authorId"), it.getString("body"))
@@ -218,6 +230,7 @@ internal class HttpCommunityBoard(
             optional("title"), optional("subject")),
         publishedAtMillis = getLong("publishedAtMillis"), id = getString("id"),
         likeCount = optInt("likeCount", 0), likedByViewer = optBoolean("likedByViewer", false),
+        savedByViewer = optBoolean("savedByViewer", false),
     )
 
     private fun JSONObject.optional(key: String) = if (isNull(key)) null else getString(key)

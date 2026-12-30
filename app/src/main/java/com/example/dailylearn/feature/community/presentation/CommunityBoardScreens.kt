@@ -396,6 +396,24 @@ internal fun CommunityLikeButton(
 }
 
 @Composable
+internal fun CommunitySaveButton(
+    board: CommunityBoard,
+    post: CommunityPost,
+    onChanged: () -> Unit,
+) {
+    val action = rememberAction()
+    TextButton(enabled = !action.busy, onClick = {
+        action.run {
+            board.toggleSave(post.id, !post.savedByViewer)
+            onChanged()
+        }
+    }) {
+        Text(stringResource(if (post.savedByViewer) R.string.community_unsave else R.string.community_save))
+    }
+    ActionFeedback(action)
+}
+
+@Composable
 internal fun CommunityShareButton(post: CommunityPost) {
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.community_share_title)

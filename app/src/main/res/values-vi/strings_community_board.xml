@@ -23,6 +23,10 @@
     <string name="community_unlike">Bỏ thích (%1$d)</string>
     <string name="community_share">Chia sẻ</string>
     <string name="community_share_title">Chia sẻ bài DailyLearn</string>
+    <string name="community_save">Lưu bài</string>
+    <string name="community_unsave">Bỏ lưu</string>
+    <string name="community_my_posts">Bài đã đăng</string>
+    <string name="community_saved_posts">Bài đã lưu</string>
     <string name="community_comments">Bình luận</string>
     <string name="community_comments_empty">Hãy là người bình luận đầu tiên.</string>
     <string name="community_comment_hint">Viết bình luận</string>

@@ -6,6 +6,7 @@ import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.feature.community.domain.CommunityBoard
+import com.example.dailylearn.feature.community.domain.CommunityPage
 import com.example.dailylearn.feature.community.domain.CommunityPost
 import com.example.dailylearn.feature.community.domain.CommunityPostRepository
 import kotlinx.coroutines.Job
@@ -27,6 +28,7 @@ internal sealed interface CommunityFeedState {
 internal class CommunityFeedViewModel(
     private val session: StudySession,
     private val repository: CommunityPostRepository,
+    private val pageLoader: (suspend (String?) -> CommunityPage<CommunityPost>)? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<CommunityFeedState>(CommunityFeedState.Loading)
     val state = mutableState.asStateFlow()
@@ -40,7 +42,7 @@ internal class CommunityFeedViewModel(
         mutableState.value = current.copy(loadingMore = true, pageError = null)
         load = viewModelScope.launch {
             mutableState.value = try {
-                val page = board.posts(session, cursor)
+                val page = pageLoader?.invoke(cursor) ?: board.posts(session, cursor)
                 CommunityFeedState.Ready((current.posts + page.items).distinctBy { it.id }, page.next)
             } catch (failure: StudyDataException) {
                 current.copy(pageError = failure.code)
@@ -53,7 +55,7 @@ internal class CommunityFeedViewModel(
         mutableState.value = CommunityFeedState.Loading
         load = viewModelScope.launch {
             mutableState.value = try {
-                val page = (repository as? CommunityBoard)?.posts(session)
+                val page = pageLoader?.invoke(null) ?: (repository as? CommunityBoard)?.posts(session)
                 if (page == null) CommunityFeedState.Ready(repository.listPosts(session))
                 else CommunityFeedState.Ready(page.items, page.next)
             } catch (error: StudyDataException) {
