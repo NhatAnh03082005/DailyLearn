@@ -11,7 +11,8 @@ internal data class MessagePosition(val sequence: Long, val messageId: String) :
 
 internal data class Conversation(val id: String, val title: String, val members: List<String>)
 internal data class ConversationListing(val rooms: List<Conversation>, val offline: Boolean)
-internal data class ChatMessage(val id: String, val senderId: String, val text: String, val position: MessagePosition)
+internal data class ChatMessage(val id: String, val senderId: String, val text: String, val position: MessagePosition,
+    val file: ChatFile? = null, val deck: ChatDeck? = null)
 internal data class PendingMessage(val id: String, val roomId: String, val text: String, val error: ErrorCode?)
 internal data class ChatSnapshot(val messages: List<ChatMessage>, val cursor: MessagePosition?, val offline: Boolean = false) {
     fun unreadFor(userId: String): Int = messages.count { it.senderId != userId && (cursor == null || it.position > cursor) }

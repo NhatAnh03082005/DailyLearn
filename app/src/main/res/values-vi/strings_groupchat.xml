@@ -27,4 +27,21 @@
     <string name="groupchat_error_not_found">Cuộc trò chuyện hoặc tin nhắn này không còn khả dụng.</string>
     <plurals name="groupchat_members"><item quantity="other">%d thành viên</item></plurals>
     <plurals name="groupchat_unread"><item quantity="other">%d tin chưa đọc</item></plurals>
+    <string name="groupchat_attach">Đính kèm</string>
+    <string name="groupchat_file_limit">PDF hoặc ảnh · tối đa 10 MiB mỗi tệp</string>
+    <string name="groupchat_open_file">Mở</string>
+    <string name="groupchat_decks">Bộ thẻ</string>
+    <string name="groupchat_discard_pending">Xóa khỏi hàng chờ</string>
+    <string name="groupchat_queued">Đang chờ xác nhận</string>
+    <string name="groupchat_choose_deck">Chọn bộ thẻ</string>
+    <string name="groupchat_preview_deck">Xem trước khi chia sẻ</string>
+    <string name="groupchat_no_decks">Chưa có bộ thẻ nào có nội dung để chia sẻ.</string>
+    <string name="groupchat_deck_summary">Bộ thẻ chia sẻ · %1$d thẻ</string>
+    <string name="groupchat_add_deck">Thêm vào Luyện tập</string>
+    <string name="groupchat_deck_added">Đã thêm bộ thẻ vào Luyện tập.</string>
+    <string name="groupchat_deck_already">Bộ thẻ này đã được thêm trước đó.</string>
+    <string name="groupchat_add_pdf">Thêm PDF vào thư viện</string>
+    <string name="groupchat_pdf_added">PDF đã được thêm vào hàng đợi tải lên thư viện.</string>
+    <string name="groupchat_pdf_already">PDF này đã được thêm vào thư viện.</string>
+    <string name="groupchat_dismiss">Đóng</string>
 </resources>
