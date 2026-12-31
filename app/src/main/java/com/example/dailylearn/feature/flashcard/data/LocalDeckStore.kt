@@ -143,7 +143,7 @@ internal class LocalDeckStore(
         require(request.importId.validId() && request.title.isNotBlank() && request.topic.isNotBlank())
         require(request.cards.isNotEmpty() && request.cards.all { it.question.isNotBlank() && it.answer.isNotBlank() })
         val key = "${request.source}:${request.importId}"
-        val previous = dao.decks(userId, workspaceId).find { it.importId == key }
+        val previous = dao.importedDeck(userId, workspaceId, key)
         if (previous != null) return@transaction DeckImportResult(previous.deckId, previous.importedCount, true)
         val deck = Deck(newId(), request.title, request.topic, request.cards.map {
             StudyCard(newId(), it.question, it.answer)
