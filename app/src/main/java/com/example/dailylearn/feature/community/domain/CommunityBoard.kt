@@ -31,6 +31,9 @@ internal interface CommunityBoard : CommunityPostRepository, CommunitySafety {
     suspend fun post(id: String): CommunityPost
     suspend fun toggleLike(postId: String, enabled: Boolean): Pair<Boolean, Int>
     suspend fun toggleSave(postId: String, enabled: Boolean): Boolean
+    suspend fun editPost(postId: String, content: CommunityPostContent): CommunityPost
+    suspend fun deletePost(postId: String)
+    suspend fun setResolved(postId: String, resolved: Boolean): Boolean
     suspend fun ownedPosts(before: String? = null): CommunityPage<CommunityPost>
     suspend fun savedPosts(before: String? = null): CommunityPage<CommunityPost>
     suspend fun comments(postId: String, before: String? = null): CommunityPage<CommunityComment>

@@ -71,6 +71,24 @@ internal class HttpCommunityBoard(
         call("posts/" + Uri.encode(postId) + "/save", JSONObject().put("saved", enabled)).getBoolean("saved")
     }
 
+    override suspend fun editPost(postId: String, content: CommunityPostContent): CommunityPost = read {
+        call(
+            "posts/" + Uri.encode(postId),
+            JSONObject().put("type", content.type.name).put("body", content.body)
+                .put("title", content.title).put("subject", content.subject),
+            httpMethod = "PUT",
+        ).post()
+    }
+
+    override suspend fun deletePost(postId: String) {
+        call("posts/" + Uri.encode(postId), httpMethod = "DELETE")
+    }
+
+    override suspend fun setResolved(postId: String, resolved: Boolean): Boolean = read {
+        call("posts/" + Uri.encode(postId) + "/resolved", JSONObject().put("resolved", resolved))
+            .getBoolean("resolved")
+    }
+
     override suspend fun ownedPosts(before: String?) = read {
         call("posts/mine" + cursor(before)).page { it.post() }
     }
@@ -158,7 +176,7 @@ internal class HttpCommunityBoard(
         }
     }
 
-    private suspend fun call(path: String, body: JSONObject? = null): JSONObject {
+    private suspend fun call(path: String, body: JSONObject? = null, httpMethod: String? = null): JSONObject {
         val root = base ?: throw StudyDataException(ErrorCode.UNAVAILABLE)
         val accessToken = token().takeIf(String::isNotBlank) ?: throw StudyDataException(ErrorCode.UNAUTHENTICATED)
         return withContext(Dispatchers.IO) {
@@ -170,10 +188,11 @@ internal class HttpCommunityBoard(
                     connection.readTimeout = 12_000
                     connection.setRequestProperty("Authorization", "Bearer $accessToken")
                     connection.setRequestProperty("Accept", "application/json")
+                    val method = httpMethod ?: if (body != null) "POST" else "GET"
+                    connection.requestMethod = method
                     if (body != null) {
                         val bytes = body.toString().toByteArray(Charsets.UTF_8)
                         if (bytes.size > 2 * 1024 * 1024) throw StudyDataException(ErrorCode.INVALID_INPUT)
-                        connection.requestMethod = "POST"
                         connection.doOutput = true
                         connection.setRequestProperty("Content-Type", "application/json")
                         connection.setFixedLengthStreamingMode(bytes.size)
@@ -230,7 +249,7 @@ internal class HttpCommunityBoard(
             optional("title"), optional("subject")),
         publishedAtMillis = getLong("publishedAtMillis"), id = getString("id"),
         likeCount = optInt("likeCount", 0), likedByViewer = optBoolean("likedByViewer", false),
-        savedByViewer = optBoolean("savedByViewer", false),
+        savedByViewer = optBoolean("savedByViewer", false), resolved = optBoolean("resolved", false),
     )
 
     private fun JSONObject.optional(key: String) = if (isNull(key)) null else getString(key)
