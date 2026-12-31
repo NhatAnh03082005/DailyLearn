@@ -32,7 +32,7 @@ Quy ước triển khai cục bộ để kiểm thử. Mức Quên hẹn 10 phú
 - **Huy** — ghép `di/PracticeHost.kt` theo phiên. Nhánh chuyển Navigation Compose có sẵn từ debugImplementation sang implementation để Release chạy được. Không đổi phiên bản hay thêm thư viện. Xác nhận D09 cho cấu hình và host, P02 cho khách, P08 cho route. Debug giữ lối vào flashcard seminar ở Trang chủ, luồng mới ở Luyện tập. Ba database Room v1 mới trong noBackupFilesDir, giữ nguyên dữ liệu cũ. Chưa chuyển dữ liệu seminar khi P06 còn mở.
 - **Công** — Debug dùng `documentBackendUrl()` cho C2a, C2b đi từ PDF và lời giải đến `FlashcardDraftInbox`. Đối chiếu [hướng dẫn API](handoff-viet-study.md). Cần thử backend thật và lỗi hạn mức cùng tài khoản có PDF.
 - **Nhật Anh** — C3 dùng mã do CommunityDraftInbox trả về để mở màn soạn riêng cùng phiên. Đăng công khai còn chờ publisher. C4 ở `feature/flashcard/domain/DeckStore.kt` có read và import. Gọi lại cùng nguồn và importId khi bản sao còn tồn tại trả lại mã cũ. Xóa rồi nhập lại tạo bản mới, chờ xác nhận P07. Không chia sẻ trích dẫn, lịch ôn hay mã thẻ cá nhân.
-- **Thịnh** — C5 dùng StudyJourneyModule.recorder ở phiên Debug và khách Release. Lưu ngày theo múi giờ lúc hoàn tất. Khi recorder trả RECORDED hoặc DUPLICATE, đánh dấu đã gửi. Thử lại sau 5 giây khi lỗi SQLite, dừng khi thay hồ sơ. Chưa ghép nhập từ chat, mã importId và eventId vẫn chờ chốt P07.
+- **Thịnh** — C5 dùng StudyJourneyModule.recorder ở phiên Debug và khách Release. Lưu ngày theo múi giờ lúc hoàn tất. Khi recorder trả RECORDED hoặc DUPLICATE, đánh dấu đã gửi. Thử lại sau 5 giây khi lỗi SQLite, dừng khi thay hồ sơ. Luồng nhập từ chat đã ghép trong PR #40. Quy ước mã importId và eventId vẫn chờ chốt P07.
 
 Chỉ merge qua PR sau khi ghi nhận đồng thuận của thành viên liên quan hoặc quyết định có phạm vi cụ thể của leader. Chưa gửi thông báo ra ngoài.
 
@@ -62,3 +62,33 @@ $env:JAVA_HOME = 'C:\Program Files\Java\jdk-25.0.2'
 ```
 
 Chưa chạy toàn bộ connectedDebugAndroidTest, CI trên PR, Firebase/Gemini thật, kho cộng đồng hai tài khoản hoặc Release ký trên điện thoại. Chưa có số liệu lint đối chiếu riêng từ bản main cùng môi trường.
+
+
+## Nghiệm thu tiếp F-CD07 và F-CD08
+
+Nhánh `fix/chat-deck-practice` xuất phát từ `origin/main@3bc4726`, đã bao gồm PR #33, #39 và #40. [Bàn giao chat chữ](handoff-group-chat-text.md) mô tả phiên đăng nhập, tin chưa đọc và hàng đợi gửi. [Bàn giao tệp và bộ thẻ](handoff-chat-attachments.md) mô tả đường gửi bản chụp bộ thẻ và nhận vào Luyện tập. Chat mở từ Debug có Firebase Auth. Release hiện mở Học thử Luyện tập.
+
+- C4/C5 · Bản sao thuộc UID và workspace người nhận, giữ thứ tự thẻ, có mã riêng và chỉ mang hai mặt thẻ. Kiểm thử có bộ 128 thẻ, gửi lại cùng nguồn, nhập vào workspace khác và xóa rồi nhập lại. Xóa bản gốc không xóa bản sao.
+- F-KT06 · Kiểm thử Compose tạo bản sao qua DeckStore với nguồn CHAT, lật 10 thẻ đầu từ bộ 12 thẻ, nộp một câu sai, mở nguồn và kiểm tra Hành trình nhận đúng một hoạt động. Ca Firebase riêng đi qua adapter chat thật với bộ 12 thẻ và kiểm nhập lại.
+- Truy vấn chống nhập trùng chỉ lấy mã bộ và số thẻ, tránh nạp JSON của các bộ khác vào bộ nhớ. Giữ phạm vi UID, workspace và nguồn, cùng định dạng ID đang dùng. Không đổi schema Room.
+- D09 · Phạm vi thay đổi là truy vấn nội bộ của Luyện tập và kiểm thử. Thịnh và Việt vẫn cần chốt P03/P07 nếu muốn công bố cổng dùng chung hoặc thay định dạng ID, hành vi xóa rồi nhập lại. Tình trạng Rules và các quyết định P11/P12 xem bàn giao của Thịnh.
+- Các ca nghiệm thu còn lại gồm tạo đề Android bằng chủ đề và PDF với backend thật, nhận bộ qua Kho bộ ôn, chạy trên Release có đăng nhập và chạy trên điện thoại thật. Huy phụ trách host Release và đồng bộ. Nhật Anh phụ trách đầu nhận Kho bộ ôn.
+
+### Kiểm thủ công trên Debug
+
+1. Dùng hai tài khoản Firebase Emulator cùng phòng. Người gửi chọn bộ từ 10 thẻ trở lên và kiểm tra bản xem trước trước khi gửi.
+2. Người nhận bấm **Thêm vào Luyện tập** hai lần. Kiểm tra chỉ có một bộ ở workspace hiện tại. Đổi workspace và nhập lại để kiểm tra bản sao được lưu riêng.
+3. Vào **Luyện tập → Bộ thẻ**, mở đúng bản sao, tắt mạng sau khi nhập xong. Lật 10 thẻ đầu rồi nộp quiz có ít nhất một câu trả lời. Kiểm tra thẻ nguồn và một ngày học mới trong Hành trình nếu hồ sơ chưa học trong ngày.
+4. Xóa bộ đã nhập, bật mạng, quay lại tin nhắn và thêm lại. Xác nhận mở được bản sao mới, còn kết quả quiz cũ vẫn xem được.
+
+### Kết quả trên nhánh fix/chat-deck-practice
+
+| Kiểm tra | Kết quả |
+| --- | --- |
+| `gradlew.bat -PfirebaseAuth=true :app:testDebugUnitTest :app:assembleDebug :app:assembleDebugAndroidTest` | 70 unit test đạt. APK Debug và APK kiểm thử build đạt. |
+| `gradlew.bat -PfirebaseAuth=true :app:lintDebug :app:assembleRelease` | Build đạt, lint 0 lỗi, 46 cảnh báo, 4 gợi ý. |
+| `adb shell am instrument -w -e class … com.example.dailylearn.test/androidx.test.runner.AndroidJUnitRunner` | API 37 với Firebase Emulator project demo-dailylearn. 11 ca đạt, 1 ca mô phỏng cắt mạng được bỏ qua do chưa bật proxy. Nhóm gồm LocalDeckStoreTest, PracticeJourneyTest, ChatAttachmentIntegrationTest và GroupChatIntegrationTest. |
+| `python tools/check_architecture.py`, `python contracts/validate.py`, `git diff --check` | 210 tệp qua checker, 16 schema đạt, diff sạch. |
+| `python -B -m unittest backend.test_quiz backend.test_assistant_backend backend.test_gemini_gateway backend.test_solve backend.test_study_provider backend.test_routed_solve_gateway` với PYTHONPATH=backend | 68 ca đạt. |
+
+Dùng cấu hình JDK 25 và các cờ Gradle ở trên. Lần chạy máy ảo đầu còn một kỳ vọng dữ liệu một thẻ trong bộ giả. Đã cho bộ giả dùng cùng dữ liệu 12 thẻ với bên gửi, build lại APK test và chạy lại nhóm ca. Ca Compose và Firebase kiểm các phần của luồng ở hai lớp. Việc thao tác liên tục bằng hai tài khoản trên điện thoại thật vẫn còn chờ.
