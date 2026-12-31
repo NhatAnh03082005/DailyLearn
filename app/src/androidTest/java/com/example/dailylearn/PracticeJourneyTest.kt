@@ -28,6 +28,9 @@ import androidx.compose.ui.test.performScrollToNode
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.di.PracticeHost
 import com.example.dailylearn.feature.flashcard.data.deckStore
+import com.example.dailylearn.feature.flashcard.domain.DeckImportRequest
+import com.example.dailylearn.feature.flashcard.domain.DeckImportSource
+import com.example.dailylearn.feature.flashcard.domain.SharedCard
 import com.example.dailylearn.ui.theme.DailyLearnTheme
 import java.util.UUID
 import org.junit.Rule
@@ -58,9 +61,13 @@ class PracticeJourneyTest {
         }
     }
 
-    @Test fun studyTenCardsSubmitOneWrongAndOpenSource() {
+    @Test fun studyImportedChatDeckSubmitOneWrongAndOpenSource() {
         val session = StudySession(UUID.randomUUID().toString(), "", "offline", "")
         val decks = deckStore(app.activity)
+        val imported = runBlocking {
+            decks.import(session, DeckImportRequest("quiz-chat-message", DeckImportSource.CHAT, "Multiplication",
+                "Math", (1..12).map { SharedCard("7 times $it", (7 * it).toString()) }))
+        }
         val context = app.activity.applicationContext
         app.setContent {
             LaunchedEffect(session) { recordPractice(context, session, decks) { session.userId } }
@@ -84,6 +91,11 @@ class PracticeJourneyTest {
         val counts = app.activity.getString(R.string.attempt_counts, 0, 1, 9)
         await(counts)
         runBlocking {
+            val attempt = attemptStore(context).history(session).single()
+            check(attempt.exam.deckId == imported.deckId)
+            check(attempt.exam.questions.map { it.prompt } == (1..10).map { "7 times $it" })
+        }
+        runBlocking {
             withTimeout(15_000) {
                 val day = journey.observeDates(session.userId).first { it.isNotEmpty() }.single()
                 attemptStore(context).pending(session).first { it.isEmpty() }
@@ -93,8 +105,8 @@ class PracticeJourneyTest {
         scrollTo(R.string.attempt_card)
         click(R.string.attempt_card)
         await(label(R.string.practice_source))
-        app.waitUntil(10_000) { app.onAllNodesWithText("7 × 1\n\n7").fetchSemanticsNodes().isNotEmpty() }
-        app.onNodeWithText("7 × 1\n\n7").assertIsDisplayed()
+        app.waitUntil(10_000) { app.onAllNodesWithText("7 times 1\n\n7").fetchSemanticsNodes().isNotEmpty() }
+        app.onNodeWithText("7 times 1\n\n7").assertIsDisplayed()
     }
 
     private fun label(id: Int) = app.activity.getString(id)
