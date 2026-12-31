@@ -126,4 +126,3 @@ private class FakeCommunityBoard(private var current: CommunityPost) : Community
     override suspend fun reviewQueue() = emptyList<ModerationItem>()
     override suspend fun resolve(target: ReportTarget, status: ModerationStatus) = Unit
 }
-
