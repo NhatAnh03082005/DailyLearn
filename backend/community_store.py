@@ -207,9 +207,26 @@ class CommunityStore:
                 raise SolveError("FORBIDDEN")
             if row["status"] != "VISIBLE":
                 raise SolveError("NOT_FOUND")
+            existing_payload = json.loads(row["payload"])
+            if "resolved" in existing_payload:
+                payload["resolved"] = existing_payload["resolved"]
+                encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True)
             db.execute("UPDATE items SET payload = ? WHERE kind = 'POST' AND id = ?",
                        (encoded, post_id))
             return self._public(self._item(db, "POST", post_id), db, actor)
+
+    def set_resolved(self, actor, post_id, resolved):
+        with self._transaction(write=True) as db:
+            row = self._item(db, "POST", post_id)
+            if row["owner"] != actor.uid:
+                raise SolveError("FORBIDDEN")
+            if row["status"] != "VISIBLE":
+                raise SolveError("NOT_FOUND")
+            payload = json.loads(row["payload"])
+            payload["resolved"] = resolved
+            db.execute("UPDATE items SET payload = ? WHERE kind = 'POST' AND id = ?",
+                       (json.dumps(payload, ensure_ascii=False, sort_keys=True), post_id))
+            return {"resolved": resolved, "id": post_id}
 
     def delete_post(self, actor, post_id):
         with self._transaction(write=True) as db:

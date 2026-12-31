@@ -159,6 +159,24 @@ class CommunityTest(unittest.TestCase):
         self.request("PUT", f"posts/{post['id']}", "owner",
                      {**edited, "body": "gs://private/source.pdf"}, status=400)
 
+    def test_owner_can_mark_question_resolved_and_state_survives_edit(self):
+        self.accept("owner")
+        self.accept("reader")
+        post = self.post(request_id="resolved-post", body="Cần lời giải")
+        self.request("POST", f"posts/{post['id']}/resolved", "reader", {"resolved": True}, status=403)
+        self.assertEqual(
+            self.request("POST", f"posts/{post['id']}/resolved", "owner", {"resolved": True}),
+            {"resolved": True, "id": post["id"]},
+        )
+        self.assertTrue(self.request("GET", f"posts/{post['id']}", "reader")["resolved"])
+        self.request("PUT", f"posts/{post['id']}", "owner",
+                     {"type": "QUESTION", "body": "Cần lời giải cập nhật"})
+        self.assertTrue(self.request("GET", f"posts/{post['id']}", "reader")["resolved"])
+        self.assertEqual(
+            self.request("POST", f"posts/{post['id']}/resolved", "owner", {"resolved": False}),
+            {"resolved": False, "id": post["id"]},
+        )
+
     def test_owner_can_delete_post_and_deleted_content_disappears(self):
         self.accept("owner")
         self.accept("reader")

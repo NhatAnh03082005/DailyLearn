@@ -37,6 +37,10 @@ class SaveBody(Body):
     saved: bool
 
 
+class ResolvedBody(Body):
+    resolved: bool
+
+
 class PostBody(Body):
     requestId: Identifier
     type: Literal["QUESTION", "SOLUTION"]
@@ -157,6 +161,11 @@ def register_community(app, access, store):
             if field is not None:
                 payload[key] = public_text(field)
         return response(await run_in_threadpool(store.publish, user, "POST", body.requestId, payload))
+
+    @app.post(f"{prefix}/posts/{{post_id}}/resolved")
+    async def resolve_post(request: Request, post_id: Identifier):
+        user, body = await document_request(request, access, ResolvedBody)
+        return response(await run_in_threadpool(store.set_resolved, user, post_id, body.resolved))
 
     @app.delete(f"{prefix}/posts/{{post_id}}")
     async def delete_post(request: Request, post_id: Identifier):
