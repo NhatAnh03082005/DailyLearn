@@ -4,5 +4,24 @@ service firebase.storage {
     match /users/{ownerId}/{objectPath=**} {
       allow read, write: if request.auth != null && request.auth.uid == ownerId;
     }
+    // F-CD08 trial. Rules perform server-side membership checks on every request.
+    match /studyChatAttachments/{roomId}/{messageId}/{attachmentId}/{ownerId} {
+      function member() {
+        return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
+          && request.auth.uid in firestore.get(/databases/(default)/documents/studyConversations/$(roomId)).data.memberIds;
+      }
+      function published() {
+        let message = firestore.get(/databases/(default)/documents/studyConversations/$(roomId)/messages/$(messageId));
+        return message.data.senderId == ownerId && message.data.attachment.id == attachmentId;
+      }
+      allow read: if member() && (request.auth.uid == ownerId || published());
+      // Create only: an existing attachment is immutable. The 10 MiB cap is provisional (P11).
+      allow create: if member() && request.auth.uid == ownerId
+        && resource == null
+        && messageId.matches('^[A-Za-z0-9_-]{1,128}$') && attachmentId.matches('^[A-Za-z0-9_-]{1,128}$')
+        && request.resource.size > 0 && request.resource.size <= 10485760
+        && request.resource.contentType in ['application/pdf', 'image/jpeg', 'image/png', 'image/webp'];
+      allow update, delete: if false;
+    }
   }
 }

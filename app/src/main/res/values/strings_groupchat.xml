@@ -27,4 +27,21 @@
     <string name="groupchat_error_not_found">This conversation or message is no longer available.</string>
     <plurals name="groupchat_members"><item quantity="one">%d member</item><item quantity="other">%d members</item></plurals>
     <plurals name="groupchat_unread"><item quantity="one">%d unread</item><item quantity="other">%d unread</item></plurals>
+    <string name="groupchat_attach">Attach</string>
+    <string name="groupchat_file_limit">PDF or image · up to 10 MiB per file</string>
+    <string name="groupchat_open_file">Open</string>
+    <string name="groupchat_decks">Deck</string>
+    <string name="groupchat_discard_pending">Remove from queue</string>
+    <string name="groupchat_queued">Pending confirmation</string>
+    <string name="groupchat_choose_deck">Choose a deck</string>
+    <string name="groupchat_preview_deck">Review before sharing</string>
+    <string name="groupchat_no_decks">There are no decks with cards to share.</string>
+    <string name="groupchat_deck_summary">Shared deck · %1$d cards</string>
+    <string name="groupchat_add_deck">Add to practice</string>
+    <string name="groupchat_deck_added">The deck was added to practice.</string>
+    <string name="groupchat_deck_already">This deck has already been added.</string>
+    <string name="groupchat_add_pdf">Add PDF to library</string>
+    <string name="groupchat_pdf_added">The PDF was added to your library upload queue.</string>
+    <string name="groupchat_pdf_already">This PDF has already been added to your library.</string>
+    <string name="groupchat_dismiss">Dismiss</string>
 </resources>

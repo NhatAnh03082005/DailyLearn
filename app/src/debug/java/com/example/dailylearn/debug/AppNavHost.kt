@@ -299,7 +299,8 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
                 val chat = remember(fixture.session.userId, fixture.session.workspaceId) {
                     GroupChatModule.create(context, fixture.session.userId, fixture.session.workspaceId)
                 }
-                val model = viewModel<ChatRoomViewModel> { ChatRoomViewModel(chat, id) }
+                val files = remember(chat, fixture.session) { GroupChatModule.files(context, fixture.session, chat) }
+                val model = viewModel<ChatRoomViewModel> { ChatRoomViewModel(chat, id, files) }
                 ChatRoomScreen(model, back)
             }
         }

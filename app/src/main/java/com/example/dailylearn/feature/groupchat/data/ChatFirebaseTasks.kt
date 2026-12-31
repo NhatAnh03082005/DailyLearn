@@ -5,6 +5,7 @@ import com.example.dailylearn.core.data.StudyDataException
 import com.google.android.gms.tasks.Task
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.storage.StorageException
 import java.util.concurrent.Executor
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
@@ -29,6 +30,13 @@ internal suspend fun <T> Task<T>.await(): T = suspendCancellableCoroutine { cont
 internal fun Throwable.toErrorCode(): ErrorCode = when (this) {
     is StudyDataException -> code
     is FirebaseNetworkException, is java.net.UnknownHostException, is java.net.ConnectException -> ErrorCode.OFFLINE
+    is StorageException -> when (errorCode) {
+        StorageException.ERROR_NOT_AUTHENTICATED -> ErrorCode.UNAUTHENTICATED
+        StorageException.ERROR_NOT_AUTHORIZED -> ErrorCode.FORBIDDEN
+        StorageException.ERROR_OBJECT_NOT_FOUND -> ErrorCode.NOT_FOUND
+        StorageException.ERROR_QUOTA_EXCEEDED -> ErrorCode.QUOTA_EXCEEDED
+        else -> ErrorCode.UNAVAILABLE
+    }
     is FirebaseFirestoreException -> when (code) {
         FirebaseFirestoreException.Code.UNAVAILABLE -> ErrorCode.OFFLINE
         FirebaseFirestoreException.Code.PERMISSION_DENIED -> ErrorCode.FORBIDDEN

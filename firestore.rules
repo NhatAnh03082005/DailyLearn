@@ -38,10 +38,30 @@ service cloud.firestore {
           return request.auth != null && request.auth.token.firebase.sign_in_provider != 'anonymous'
             && request.auth.uid in get(/databases/$(database)/documents/studyConversations/$(conversationId)).data.memberIds;
         }
+        // P11: 10 MiB is a provisional PDF/image test limit, pending team agreement.
+        function validAttachment(a) {
+          return a is map && a.keys().hasAll(['id', 'name', 'mime', 'sizeBytes', 'sha256'])
+            && a.keys().hasOnly(['id', 'name', 'mime', 'sizeBytes', 'sha256'])
+            && a.id is string && a.id.matches('^[A-Za-z0-9_-]{1,128}$')
+            && a.name is string && a.name.size() > 0 && a.name.size() <= 255
+            && a.name == request.resource.data.text
+            && a.mime in ['application/pdf', 'image/jpeg', 'image/png', 'image/webp']
+            && a.sizeBytes is int && a.sizeBytes > 0 && a.sizeBytes <= 10485760
+            && a.sha256 is string && a.sha256.matches('^[0-9a-f]{64}$');
+        }
+        function validDeck(d) {
+          return d is map && d.keys().hasAll(['title', 'topic', 'cards'])
+            && d.keys().hasOnly(['title', 'topic', 'cards'])
+            && d.title is string && d.title.size() > 0 && d.title == request.resource.data.text
+            && d.topic is string && d.topic.size() > 0 && d.cards is list && d.cards.size() > 0;
+        }
         allow read: if member();
         allow create: if member()
-          && request.resource.data.keys().hasOnly(['senderId', 'text', 'sentAt', 'sequence'])
+          && request.resource.data.keys().hasOnly(['senderId', 'text', 'sentAt', 'sequence', 'attachment', 'deck'])
           && request.resource.data.keys().hasAll(['senderId', 'text', 'sentAt', 'sequence'])
+          && (!('attachment' in request.resource.data) || validAttachment(request.resource.data.attachment))
+          && (!('deck' in request.resource.data) || validDeck(request.resource.data.deck))
+          && !(('attachment' in request.resource.data) && ('deck' in request.resource.data))
           && request.resource.data.senderId == request.auth.uid
           && request.resource.data.text is string && request.resource.data.text.size() > 0
           && request.resource.data.sentAt == request.time

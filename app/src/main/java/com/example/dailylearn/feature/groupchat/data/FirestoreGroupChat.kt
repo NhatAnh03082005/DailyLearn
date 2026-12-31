@@ -3,6 +3,10 @@ package com.example.dailylearn.feature.groupchat.data
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.feature.groupchat.domain.ChatMessage
+import com.example.dailylearn.feature.groupchat.domain.ChatFile
+import com.example.dailylearn.feature.groupchat.domain.ChatFileType
+import com.example.dailylearn.feature.groupchat.domain.ChatDeck
+import com.example.dailylearn.feature.groupchat.domain.ChatCard
 import com.example.dailylearn.feature.groupchat.domain.ChatSnapshot
 import com.example.dailylearn.feature.groupchat.domain.ChatValidation
 import com.example.dailylearn.feature.groupchat.domain.Conversation
@@ -129,7 +133,8 @@ internal class FirestoreGroupChat(
                             val sequence = doc.getLong("sequence")?.takeIf { it > 0 } ?: return@mapNotNull null
                             val sender = doc.getString("senderId") ?: return@mapNotNull null
                             val text = doc.getString("text") ?: return@mapNotNull null
-                            ChatMessage(doc.id, sender, text, MessagePosition(sequence, doc.id))
+                            ChatMessage(doc.id, sender, text, MessagePosition(sequence, doc.id), parseFile(doc.get("attachment")),
+                                parseDeck(doc.get("deck")))
                         }
                         trySend(MessageBatch(messages, snapshot.metadata.isFromCache))
                     }
@@ -276,6 +281,63 @@ internal class FirestoreGroupChat(
         requireSession()
     }
 
+    /** Publish only after upload. The caller keeps the same message ID across retries. */
+    suspend fun publishFile(roomId: String, messageId: String, file: ChatFile) {
+        if (!file.isValid()) throw StudyDataException(ErrorCode.INVALID_INPUT)
+        publishPayload(roomId, messageId, file.name, "attachment", file.toMap())
+    }
+
+    suspend fun publishDeck(roomId: String, messageId: String, deck: ChatDeck) {
+        if (!deck.isValid()) throw StudyDataException(ErrorCode.INVALID_INPUT)
+        publishPayload(roomId, messageId, deck.title, "deck", deck.toMap())
+    }
+
+    private suspend fun publishPayload(roomId: String, messageId: String, text: String,
+        field: String, metadata: Map<String, Any>) = sendLock.withLock {
+        requireSession()
+        if (!ChatValidation.validId(roomId) || !ChatValidation.validId(messageId))
+            throw StudyDataException(ErrorCode.INVALID_INPUT)
+        val room = rooms.document(roomId)
+        val ref = room.collection("messages").document(messageId)
+        val committed = withTimeoutOrNull(8_000) {
+            var sent = false
+            var contentionRetries = 0
+            while (!sent) {
+                val observed = AtomicLong(-1)
+                try {
+                    firestore.runTransaction { tx ->
+                        val previousMessage = tx.get(ref)
+                        if (previousMessage.exists()) {
+                            if (previousMessage.getString("senderId") != userId ||
+                                previousMessage.getString("text") != text || previousMessage.get(field) != metadata)
+                                throw StudyDataException(ErrorCode.CONFLICT)
+                        } else {
+                            val previous = tx.get(room).getLong("lastSequence") ?: throw StudyDataException(ErrorCode.UNAVAILABLE)
+                            if (previous < 0 || previous == Long.MAX_VALUE) throw StudyDataException(ErrorCode.UNAVAILABLE)
+                            observed.set(previous)
+                            val sequence = previous + 1
+                            tx.set(ref, mapOf("senderId" to userId, "text" to text,
+                                "sentAt" to FieldValue.serverTimestamp(), "sequence" to sequence, field to metadata))
+                            tx.update(room, mapOf("lastSequence" to sequence, "lastMessageId" to messageId))
+                        }
+                    }.await()
+                    sent = true
+                } catch (failure: FirebaseFirestoreException) {
+                    if (failure.code != FirebaseFirestoreException.Code.PERMISSION_DENIED || observed.get() < 0) throw failure
+                    val current = room.get(Source.SERVER).await()
+                    requireSession()
+                    if (userId !in (current.get("memberIds") as? List<*>).orEmpty() ||
+                        (current.getLong("lastSequence") ?: -1) <= observed.get()) throw failure
+                    if (++contentionRetries > 3) throw StudyDataException(ErrorCode.UNAVAILABLE)
+                    delay(50L * contentionRetries)
+                }
+            }
+            true
+        } ?: false
+        if (!committed) throw StudyDataException(ErrorCode.UNAVAILABLE)
+        requireSession()
+    }
+
     private suspend fun <T> call(block: suspend () -> T): T = try { block() }
     catch (failure: CancellationException) { throw failure }
     catch (failure: Exception) { throw StudyDataException(failure.toErrorCode()) }
@@ -294,4 +356,35 @@ internal class FirestoreGroupChat(
         val id = doc.getString("messageId") ?: return null
         return MessagePosition(sequence, id)
     }
+}
+
+internal fun ChatFile.toMap(): Map<String, Any> = mapOf(
+    "id" to attachmentId, "name" to name, "mime" to type.mime, "sizeBytes" to sizeBytes, "sha256" to sha256,
+)
+
+internal fun parseFile(value: Any?): ChatFile? {
+    val map = value as? Map<*, *> ?: return null
+    val file = ChatFile(
+        map["id"] as? String ?: return null,
+        map["name"] as? String ?: return null,
+        ChatFileType.fromMime(map["mime"] as? String ?: return null) ?: return null,
+        map["sizeBytes"] as? Long ?: return null,
+        map["sha256"] as? String ?: return null,
+    )
+    return file.takeIf { it.isValid() }
+}
+
+internal fun ChatDeck.toMap(): Map<String, Any> = mapOf("title" to title, "topic" to topic,
+    "cards" to cards.map { mapOf("question" to it.question, "answer" to it.answer) })
+
+internal fun parseDeck(value: Any?): ChatDeck? {
+    val map = value as? Map<*, *> ?: return null
+    if (map.keys != setOf("title", "topic", "cards")) return null
+    val cards = (map["cards"] as? List<*>)?.map { raw ->
+        val card = raw as? Map<*, *> ?: return null
+        if (card.keys != setOf("question", "answer")) return null
+        ChatCard(card["question"] as? String ?: return null, card["answer"] as? String ?: return null)
+    } ?: return null
+    return ChatDeck(map["title"] as? String ?: return null, map["topic"] as? String ?: return null, cards)
+        .takeIf { it.isValid() }
 }

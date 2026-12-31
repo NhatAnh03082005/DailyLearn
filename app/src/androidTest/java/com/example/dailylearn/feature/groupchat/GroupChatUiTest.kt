@@ -3,12 +3,22 @@ package com.example.dailylearn.feature.groupchat
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.feature.groupchat.domain.ChatSnapshot
+import com.example.dailylearn.feature.groupchat.domain.ChatMessage
+import com.example.dailylearn.feature.groupchat.domain.ChatDeck
+import com.example.dailylearn.feature.groupchat.domain.ChatCard
+import com.example.dailylearn.feature.groupchat.domain.ChatFile
+import com.example.dailylearn.feature.groupchat.domain.ChatFileType
+import com.example.dailylearn.feature.groupchat.domain.ChatFileRepository
+import com.example.dailylearn.feature.groupchat.domain.PendingChatFile
+import com.example.dailylearn.feature.groupchat.domain.ShareableDeck
 import com.example.dailylearn.feature.groupchat.domain.Conversation
 import com.example.dailylearn.feature.groupchat.domain.ConversationListing
 import com.example.dailylearn.feature.groupchat.domain.GroupChatRepository
@@ -62,6 +72,30 @@ class GroupChatUiTest {
         compose.setContent { DailyLearnTheme { ChatRoomScreen(model, {}) } }
         compose.onNodeWithText(context.getString(R.string.groupchat_error_conflict)).assertIsDisplayed()
     }
+
+    @Test fun previewsDeckBeforeSendingAndImportsReceivedAttachments() {
+        val chat = FakeChat()
+        val files = FakeFiles()
+        val model = ChatRoomViewModel(chat, "room", files)
+        compose.setContent { DailyLearnTheme { ChatRoomScreen(model, {}) } }
+        compose.onNodeWithText(context.getString(R.string.groupchat_decks)).performClick()
+        compose.onNodeWithText("Algebra deck").performClick()
+        compose.onNodeWithText("What is 2+2?", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText(context.getString(R.string.groupchat_send)).onLast().performClick()
+        compose.waitUntil(5_000) { files.sentDeck == files.deck }
+
+        val file = ChatFile("file-id", "lesson.pdf", ChatFileType.PDF, 8, "a".repeat(64))
+        chat.showMessages(listOf(
+            ChatMessage("pdf", "bob", "lesson.pdf", MessagePosition(1, "pdf"), file = file),
+            ChatMessage("deck", "bob", files.deck.title, MessagePosition(2, "deck"), deck = files.deck),
+        ))
+        compose.onNodeWithText(context.getString(R.string.groupchat_add_pdf)).performClick()
+        compose.waitUntil(5_000) { files.importedPdf == "pdf" }
+        compose.onNodeWithText(context.getString(R.string.groupchat_pdf_added)).assertIsDisplayed()
+        compose.onNodeWithText(context.getString(R.string.groupchat_add_deck)).performClick()
+        compose.waitUntil(5_000) { files.importedDeck == "deck" }
+        compose.onNodeWithText(context.getString(R.string.groupchat_deck_added)).assertIsDisplayed()
+    }
 }
 
 private class FakeChat : GroupChatRepository {
@@ -69,10 +103,12 @@ private class FakeChat : GroupChatRepository {
     override val workspaceId = "study"
     var createdMembers: List<String> = emptyList()
     private val pending = MutableStateFlow<List<PendingMessage>>(emptyList())
+    private val snapshot = MutableStateFlow(ChatSnapshot(emptyList(), null))
     fun failMessage() { pending.value = listOf(PendingMessage("message", "room", "Hello", ErrorCode.CONFLICT)) }
+    fun showMessages(messages: List<ChatMessage>) { snapshot.value = ChatSnapshot(messages, null) }
     override fun observeConversations() = flowOf(ConversationListing(emptyList(), false))
     override fun observeConversation(id: String) = flowOf(Conversation(id, "Study room", listOf("alice", "bob")))
-    override fun observeSnapshot(id: String) = flowOf(ChatSnapshot(emptyList(), null))
+    override fun observeSnapshot(id: String): Flow<ChatSnapshot> = snapshot
     override fun observeOutbox(id: String): Flow<List<PendingMessage>> = pending
     override suspend fun createConversation(title: String, members: List<String>, requestId: String): String {
         createdMembers = members
@@ -82,4 +118,21 @@ private class FakeChat : GroupChatRepository {
     override suspend fun retry(roomId: String, messageId: String) = Unit
     override suspend fun retryPending() = Unit
     override suspend fun markRead(roomId: String, position: MessagePosition) = Unit
+}
+
+private class FakeFiles : ChatFileRepository {
+    val deck = ChatDeck("Algebra deck", "Math", listOf(ChatCard("What is 2+2?", "4")))
+    var sentDeck: ChatDeck? = null
+    var importedPdf: String? = null
+    var importedDeck: String? = null
+    override fun observePending(roomId: String): Flow<List<PendingChatFile>> = flowOf(emptyList())
+    override suspend fun send(roomId: String, contentUri: String) = Unit
+    override suspend fun retry(roomId: String, messageId: String) = Unit
+    override suspend fun discardPending(roomId: String, messageId: String) = Unit
+    override suspend fun importPdf(roomId: String, message: ChatMessage): Boolean { importedPdf = message.id; return false }
+    override suspend fun prepareOpen(roomId: String, message: ChatMessage) = error("unused")
+    override suspend fun availableDecks() = listOf(ShareableDeck("local", deck.title))
+    override suspend fun previewDeck(id: String) = deck
+    override suspend fun sendDeck(roomId: String, deck: ChatDeck) { sentDeck = deck }
+    override suspend fun importDeck(roomId: String, message: ChatMessage): Boolean { importedDeck = message.id; return false }
 }
