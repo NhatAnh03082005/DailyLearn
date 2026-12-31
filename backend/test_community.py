@@ -145,6 +145,20 @@ class CommunityTest(unittest.TestCase):
         self.assertEqual(second, {"liked": False, "likeCount": 0})
         self.assertFalse(self.request("GET", f"posts/{post['id']}", "reader")["likedByViewer"])
 
+    def test_owner_can_edit_post_and_other_accounts_cannot(self):
+        self.accept("owner")
+        self.accept("reader")
+        post = self.post(body="Nội dung ban đầu")
+        edited = {"type": "QUESTION", "body": "Nội dung đã sửa", "title": "Câu hỏi mới", "subject": "Đại số"}
+        updated = self.request("PUT", f"posts/{post['id']}", "owner", edited)
+        self.assertEqual(updated["id"], post["id"])
+        self.assertEqual(updated["body"], edited["body"])
+        self.assertEqual(updated["title"], edited["title"])
+        self.assertEqual(self.request("GET", f"posts/{post['id']}", "reader")["body"], edited["body"])
+        self.request("PUT", f"posts/{post['id']}", "reader", edited, status=403)
+        self.request("PUT", f"posts/{post['id']}", "owner",
+                     {**edited, "body": "gs://private/source.pdf"}, status=400)
+
     def test_saved_posts_are_idempotent_private_and_removable(self):
         self.accept("owner")
         self.accept("reader")

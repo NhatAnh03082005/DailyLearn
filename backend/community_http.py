@@ -50,6 +50,13 @@ class CommentBody(Body):
     body: str = Field(max_length=5_000)
 
 
+class EditPostBody(Body):
+    type: Literal["QUESTION", "SOLUTION"]
+    body: str = Field(max_length=25_000)
+    title: str | None = Field(default=None, max_length=200)
+    subject: str | None = Field(default=None, max_length=120)
+
+
 class Card(Body):
     question: str
     answer: str
@@ -150,6 +157,16 @@ def register_community(app, access, store):
             if field is not None:
                 payload[key] = public_text(field)
         return response(await run_in_threadpool(store.publish, user, "POST", body.requestId, payload))
+
+    @app.put(f"{prefix}/posts/{{post_id}}")
+    async def edit_post(request: Request, post_id: Identifier):
+        user, body = await document_request(request, access, EditPostBody, max_bytes=131_072)
+        payload = {"type": body.type, "body": public_text(body.body)}
+        for key in ("title", "subject"):
+            field = getattr(body, key)
+            if field is not None:
+                payload[key] = public_text(field)
+        return response(await run_in_threadpool(store.update_post, user, post_id, payload))
 
     @app.post(f"{prefix}/posts/{{post_id}}/save")
     async def save_post(request: Request, post_id: Identifier):

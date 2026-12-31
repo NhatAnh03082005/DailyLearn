@@ -196,6 +196,21 @@ class CommunityStore:
             """, (item_id, kind, actor.uid, parent, request_id, encoded, time.time_ns() // 1_000_000))
             return self._public(self._item(db, kind, item_id), db, actor)
 
+    def update_post(self, actor, post_id, payload):
+        encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+        with self._transaction(write=True) as db:
+            accepted = db.execute("SELECT version FROM terms WHERE uid = ?", (actor.uid,)).fetchone()
+            if not accepted or accepted["version"] != self.terms_version:
+                raise SolveError("FORBIDDEN")
+            row = self._item(db, "POST", post_id)
+            if row["owner"] != actor.uid:
+                raise SolveError("FORBIDDEN")
+            if row["status"] != "VISIBLE":
+                raise SolveError("NOT_FOUND")
+            db.execute("UPDATE items SET payload = ? WHERE kind = 'POST' AND id = ?",
+                       (encoded, post_id))
+            return self._public(self._item(db, "POST", post_id), db, actor)
+
     def list_items(self, actor, kind, parent="", before=None):
         with self._transaction() as db:
             if kind == "COMMENT":
