@@ -24,6 +24,8 @@ import com.example.dailylearn.feature.community.presentation.CommunityBlocksScre
 import com.example.dailylearn.feature.community.presentation.CommunityComposerScreen
 import com.example.dailylearn.feature.community.presentation.CommunityComposerViewModel
 import com.example.dailylearn.feature.community.presentation.CommunityDeckLibrary
+import com.example.dailylearn.feature.community.presentation.CommunityEditPostScreen
+import com.example.dailylearn.feature.community.presentation.CommunityAuthorActions
 import com.example.dailylearn.feature.community.presentation.CommunityFeedScreen
 import com.example.dailylearn.feature.community.presentation.CommunityFeedViewModel
 import com.example.dailylearn.feature.community.presentation.CommunityModerationScreen
@@ -45,6 +47,7 @@ private const val SHARE = "$COMMUNITY_BOARD_ROUTE/share"
 private const val BLOCKS = "$COMMUNITY_BOARD_ROUTE/blocks"
 private const val MODERATION = "$COMMUNITY_BOARD_ROUTE/moderation"
 private const val MINE = "$COMMUNITY_BOARD_ROUTE/mine"
+private const val EDIT = "$COMMUNITY_BOARD_ROUTE/edit"
 private const val SAVED = "$COMMUNITY_BOARD_ROUTE/saved"
 
 internal fun communityShareRoute(deckId: String) = "$SHARE/${Uri.encode(deckId)}"
@@ -100,7 +103,11 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
             CommunityLikeButton(board, post, model::refresh)
             CommunityShareButton(post)
             CommunitySaveButton(board, post, model::refresh)
+            CommunityAuthorActions(board, post, { navigate(EDIT + "/" + Uri.encode(post.id)) }, model::refresh)
         })
+    }
+    composable(EDIT + "/{id}") {
+        CommunityEditPostScreen(board, requireNotNull(it.arguments?.getString("id")), onBack)
     }
     composable(SAVED) {
         val model = viewModel {

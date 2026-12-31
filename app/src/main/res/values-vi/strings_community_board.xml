@@ -27,6 +27,14 @@
     <string name="community_unsave">Bỏ lưu</string>
     <string name="community_my_posts">Bài đã đăng</string>
     <string name="community_saved_posts">Bài đã lưu</string>
+    <string name="community_edit_post">Sửa bài</string>
+    <string name="community_edit">Sửa</string>
+    <string name="community_delete">Xóa</string>
+    <string name="community_delete_confirm">Bạn có chắc muốn xóa bài này không?</string>
+    <string name="community_save_changes">Lưu thay đổi</string>
+    <string name="community_mark_resolved">Đánh dấu đã giải quyết</string>
+    <string name="community_mark_unresolved">Bỏ trạng thái đã giải quyết</string>
+    <string name="community_resolved">Đã giải quyết</string>
     <string name="community_comments">Bình luận</string>
     <string name="community_comments_empty">Hãy là người bình luận đầu tiên.</string>
     <string name="community_comment_hint">Viết bình luận</string>

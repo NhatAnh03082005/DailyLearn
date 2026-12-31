@@ -92,7 +92,7 @@ internal fun CommunityFeedScreen(
                             }
                         }
                         items(visible, key = { "${it.authorId}:${it.id}" }) { post ->
-                            CommunityPostCard(post.content) { postActions(post) }
+                            CommunityPostCard(post.content, resolved = post.resolved) { postActions(post) }
                         }
                         if (current.next != null) item {
                             current.pageError?.let { StudyError(it) }
@@ -108,7 +108,11 @@ internal fun CommunityFeedScreen(
 }
 
 @Composable
-internal fun CommunityPostCard(content: CommunityPostContent, actions: @Composable () -> Unit = {}) {
+internal fun CommunityPostCard(
+    content: CommunityPostContent,
+    resolved: Boolean = false,
+    actions: @Composable () -> Unit = {},
+) {
     StudyPanel {
         val type = stringResource(content.type.labelResource)
         Text(
@@ -119,6 +123,7 @@ internal fun CommunityPostCard(content: CommunityPostContent, actions: @Composab
             Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
         Text(content.body)
+        if (resolved) Text(stringResource(R.string.community_resolved))
         actions()
     }
 }

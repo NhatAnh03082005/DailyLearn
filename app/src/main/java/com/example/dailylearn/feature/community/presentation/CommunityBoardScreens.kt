@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +43,7 @@ import com.example.dailylearn.feature.community.domain.CommunityDeckContent
 import com.example.dailylearn.feature.community.domain.CommunityDeckImport
 import com.example.dailylearn.feature.community.domain.CommunityPage
 import com.example.dailylearn.feature.community.domain.CommunityPost
+import com.example.dailylearn.feature.community.domain.CommunityPostContent
 import com.example.dailylearn.feature.community.domain.CommunityTerms
 import com.example.dailylearn.feature.community.domain.CommunityDeck
 import com.example.dailylearn.feature.community.domain.CommunityDeckSummary
@@ -293,7 +295,7 @@ internal fun CommunityThreadScreen(
     FeatureScreen(stringResource(R.string.community_thread), onBack) {
         ActionFeedback(loading, if (unavailable) null else ({ load() }))
         if (page != null && !unavailable) {
-            post?.let { CommunityPostCard(it.content) }
+            post?.let { CommunityPostCard(it.content, resolved = it.resolved) }
             Text(stringResource(R.string.community_comments), style = MaterialTheme.typography.titleMedium)
             if (page?.items?.isEmpty() == true) Text(stringResource(R.string.community_comments_empty))
             page?.items.orEmpty().forEach { comment ->
@@ -433,6 +435,88 @@ internal fun CommunityShareButton(post: CommunityPost) {
             shareTitle,
         ))
     }) { Text(stringResource(R.string.community_share)) }
+}
+
+
+@Composable
+internal fun CommunityEditPostScreen(
+    board: CommunityBoard,
+    postId: String,
+    onBack: () -> Unit,
+) {
+    val action = rememberAction()
+    var post by remember(board, postId) { mutableStateOf<CommunityPost?>(null) }
+    var title by rememberSaveable(postId) { mutableStateOf("") }
+    var subject by rememberSaveable(postId) { mutableStateOf("") }
+    var body by rememberSaveable(postId) { mutableStateOf("") }
+    fun load() = action.run {
+        val loaded = board.post(postId)
+        post = loaded
+        title = loaded.content.title.orEmpty()
+        subject = loaded.content.subject.orEmpty()
+        body = loaded.content.body
+    }
+    LaunchedEffect(board, postId) { load() }
+    FeatureScreen(stringResource(R.string.community_edit_post), onBack) {
+        ActionFeedback(action, if (post == null) ::load else null)
+        post?.let { current ->
+            OutlinedTextField(title, { title = it }, label = { Text(stringResource(R.string.community_title_optional)) })
+            OutlinedTextField(subject, { subject = it }, label = { Text(stringResource(R.string.community_subject_optional)) })
+            OutlinedTextField(body, { body = it }, label = { Text(stringResource(R.string.community_body)) },
+                minLines = 5, modifier = Modifier.fillMaxWidth())
+            Button(enabled = !action.busy && body.isNotBlank(), onClick = {
+                action.run {
+                    board.editPost(
+                        postId,
+                        CommunityPostContent(current.content.type, body.trim(), title.trim().ifEmpty { null },
+                            subject.trim().ifEmpty { null }),
+                    )
+                    onBack()
+                }
+            }) { Text(stringResource(R.string.community_save_changes)) }
+        }
+    }
+}
+
+@Composable
+internal fun CommunityAuthorActions(
+    board: CommunityBoard,
+    post: CommunityPost,
+    onEdit: () -> Unit,
+    onChanged: () -> Unit,
+) {
+    val action = rememberAction()
+    var confirmDelete by rememberSaveable(post.id) { mutableStateOf(false) }
+    FlowRow {
+        TextButton(enabled = !action.busy, onClick = onEdit) {
+            Text(stringResource(R.string.community_edit))
+        }
+        TextButton(enabled = !action.busy, onClick = { confirmDelete = true }) {
+            Text(stringResource(R.string.community_delete))
+        }
+        TextButton(enabled = !action.busy, onClick = {
+            action.run {
+                board.setResolved(post.id, !post.resolved)
+                onChanged()
+            }
+        }) {
+            Text(stringResource(if (post.resolved) R.string.community_mark_unresolved else R.string.community_mark_resolved))
+        }
+    }
+    ActionFeedback(action)
+    if (confirmDelete) {
+        ConfirmCommunityAction(
+            R.string.community_delete,
+            R.string.community_delete_confirm,
+            { confirmDelete = false },
+        ) {
+            confirmDelete = false
+            action.run {
+                board.deletePost(post.id)
+                onChanged()
+            }
+        }
+    }
 }
 
 @Composable
