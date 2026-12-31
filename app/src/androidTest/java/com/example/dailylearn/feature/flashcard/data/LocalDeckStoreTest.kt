@@ -68,6 +68,38 @@ class LocalDeckStoreTest {
     }
 
     @Test
+    fun chatImportDeduplicatesPerWorkspaceAndCanBeAddedAgainAfterDeletion() = runBlocking {
+        val sender = owner.copy(userId = "sender")
+        val sourceId = store.saveDeck(sender, null, "Shared deck", "Math")
+        repeat(128) { store.saveCard(sender, sourceId, null, "Question $it", "Answer $it") }
+        val content = store.read(sender, sourceId)
+        val request = DeckImportRequest("chat-message", DeckImportSource.CHAT,
+            content.title, content.topic, content.cards)
+        val first = store.import(owner, request)
+        assertFalse(first.alreadyImported)
+        assertEquals(128, first.cardCount)
+        assertEquals(first.copy(alreadyImported = true), store.import(owner, request))
+        val distinctWorkspace = store.import(other, request)
+        assertFalse(distinctWorkspace.alreadyImported)
+        assertTrue(distinctWorkspace.deckId != first.deckId)
+        val original = store.decks(sender).single()
+        val copy = store.decks(owner).single()
+        assertEquals(content, store.read(owner, copy.id))
+        assertTrue(copy.id != sourceId)
+        assertTrue(copy.cards.map { it.id }.intersect(original.cards.map { it.id }.toSet()).isEmpty())
+        assertTrue(copy.cards.all { it.dueAtMillis == null && it.streak == 0 && it.citations.isEmpty() })
+
+        store.remove(sender, sourceId)
+        assertEquals(content, store.read(owner, first.deckId))
+        store.remove(owner, first.deckId)
+        val restored = store.import(owner, request)
+        assertFalse(restored.alreadyImported)
+        assertTrue(restored.deckId != first.deckId)
+        assertEquals(content, store.read(owner, restored.deckId))
+        assertEquals(content, store.read(other, distinctWorkspace.deckId))
+    }
+
+    @Test
     fun importedCopyResumesAndEmitsOnlyWhenFinished() = runBlocking {
         val request = DeckImportRequest("community:shared-001:1", DeckImportSource.COMMUNITY,
             "Đạo hàm cơ bản", "Toán", listOf(SharedCard("Đạo hàm của x^2 là bao nhiêu?", "2x")))

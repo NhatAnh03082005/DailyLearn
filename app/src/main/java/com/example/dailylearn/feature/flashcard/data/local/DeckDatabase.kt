@@ -46,6 +46,8 @@ internal data class CompletionRow(
     val delivered: Boolean = false,
 )
 
+internal data class ImportedDeck(val deckId: String, val importedCount: Int)
+
 @Dao
 internal interface DeckDao {
     @Query("SELECT * FROM study_decks WHERE userId=:uid AND workspaceId=:wid ORDER BY rowid")
@@ -53,6 +55,9 @@ internal interface DeckDao {
 
     @Query("SELECT * FROM study_decks WHERE userId=:uid AND workspaceId=:wid AND deckId=:id")
     suspend fun deck(uid: String, wid: String, id: String): DeckRow?
+
+    @Query("SELECT deckId, importedCount FROM study_decks WHERE userId=:uid AND workspaceId=:wid AND importId=:key ORDER BY rowid LIMIT 1")
+    suspend fun importedDeck(uid: String, wid: String, key: String): ImportedDeck?
 
     @Query("DELETE FROM study_decks WHERE userId=:uid AND workspaceId=:wid AND deckId=:id")
     suspend fun delete(uid: String, wid: String, id: String)

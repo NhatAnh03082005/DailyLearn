@@ -83,11 +83,12 @@ class ChatAttachmentIntegrationTest {
                 return DocumentImportResult("id", 1, UploadStatus.QUEUED, IndexStatus.PENDING, imports > 1)
             }
         }
+        val shared = ChatDeck("Math", "Algebra", (1..12).map { ChatCard("2 + $it?", (2 + it).toString()) })
         val decks = object : ChatDeckAccess {
             override suspend fun list() = emptyList<ShareableDeck>()
             override suspend fun read(id: String): ChatDeck = error("unused")
             override suspend fun import(importId: String, deck: ChatDeck): Boolean {
-                assertEquals(ChatDeck("Math", "Algebra", listOf(ChatCard("2+2?", "4"))), deck)
+                assertEquals(shared, deck)
                 if (firstImportId == null) firstImportId = importId else assertEquals(firstImportId, importId)
                 deckImports++
                 return deckImports > 1
@@ -120,7 +121,7 @@ class ChatAttachmentIntegrationTest {
             try { context.contentResolver.openOutputStream(imageUri)!!.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) } }
             finally { bitmap.recycle() }
             sender.send(room, imageUri.toString())
-            sender.sendDeck(room, ChatDeck("Math", "Algebra", listOf(ChatCard("2+2?", "4"))))
+            sender.sendDeck(room, shared)
             val pending = sender.observePending(room).first()
             assertTrue("Upload failed: $pending", pending.isEmpty())
             val snapshot = withTimeout(10_000) { aliceChat.observeSnapshot(room).first { state -> state.messages.count { it.file != null } == 2 } }
@@ -149,7 +150,17 @@ class ChatAttachmentIntegrationTest {
             assertTrue(integrated.importPdf(room, message))
             assertTrue(!integrated.importDeck(room, deckMessage))
             assertTrue(integrated.importDeck(room, deckMessage))
-            assertTrue(deckStore(context).decks(session).any { it.title == "Math" && it.cards.single().answer == "4" })
+            val store = deckStore(context)
+            val imported = store.decks(session).single()
+            assertEquals(shared.title, imported.title)
+            assertEquals(shared.topic, imported.topic)
+            assertEquals(shared.cards, imported.cards.map { ChatCard(it.question, it.answer) })
+            assertTrue(imported.cards.all { it.citations.isEmpty() && it.dueAtMillis == null })
+            store.remove(session, imported.id)
+            assertTrue(!integrated.importDeck(room, deckMessage))
+            val reimported = store.decks(session).single()
+            assertTrue(reimported.id != imported.id)
+            assertEquals(shared.cards, reimported.cards.map { ChatCard(it.question, it.answer) })
             withTimeout(45_000) {
                 services.library.observeDocuments(session).first { docs -> docs.any { it.metadata.uploadStatus == UploadStatus.UPLOADED } }
             }
