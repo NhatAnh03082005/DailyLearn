@@ -158,6 +158,11 @@ def register_community(app, access, store):
                 payload[key] = public_text(field)
         return response(await run_in_threadpool(store.publish, user, "POST", body.requestId, payload))
 
+    @app.delete(f"{prefix}/posts/{{post_id}}")
+    async def delete_post(request: Request, post_id: Identifier):
+        user = actor(request)
+        return response(await run_in_threadpool(store.delete_post, user, post_id))
+
     @app.put(f"{prefix}/posts/{{post_id}}")
     async def edit_post(request: Request, post_id: Identifier):
         user, body = await document_request(request, access, EditPostBody, max_bytes=131_072)

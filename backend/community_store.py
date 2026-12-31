@@ -211,6 +211,17 @@ class CommunityStore:
                        (encoded, post_id))
             return self._public(self._item(db, "POST", post_id), db, actor)
 
+    def delete_post(self, actor, post_id):
+        with self._transaction(write=True) as db:
+            row = self._item(db, "POST", post_id)
+            if row["owner"] != actor.uid:
+                raise SolveError("FORBIDDEN")
+            if row["status"] != "VISIBLE":
+                raise SolveError("NOT_FOUND")
+            db.execute("UPDATE items SET status = 'REMOVED' WHERE kind = 'POST' AND id = ?",
+                       (post_id,))
+            return {"deleted": True, "id": post_id}
+
     def list_items(self, actor, kind, parent="", before=None):
         with self._transaction() as db:
             if kind == "COMMENT":

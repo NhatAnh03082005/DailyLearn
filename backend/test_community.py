@@ -159,6 +159,17 @@ class CommunityTest(unittest.TestCase):
         self.request("PUT", f"posts/{post['id']}", "owner",
                      {**edited, "body": "gs://private/source.pdf"}, status=400)
 
+    def test_owner_can_delete_post_and_deleted_content_disappears(self):
+        self.accept("owner")
+        self.accept("reader")
+        post = self.post(body="Bài sẽ xóa")
+        self.request("DELETE", f"posts/{post['id']}", "reader", status=403)
+        self.assertEqual(self.request("DELETE", f"posts/{post['id']}", "owner"),
+                         {"deleted": True, "id": post["id"]})
+        self.request("GET", f"posts/{post['id']}", "owner", status=404)
+        self.assertEqual(self.request("GET", "posts", "reader")["items"], [])
+        self.request("DELETE", f"posts/{post['id']}", "owner", status=404)
+
     def test_saved_posts_are_idempotent_private_and_removable(self):
         self.accept("owner")
         self.accept("reader")
