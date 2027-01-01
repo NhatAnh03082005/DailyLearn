@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.domain.model.community.CommunityDraft.PostType
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.FeatureTopBar
 import com.example.dailylearn.core.ui.StudyError
@@ -271,6 +272,7 @@ internal fun CommunityThreadScreen(
 ) {
     val loading = rememberAction()
     val writing = rememberAction()
+    val resolving = rememberAction()
     var page by remember(postId) {
         mutableStateOf<CommunityPage<CommunityComment>?>(null)
     }
@@ -295,7 +297,16 @@ internal fun CommunityThreadScreen(
     FeatureScreen(stringResource(R.string.community_thread), onBack) {
         ActionFeedback(loading, if (unavailable) null else ({ load() }))
         if (page != null && !unavailable) {
-            post?.let { CommunityPostCard(it.content, resolved = it.resolved) }
+            post?.let { current ->
+                CommunityPostCard(current.content, resolved = current.resolved) {
+                    if (current.authorId == uid) {
+                        CommunityResolveButton(board, current, resolving) { resolved ->
+                            post = current.copy(resolved = resolved)
+                        }
+                    }
+                }
+            }
+            ActionFeedback(resolving)
             Text(stringResource(R.string.community_comments), style = MaterialTheme.typography.titleMedium)
             if (page?.items?.isEmpty() == true) Text(stringResource(R.string.community_comments_empty))
             page?.items.orEmpty().forEach { comment ->
@@ -494,14 +505,7 @@ internal fun CommunityAuthorActions(
         TextButton(enabled = !action.busy, onClick = { confirmDelete = true }) {
             Text(stringResource(R.string.community_delete))
         }
-        TextButton(enabled = !action.busy, onClick = {
-            action.run {
-                board.setResolved(post.id, !post.resolved)
-                onChanged()
-            }
-        }) {
-            Text(stringResource(if (post.resolved) R.string.community_mark_unresolved else R.string.community_mark_resolved))
-        }
+        CommunityResolveButton(board, post, action) { onChanged() }
     }
     ActionFeedback(action)
     if (confirmDelete) {
@@ -516,6 +520,22 @@ internal fun CommunityAuthorActions(
                 onChanged()
             }
         }
+    }
+}
+
+@Composable
+private fun CommunityResolveButton(
+    board: CommunityBoard,
+    post: CommunityPost,
+    action: CommunityAction,
+    onResolved: (Boolean) -> Unit,
+) {
+    if (post.content.type != PostType.QUESTION) return
+    TextButton(enabled = !action.busy, onClick = {
+        action.run { onResolved(board.setResolved(post.id, !post.resolved)) }
+    }) {
+        val label = if (post.resolved) R.string.community_mark_unresolved else R.string.community_mark_resolved
+        Text(stringResource(label))
     }
 }
 

@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.dailylearn.R
+import com.example.dailylearn.core.domain.model.community.CommunityDraft.PostType
 import com.example.dailylearn.core.ui.FeatureTopBar
 import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.core.ui.StudyPanel
@@ -123,7 +124,7 @@ internal fun CommunityPostCard(
             Text(it, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
         }
         Text(content.body)
-        if (resolved) Text(stringResource(R.string.community_resolved))
+        if (resolved && content.type == PostType.QUESTION) Text(stringResource(R.string.community_resolved))
         actions()
     }
 }
