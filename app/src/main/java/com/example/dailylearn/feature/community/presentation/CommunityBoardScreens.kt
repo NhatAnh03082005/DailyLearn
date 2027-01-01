@@ -230,7 +230,7 @@ internal fun CommunityPublishDeckScreen(
     val action = rememberAction()
     val requestId = rememberSaveable(deckId) { UUID.randomUUID().toString() }
     var content by remember(board, deckId) { mutableStateOf<CommunityDeckContent?>(null) }
-    var confirm by rememberSaveable(deckId) { mutableStateOf(false) }
+    var confirm by remember(board, deckId) { mutableStateOf(false) }
     var published by rememberSaveable(deckId) { mutableStateOf(false) }
     fun load() = action.run { content = read(deckId) }
     LaunchedEffect(board, deckId) { load() }
