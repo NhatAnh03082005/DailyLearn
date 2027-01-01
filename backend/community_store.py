@@ -160,6 +160,8 @@ class CommunityStore:
         payload = json.loads(row["payload"])
         if row["kind"] == "DECK":
             return {"schemaVersion": 1, "sharedDeckId": row["id"], "snapshotVersion": 1, **payload}
+        if row["kind"] == "POST" and payload["type"] != "QUESTION":
+            payload.pop("resolved", None)
         result = {"id": row["id"], "authorId": row["owner"], "publishedAtMillis": row["created"], **payload}
         if db is not None and row["kind"] in ("POST", "COMMENT"):
             result["likeCount"] = db.execute(
@@ -187,7 +189,10 @@ class CommunityStore:
             previous = db.execute("SELECT * FROM items WHERE kind = ? AND owner = ? AND request = ?",
                                   (kind, actor.uid, request_id)).fetchone()
             if previous:
-                if previous["payload"] != encoded or previous["parent"] != parent:
+                previous_payload = json.loads(previous["payload"])
+                if kind == "POST":
+                    previous_payload.pop("resolved", None)
+                if previous_payload != payload or previous["parent"] != parent:
                     raise SolveError("CONFLICT")
                 return self._public(previous, db, actor)
             item_id = str(uuid4())
@@ -197,7 +202,6 @@ class CommunityStore:
             return self._public(self._item(db, kind, item_id), db, actor)
 
     def update_post(self, actor, post_id, payload):
-        encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True)
         with self._transaction(write=True) as db:
             accepted = db.execute("SELECT version FROM terms WHERE uid = ?", (actor.uid,)).fetchone()
             if not accepted or accepted["version"] != self.terms_version:
@@ -208,9 +212,9 @@ class CommunityStore:
             if row["status"] != "VISIBLE":
                 raise SolveError("NOT_FOUND")
             existing_payload = json.loads(row["payload"])
-            if "resolved" in existing_payload:
-                payload["resolved"] = existing_payload["resolved"]
-                encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+            if payload["type"] == existing_payload["type"] == "QUESTION" and "resolved" in existing_payload:
+                payload = {**payload, "resolved": existing_payload["resolved"]}
+            encoded = json.dumps(payload, ensure_ascii=False, sort_keys=True)
             db.execute("UPDATE items SET payload = ? WHERE kind = 'POST' AND id = ?",
                        (encoded, post_id))
             return self._public(self._item(db, "POST", post_id), db, actor)
@@ -223,6 +227,8 @@ class CommunityStore:
             if row["status"] != "VISIBLE":
                 raise SolveError("NOT_FOUND")
             payload = json.loads(row["payload"])
+            if payload["type"] != "QUESTION":
+                raise SolveError("INVALID_INPUT")
             payload["resolved"] = resolved
             db.execute("UPDATE items SET payload = ? WHERE kind = 'POST' AND id = ?",
                        (json.dumps(payload, ensure_ascii=False, sort_keys=True), post_id))

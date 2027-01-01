@@ -56,9 +56,9 @@ class CommunityTest(unittest.TestCase):
     def accept(self, uid):
         return self.request("POST", "terms", uid, {"version": 1})
 
-    def post(self, request_id="post-one", body="Giải thích quy tắc lũy thừa", uid="owner"):
+    def post(self, request_id="post-one", body="Giải thích quy tắc lũy thừa", uid="owner", kind="SOLUTION"):
         return self.request("POST", "posts", uid,
-                            {"requestId": request_id, "type": "SOLUTION", "body": body, "subject": "Toán"})
+                            {"requestId": request_id, "type": kind, "body": body, "subject": "Toán"})
 
     def report(self, uid, content_id, kind="POST", **other):
         return self.request("POST", "reports", uid, {"contentType": kind, "contentId": content_id, **other})
@@ -162,20 +162,44 @@ class CommunityTest(unittest.TestCase):
     def test_owner_can_mark_question_resolved_and_state_survives_edit(self):
         self.accept("owner")
         self.accept("reader")
-        post = self.post(request_id="resolved-post", body="Cần lời giải")
+        post = self.post(request_id="resolved-post", body="Cần lời giải", kind="QUESTION")
+        comments = f"posts/{post['id']}/comments"
+        comment = {"requestId": "answer-one", "body": "Áp dụng quy tắc lũy thừa."}
+        self.request("POST", comments, "reader", {**comment, "body": " \n "}, status=400)
+        sent = self.request("POST", comments, "reader", comment)
+        self.assertEqual(self.request("POST", comments, "reader", comment), sent)
+        self.assertEqual(self.request("GET", comments, "owner")["items"], [sent])
         self.request("POST", f"posts/{post['id']}/resolved", "reader", {"resolved": True}, status=403)
         self.assertEqual(
             self.request("POST", f"posts/{post['id']}/resolved", "owner", {"resolved": True}),
             {"resolved": True, "id": post["id"]},
         )
         self.assertTrue(self.request("GET", f"posts/{post['id']}", "reader")["resolved"])
+        self.assertTrue(self.request("GET", "posts/mine", "owner")["items"][0]["resolved"])
+        self.assertEqual(self.post(request_id="resolved-post", body="Cần lời giải", kind="QUESTION")["id"], post["id"])
+        self.assertEqual(len(self.request("GET", "posts", "reader")["items"]), 1)
         self.request("PUT", f"posts/{post['id']}", "owner",
                      {"type": "QUESTION", "body": "Cần lời giải cập nhật"})
         self.assertTrue(self.request("GET", f"posts/{post['id']}", "reader")["resolved"])
+        with self.make_client(CommunityStore(self.path, 3)) as restarted:
+            path = f"/v1/community/posts/{post['id']}"
+            self.assertTrue(restarted.get(path, headers={"Authorization": "Bearer reader"}).json()["resolved"])
         self.assertEqual(
             self.request("POST", f"posts/{post['id']}/resolved", "owner", {"resolved": False}),
             {"resolved": False, "id": post["id"]},
         )
+        self.assertFalse(self.request("GET", f"posts/{post['id']}", "reader")["resolved"])
+
+    def test_solution_cannot_be_marked_resolved_and_type_change_clears_state(self):
+        self.accept("owner")
+        post = self.post(kind="QUESTION")
+        path = f"posts/{post['id']}"
+        self.request("POST", f"{path}/resolved", "owner", {"resolved": True})
+        updated = self.request("PUT", path, "owner", {"type": "SOLUTION", "body": "Đây là lời giải"})
+        self.assertNotIn("resolved", updated)
+        self.request("POST", f"{path}/resolved", "owner", {"resolved": True}, status=400)
+        updated = self.request("PUT", path, "owner", {"type": "QUESTION", "body": "Đây là câu hỏi"})
+        self.assertFalse(updated.get("resolved", False))
 
     def test_owner_can_delete_post_and_deleted_content_disappears(self):
         self.accept("owner")
