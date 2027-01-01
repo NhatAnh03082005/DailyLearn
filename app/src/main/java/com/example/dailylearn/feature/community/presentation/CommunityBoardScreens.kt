@@ -162,6 +162,7 @@ internal fun CommunityDeckPreview(
     content: CommunityDeckContent?,
     title: Int,
     onBack: () -> Unit,
+    snapshotVersion: Int? = null,
     actions: @Composable () -> Unit,
 ) {
     Scaffold(topBar = { FeatureTopBar(stringResource(title), onBack) }) { insets ->
@@ -172,6 +173,7 @@ internal fun CommunityDeckPreview(
                     if (content != null) {
                         Text(content.title, style = MaterialTheme.typography.headlineSmall)
                         Text(stringResource(R.string.community_deck_metadata, content.topic, content.cards.size))
+                        snapshotVersion?.let { Text(stringResource(R.string.community_deck_snapshot_version, it)) }
                     }
                     actions()
                 }
@@ -200,7 +202,7 @@ internal fun CommunitySaveDeckScreen(
     fun load() = action.run { deck = board.deck(id) }
     LaunchedEffect(board, id) { load() }
 
-    CommunityDeckPreview(deck?.content, R.string.community_deck_preview, onBack) {
+    CommunityDeckPreview(deck?.content, R.string.community_deck_preview, onBack, snapshotVersion = deck?.version) {
         ActionFeedback(action, if (deck == null) ::load else null)
         deck?.let { current ->
             if (imported) {

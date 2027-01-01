@@ -9,6 +9,7 @@
     <string name="community_deck_library">Community decks</string>
     <string name="community_deck_metadata">%1$s · %2$d cards</string>
     <string name="community_deck_preview">Preview deck</string>
+    <string name="community_deck_snapshot_version">Snapshot version %1$d</string>
     <string name="community_deck_empty">No shared decks yet.</string>
     <string name="community_more">Load more</string>
     <string name="community_deck_added">Added to your practice decks.</string>

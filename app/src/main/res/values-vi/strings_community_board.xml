@@ -9,6 +9,7 @@
     <string name="community_deck_library">Kho bộ ôn cộng đồng</string>
     <string name="community_deck_metadata">%1$s · %2$d thẻ</string>
     <string name="community_deck_preview">Xem bộ thẻ</string>
+    <string name="community_deck_snapshot_version">Phiên bản bộ thẻ %1$d</string>
     <string name="community_deck_empty">Chưa có bộ ôn được chia sẻ.</string>
     <string name="community_more">Xem thêm</string>
     <string name="community_deck_added">Đã thêm vào bộ thẻ Luyện tập của bạn.</string>
