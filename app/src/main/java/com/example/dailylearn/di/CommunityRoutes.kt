@@ -78,7 +78,7 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
                 Text(stringResource(R.string.community_thread))
             }
             CommunityLikeButton(board, post, model::refresh)
-            CommunityShareButton(post)
+            CommunityShareButton(board, post.id)
             CommunitySaveButton(board, post.id, post.savedByViewer, model::refresh)
             if (post.authorId != session.userId) {
                 CommunitySafetyActions(board, ReportTarget(ContentType.POST, post.id), post.authorId, model::refresh)
@@ -102,7 +102,7 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
         }
         CommunityFeedScreen(model, { navigate(COMPOSE) }, onBack, postActions = { post ->
             CommunityLikeButton(board, post, model::refresh)
-            CommunityShareButton(post)
+            CommunityShareButton(board, post.id)
             CommunitySaveButton(board, post.id, post.savedByViewer, model::refresh)
             CommunityAuthorActions(board, post, { navigate(EDIT + "/" + Uri.encode(post.id)) }, model::refresh)
         })
@@ -122,7 +122,7 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
                     Text(stringResource(R.string.community_open_original_post))
                 }
                 CommunityLikeButton(board, post, model::refresh)
-                CommunityShareButton(post)
+                CommunityShareButton(board, post.id)
                 CommunitySaveButton(board, post.id, post.savedByViewer, model::refresh)
             },
             unavailableActions = { entry ->

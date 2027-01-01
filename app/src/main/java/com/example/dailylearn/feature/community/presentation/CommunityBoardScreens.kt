@@ -431,25 +431,29 @@ internal fun CommunitySaveButton(
 }
 
 @Composable
-internal fun CommunityShareButton(post: CommunityPost) {
+internal fun CommunityShareButton(board: CommunityBoard, postId: String) {
     val context = LocalContext.current
     val shareTitle = stringResource(R.string.community_share_title)
-    TextButton(onClick = {
-        val title = post.content.title.orEmpty().ifBlank { shareTitle }
-        val subject = post.content.subject.orEmpty()
-        val text = buildString {
-            append(title)
-            if (subject.isNotBlank()) append("\n").append(subject)
-            append("\n\n").append(post.content.body)
+    val action = rememberAction()
+    TextButton(enabled = !action.busy, onClick = {
+        action.run {
+            val content = board.post(postId).content
+            val text = buildString {
+                append(content.title.orEmpty().ifBlank { shareTitle })
+                content.subject?.takeIf { it.isNotBlank() }?.let { append("\n").append(it) }
+                append("\n\n").append(content.body)
+            }
+            context.startActivity(Intent.createChooser(
+                Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_TEXT, text)
+                },
+                shareTitle,
+            ))
         }
-        context.startActivity(Intent.createChooser(
-            Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, text)
-            },
-            shareTitle,
-        ))
     }) { Text(stringResource(R.string.community_share)) }
+    if (action.error == ErrorCode.NOT_FOUND) Text(stringResource(R.string.community_post_unavailable))
+    else ActionFeedback(action)
 }
 
 
