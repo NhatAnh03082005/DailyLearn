@@ -3,7 +3,7 @@
 import re
 from typing import Annotated, Literal
 
-from fastapi import Request
+from fastapi import Query, Request
 from pydantic import BaseModel, ConfigDict, Field
 from starlette.concurrency import run_in_threadpool
 from starlette.responses import JSONResponse
@@ -149,8 +149,13 @@ def register_community(app, access, store):
         return response(store.list_owned(actor(request), before=page(before)))
 
     @app.get(f"{prefix}/posts/saved")
-    def saved(request: Request, before: str | None = None):
-        return response(store.list_saved(actor(request), before=page(before)))
+    def saved(
+        request: Request, before: str | None = None,
+        include_unavailable: Annotated[bool, Query(alias="includeUnavailable")] = False,
+    ):
+        return response(store.list_saved(
+            actor(request), before=page(before), include_unavailable=include_unavailable,
+        ))
 
     @app.post(f"{prefix}/posts")
     async def publish_post(request: Request):

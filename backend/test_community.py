@@ -240,6 +240,34 @@ class CommunityTest(unittest.TestCase):
                          {"saved": False})
         self.assertEqual(self.request("GET", "posts/saved", "reader")["items"], [])
 
+    def test_removed_bookmark_is_private_and_contains_no_post_content(self):
+        self.accept("owner")
+        post = self.post(body="Nội dung đã gỡ")
+        path = f"posts/{post['id']}"
+        saved_path = "posts/saved?includeUnavailable=true"
+        self.request("POST", f"{path}/save", "reader", {"saved": True})
+        self.request("DELETE", path, "owner")
+
+        self.request("GET", path, "reader", status=404)
+        self.request("POST", f"{path}/save", "reader", {"saved": True}, status=404)
+        self.assertEqual(self.request("GET", "posts", "reader")["items"], [])
+        self.assertEqual(self.request("GET", "posts/saved", "reader")["items"], [])
+        placeholder = {"id": post["id"], "unavailable": True}
+        self.assertEqual(self.request("GET", saved_path, "reader")["items"], [placeholder])
+        self.assertEqual(self.request("GET", saved_path, "third")["items"], [])
+        self.request("POST", f"{path}/save", "third", {"saved": False})
+        self.assertEqual(self.request("GET", saved_path, "reader")["items"], [placeholder])
+
+        self.request("POST", "blocks", "owner", {"userId": "reader", "blocked": True})
+        self.assertEqual(self.request("GET", saved_path, "reader")["items"], [])
+        self.request("POST", "blocks", "owner", {"userId": "reader", "blocked": False})
+        with self.make_client(CommunityStore(self.path, 3)) as restarted:
+            saved = restarted.get(f"/v1/community/{saved_path}", headers={"Authorization": "Bearer reader"})
+            self.assertEqual(saved.json()["items"], [placeholder])
+        for _ in range(2):
+            self.assertEqual(self.request("POST", f"{path}/save", "reader", {"saved": False}), {"saved": False})
+        self.assertEqual(self.request("GET", saved_path, "reader")["items"], [])
+
     def test_block_both_directions_and_unblock(self):
         self.accept("owner")
         self.accept("reader")

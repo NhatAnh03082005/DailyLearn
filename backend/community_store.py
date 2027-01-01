@@ -297,17 +297,14 @@ class CommunityStore:
 
     def toggle_save(self, actor, target, enabled):
         with self._transaction(write=True) as db:
-            self._visible(db, actor, "POST", target)
-            exists = db.execute(
-                "SELECT 1 FROM bookmarks WHERE actor = ? AND target = ?",
-                (actor.uid, target),
-            ).fetchone() is not None
-            if enabled and not exists:
+            if enabled:
+                self._visible(db, actor, "POST", target)
                 db.execute(
-                    "INSERT INTO bookmarks(actor, target, created) VALUES (?, ?, ?)",
+                    "INSERT INTO bookmarks(actor, target, created) VALUES (?, ?, ?) "
+                    "ON CONFLICT(actor, target) DO NOTHING",
                     (actor.uid, target, time.time_ns() // 1_000_000),
                 )
-            elif not enabled and exists:
+            else:
                 db.execute(
                     "DELETE FROM bookmarks WHERE actor = ? AND target = ?",
                     (actor.uid, target),
@@ -327,21 +324,25 @@ class CommunityStore:
             cursor = f"{rows[29]['created']}.{rows[29]['id']}" if len(rows) > 30 else None
             return {"items": items, "nextCursor": cursor}
 
-    def list_saved(self, actor, before=None):
+    def list_saved(self, actor, before=None, include_unavailable=False):
         with self._transaction() as db:
             created, item_id = (2**63 - 1, "") if before is None else before
             rows = db.execute("""
                 SELECT item.* FROM items AS item
                 JOIN bookmarks AS saved ON saved.target = item.id AND saved.actor = ?
-                WHERE item.kind = 'POST' AND item.status = 'VISIBLE'
+                WHERE item.kind = 'POST' AND (item.status = 'VISIBLE' OR ?)
                 AND (item.created, item.id) < (?, ?)
                 AND NOT EXISTS (
                     SELECT 1 FROM blocks WHERE (actor = ? AND target = item.owner)
                     OR (actor = item.owner AND target = ?)
                 )
                 ORDER BY item.created DESC, item.id DESC LIMIT 31
-            """, (actor.uid, created, item_id, actor.uid, actor.uid)).fetchall()
-            items = [self._public(row, db, actor) for row in rows[:30]]
+            """, (actor.uid, include_unavailable, created, item_id, actor.uid, actor.uid)).fetchall()
+            items = [
+                self._public(row, db, actor) if row["status"] == "VISIBLE"
+                else {"id": row["id"], "unavailable": True}
+                for row in rows[:30]
+            ]
             cursor = f"{rows[29]['created']}.{rows[29]['id']}" if len(rows) > 30 else None
             return {"items": items, "nextCursor": cursor}
 
