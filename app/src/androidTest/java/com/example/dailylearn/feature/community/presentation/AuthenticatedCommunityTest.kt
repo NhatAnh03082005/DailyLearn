@@ -1,6 +1,8 @@
 package com.example.dailylearn.feature.community.presentation
 
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -21,6 +23,7 @@ import com.example.dailylearn.feature.account.AccountServices
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
 import com.example.dailylearn.feature.account.firebase.await
 import com.example.dailylearn.feature.community.data.HttpCommunityBoard
+import com.example.dailylearn.feature.community.domain.CommunityPostContent
 import com.example.dailylearn.feature.community.domain.ContentType
 import com.example.dailylearn.feature.community.domain.ReportTarget
 import com.example.dailylearn.feature.flashcard.data.deckStore
@@ -28,6 +31,7 @@ import com.example.dailylearn.ui.theme.DailyLearnTheme
 import java.util.UUID
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
@@ -39,6 +43,100 @@ import org.junit.Test
 class AuthenticatedCommunityTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun readerCanCommentAndOnlyQuestionAuthorCanResolveFromThread() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        assumeTrue(InstrumentationRegistry.getArguments().getString("communityBoardAcceptance") == "true")
+        assumeTrue(FirebaseEnvironment.usesEmulator)
+        val context = instrumentation.targetContext
+        val services = AccountServices.get(context)
+        val auth = services.firebaseAuth
+        val password = UUID.randomUUID().toString()
+        val emails = mutableListOf<String>()
+
+        fun createAccount(role: String) = runBlocking {
+            val email = "$role-$password@example.invalid"
+            val user = requireNotNull(auth.createUserWithEmailAndPassword(email, password).await().user)
+            emails += email
+            StudySession(user.uid, role, "community-$password", "Calculus")
+        }
+        fun board(session: StudySession) = HttpCommunityBoard(documentBackendUrl(), true, session) {
+            requireNotNull(services.auth.idToken())
+        }
+
+        val thread = mutableStateOf<Pair<StudySession, String>?>(null)
+        compose.setContent {
+            DailyLearnTheme {
+                thread.value?.let { (session, postId) ->
+                    key(session.userId, postId) {
+                        val activeBoard = androidx.compose.runtime.remember(session) { board(session) }
+                        CommunityThreadScreen(activeBoard, postId, session.userId, {}, {})
+                    }
+                }
+            }
+        }
+        fun open(session: StudySession, postId: String) = compose.runOnIdle { thread.value = session to postId }
+        fun waitFor(text: String) = compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty()
+        }
+        fun label(id: Int) = context.getString(id)
+        val mark = label(R.string.community_mark_resolved)
+        val resolved = label(R.string.community_resolved)
+        val reply = "Dùng quy tắc lũy thừa."
+        val question = "Đạo hàm của x² bằng bao nhiêu?"
+        val solution = "Đạo hàm của x² bằng 2x."
+
+        try {
+            val author = createAccount("author")
+            val authorBoard = board(author)
+            val (questionId, solutionId) = runBlocking {
+                authorBoard.acceptTerms(authorBoard.terms().version)
+                val asked = authorBoard.publish(author, "question", CommunityPostContent(CommunityDraft.PostType.QUESTION, question))
+                val shared = authorBoard.publish(author, "solution", CommunityPostContent(CommunityDraft.PostType.SOLUTION, solution))
+                asked.id to shared.id
+            }
+            open(author, solutionId)
+            waitFor(solution)
+            compose.onNodeWithText(mark).assertDoesNotExist()
+
+            val reader = createAccount("reader")
+            val readerBoard = board(reader)
+            runBlocking { readerBoard.acceptTerms(readerBoard.terms().version) }
+            open(reader, questionId)
+            waitFor(question)
+            compose.onNodeWithText(mark).assertDoesNotExist()
+            val send = compose.onNodeWithText(label(R.string.community_send_comment))
+            send.assertIsNotEnabled()
+            compose.onNodeWithText(label(R.string.community_comment_hint)).performScrollTo().performTextReplacement(reply)
+            send.performScrollTo().performClick()
+            waitFor(reply)
+            val forbidden = assertThrows(StudyDataException::class.java) {
+                runBlocking { readerBoard.setResolved(questionId, true) }
+            }
+            assertEquals(ErrorCode.FORBIDDEN, forbidden.code)
+
+            runBlocking { auth.signInWithEmailAndPassword(emails.first(), password).await() }
+            open(author, questionId)
+            waitFor(reply)
+            compose.onNodeWithText(mark).performScrollTo().performClick()
+            waitFor(resolved)
+            assertTrue(runBlocking { authorBoard.ownedPosts().items.single { it.id == questionId }.resolved })
+
+            runBlocking { auth.signInWithEmailAndPassword(emails.last(), password).await() }
+            open(reader, questionId)
+            waitFor(resolved)
+            compose.onNodeWithText(label(R.string.community_mark_unresolved)).assertDoesNotExist()
+        } finally {
+            compose.runOnIdle { thread.value = null }
+            runBlocking {
+                emails.reversed().forEach { email ->
+                    auth.signInWithEmailAndPassword(email, password).await().user?.delete()?.await()
+                }
+            }
+            auth.signOut()
+        }
+    }
 
     @Test
     fun confirmedDraftAndDeckReachSecondAccountAndCopiesRemainPrivate() {
