@@ -201,6 +201,18 @@ class CommunityTest(unittest.TestCase):
         updated = self.request("PUT", path, "owner", {"type": "QUESTION", "body": "Đây là câu hỏi"})
         self.assertFalse(updated.get("resolved", False))
 
+    def test_legacy_solution_resolution_is_hidden_and_publish_retry_reuses_post(self):
+        self.accept("owner")
+        post_id = self.post()["id"]
+        with closing(sqlite3.connect(self.path)) as db, db:
+            row = db.execute("SELECT payload FROM items WHERE id = ?", (post_id,)).fetchone()
+            payload = {**json.loads(row[0]), "resolved": True}
+            db.execute("UPDATE items SET payload = ? WHERE id = ?", (json.dumps(payload), post_id))
+
+        self.assertNotIn("resolved", self.request("GET", "posts/mine", "owner")["items"][0])
+        self.assertNotIn("resolved", self.request("GET", f"posts/{post_id}", "reader"))
+        self.assertEqual(self.post()["id"], post_id)
+
     def test_owner_can_delete_post_and_deleted_content_disappears(self):
         self.accept("owner")
         self.accept("reader")
