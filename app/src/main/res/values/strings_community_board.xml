@@ -27,6 +27,8 @@
     <string name="community_unsave">Remove saved</string>
     <string name="community_my_posts">My posts</string>
     <string name="community_saved_posts">Saved posts</string>
+    <string name="community_open_original_post">Open original post</string>
+    <string name="community_post_unavailable">This post is no longer available. It may have been removed.</string>
     <string name="community_edit_post">Edit post</string>
     <string name="community_edit">Edit</string>
     <string name="community_delete">Delete</string>

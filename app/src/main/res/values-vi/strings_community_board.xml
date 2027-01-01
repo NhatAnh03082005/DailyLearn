@@ -27,6 +27,8 @@
     <string name="community_unsave">Bỏ lưu</string>
     <string name="community_my_posts">Bài đã đăng</string>
     <string name="community_saved_posts">Bài đã lưu</string>
+    <string name="community_open_original_post">Mở bài gốc</string>
+    <string name="community_post_unavailable">Bài viết không còn khả dụng. Bài có thể đã bị gỡ.</string>
     <string name="community_edit_post">Sửa bài</string>
     <string name="community_edit">Sửa</string>
     <string name="community_delete">Xóa</string>

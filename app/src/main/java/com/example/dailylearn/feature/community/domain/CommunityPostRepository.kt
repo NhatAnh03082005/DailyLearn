@@ -16,17 +16,23 @@ internal data class CommunityPostContent(
     )
 }
 
+internal sealed interface CommunityFeedItem {
+    val id: String
+}
+
+internal data class UnavailableSavedPost(override val id: String) : CommunityFeedItem
+
 internal data class CommunityPost(
     val authorId: String,
     val requestId: String,
     val content: CommunityPostContent,
     val publishedAtMillis: Long,
-    val id: String = requestId,
+    override val id: String = requestId,
     val likeCount: Int = 0,
     val likedByViewer: Boolean = false,
     val savedByViewer: Boolean = false,
     val resolved: Boolean = false,
-)
+) : CommunityFeedItem
 
 internal interface CommunityPostRepository {
     suspend fun listPosts(session: StudySession): List<CommunityPost>

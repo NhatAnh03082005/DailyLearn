@@ -6,8 +6,8 @@ import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.feature.community.domain.CommunityBoard
+import com.example.dailylearn.feature.community.domain.CommunityFeedItem
 import com.example.dailylearn.feature.community.domain.CommunityPage
-import com.example.dailylearn.feature.community.domain.CommunityPost
 import com.example.dailylearn.feature.community.domain.CommunityPostRepository
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -17,7 +17,7 @@ import kotlinx.coroutines.launch
 internal sealed interface CommunityFeedState {
     data object Loading : CommunityFeedState
     data class Ready(
-        val posts: List<CommunityPost>,
+        val items: List<CommunityFeedItem>,
         val next: String? = null,
         val loadingMore: Boolean = false,
         val pageError: ErrorCode? = null,
@@ -28,7 +28,7 @@ internal sealed interface CommunityFeedState {
 internal class CommunityFeedViewModel(
     private val session: StudySession,
     private val repository: CommunityPostRepository,
-    private val pageLoader: (suspend (String?) -> CommunityPage<CommunityPost>)? = null,
+    private val pageLoader: (suspend (String?) -> CommunityPage<CommunityFeedItem>)? = null,
 ) : ViewModel() {
     private val mutableState = MutableStateFlow<CommunityFeedState>(CommunityFeedState.Loading)
     val state = mutableState.asStateFlow()
@@ -43,7 +43,7 @@ internal class CommunityFeedViewModel(
         load = viewModelScope.launch {
             mutableState.value = try {
                 val page = pageLoader?.invoke(cursor) ?: board.posts(session, cursor)
-                CommunityFeedState.Ready((current.posts + page.items).distinctBy { it.id }, page.next)
+                CommunityFeedState.Ready((current.items + page.items).distinctBy { it.id }, page.next)
             } catch (failure: StudyDataException) {
                 current.copy(pageError = failure.code)
             }

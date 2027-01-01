@@ -51,6 +51,7 @@ private const val EDIT = "$COMMUNITY_BOARD_ROUTE/edit"
 private const val SAVED = "$COMMUNITY_BOARD_ROUTE/saved"
 
 internal fun communityShareRoute(deckId: String) = "$SHARE/${Uri.encode(deckId)}"
+private fun communityThreadRoute(postId: String) = "$THREAD/${Uri.encode(postId)}"
 
 internal fun NavGraphBuilder.authenticatedCommunityRoutes(
     session: StudySession,
@@ -73,12 +74,12 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
             }
         }
         CommunityFeedScreen(model, { navigate(COMPOSE) }, onBack, postActions = { post ->
-            TextButton(onClick = { navigate("$THREAD/${Uri.encode(post.id)}") }) {
+            TextButton(onClick = { navigate(communityThreadRoute(post.id)) }) {
                 Text(stringResource(R.string.community_thread))
             }
             CommunityLikeButton(board, post, model::refresh)
             CommunityShareButton(post)
-            CommunitySaveButton(board, post, model::refresh)
+            CommunitySaveButton(board, post.id, post.savedByViewer, model::refresh)
             if (post.authorId != session.userId) {
                 CommunitySafetyActions(board, ReportTarget(ContentType.POST, post.id), post.authorId, model::refresh)
             }
@@ -102,7 +103,7 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
         CommunityFeedScreen(model, { navigate(COMPOSE) }, onBack, postActions = { post ->
             CommunityLikeButton(board, post, model::refresh)
             CommunityShareButton(post)
-            CommunitySaveButton(board, post, model::refresh)
+            CommunitySaveButton(board, post.id, post.savedByViewer, model::refresh)
             CommunityAuthorActions(board, post, { navigate(EDIT + "/" + Uri.encode(post.id)) }, model::refresh)
         })
     }
@@ -113,11 +114,21 @@ internal fun NavGraphBuilder.authenticatedCommunityRoutes(
         val model = viewModel {
             CommunityFeedViewModel(session, board) { before -> board.savedPosts(before) }
         }
-        CommunityFeedScreen(model, { navigate(COMPOSE) }, onBack, postActions = { post ->
-            CommunityLikeButton(board, post, model::refresh)
-            CommunityShareButton(post)
-            CommunitySaveButton(board, post, model::refresh)
-        })
+        CommunityFeedScreen(
+            model, { navigate(COMPOSE) }, onBack,
+            titleRes = R.string.community_saved_posts,
+            postActions = { post ->
+                TextButton(onClick = { navigate(communityThreadRoute(post.id)) }) {
+                    Text(stringResource(R.string.community_open_original_post))
+                }
+                CommunityLikeButton(board, post, model::refresh)
+                CommunityShareButton(post)
+                CommunitySaveButton(board, post.id, post.savedByViewer, model::refresh)
+            },
+            unavailableActions = { entry ->
+                CommunitySaveButton(board, entry.id, true, model::refresh)
+            },
+        )
     }
     composable(COMPOSE) {
         val model = viewModel { CommunityComposerViewModel(session, inbox, board) }

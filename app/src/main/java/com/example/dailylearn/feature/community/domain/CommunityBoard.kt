@@ -2,7 +2,7 @@ package com.example.dailylearn.feature.community.domain
 
 import com.example.dailylearn.core.model.StudySession
 
-internal data class CommunityPage<T>(val items: List<T>, val next: String?)
+internal data class CommunityPage<out T>(val items: List<T>, val next: String?)
 internal data class PublicCard(val question: String, val answer: String)
 internal data class CommunityDeckContent(val title: String, val topic: String, val cards: List<PublicCard>)
 internal data class CommunityDeck(val id: String, val version: Int, val content: CommunityDeckContent)
@@ -35,7 +35,7 @@ internal interface CommunityBoard : CommunityPostRepository, CommunitySafety {
     suspend fun deletePost(postId: String)
     suspend fun setResolved(postId: String, resolved: Boolean): Boolean
     suspend fun ownedPosts(before: String? = null): CommunityPage<CommunityPost>
-    suspend fun savedPosts(before: String? = null): CommunityPage<CommunityPost>
+    suspend fun savedPosts(before: String? = null): CommunityPage<CommunityFeedItem>
     suspend fun comments(postId: String, before: String? = null): CommunityPage<CommunityComment>
     suspend fun comment(postId: String, requestId: String, body: String)
     suspend fun decks(before: String? = null): CommunityPage<CommunityDeckSummary>

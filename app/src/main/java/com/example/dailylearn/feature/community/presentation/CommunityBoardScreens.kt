@@ -279,24 +279,27 @@ internal fun CommunityThreadScreen(
     var text by rememberSaveable(postId) { mutableStateOf("") }
     var requestId by rememberSaveable(postId) { mutableStateOf(UUID.randomUUID().toString()) }
     var post by remember(postId) { mutableStateOf<CommunityPost?>(null) }
-    var unavailable by remember { mutableStateOf(false) }
+    var unavailable by remember(postId) { mutableStateOf(false) }
     fun load(more: Boolean = false) = loading.run {
         try {
             if (!more) post = board.post(postId)
             val next = board.comments(postId, if (more) page?.next else null)
             page = if (more) next.copy(items = page?.items.orEmpty() + next.items) else next
         } catch (failure: StudyDataException) {
-            if (failure.code == ErrorCode.NOT_FOUND) {
-                unavailable = true
-                page = null
-            }
-            throw failure
+            if (failure.code != ErrorCode.NOT_FOUND) throw failure
+            unavailable = true
+            post = null
+            page = null
         }
     }
     LaunchedEffect(board, postId) { load() }
     FeatureScreen(stringResource(R.string.community_thread), onBack) {
-        ActionFeedback(loading, if (unavailable) null else ({ load() }))
-        if (page != null && !unavailable) {
+        if (unavailable) {
+            StudyPanel { Text(stringResource(R.string.community_post_unavailable)) }
+            return@FeatureScreen
+        }
+        ActionFeedback(loading, { load() })
+        if (page != null) {
             post?.let { current ->
                 CommunityPostCard(current.content, resolved = current.resolved) {
                     if (current.authorId == uid) {
@@ -411,17 +414,18 @@ internal fun CommunityLikeButton(
 @Composable
 internal fun CommunitySaveButton(
     board: CommunityBoard,
-    post: CommunityPost,
+    postId: String,
+    saved: Boolean,
     onChanged: () -> Unit,
 ) {
     val action = rememberAction()
     TextButton(enabled = !action.busy, onClick = {
         action.run {
-            board.toggleSave(post.id, !post.savedByViewer)
+            board.toggleSave(postId, !saved)
             onChanged()
         }
     }) {
-        Text(stringResource(if (post.savedByViewer) R.string.community_unsave else R.string.community_save))
+        Text(stringResource(if (saved) R.string.community_unsave else R.string.community_save))
     }
     ActionFeedback(action)
 }

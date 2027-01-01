@@ -10,6 +10,7 @@ import com.example.dailylearn.feature.community.domain.CommunityComment
 import com.example.dailylearn.feature.community.domain.CommunityDeck
 import com.example.dailylearn.feature.community.domain.CommunityDeckContent
 import com.example.dailylearn.feature.community.domain.CommunityDeckSummary
+import com.example.dailylearn.feature.community.domain.CommunityFeedItem
 import com.example.dailylearn.feature.community.domain.CommunityPage
 import com.example.dailylearn.feature.community.domain.CommunityPost
 import com.example.dailylearn.feature.community.domain.CommunityPostContent
@@ -20,6 +21,7 @@ import com.example.dailylearn.feature.community.domain.ModerationStatus
 import com.example.dailylearn.feature.community.domain.PublicCard
 import com.example.dailylearn.feature.community.domain.ReportResult
 import com.example.dailylearn.feature.community.domain.ReportTarget
+import com.example.dailylearn.feature.community.domain.UnavailableSavedPost
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.HttpURLConnection
@@ -93,8 +95,11 @@ internal class HttpCommunityBoard(
         call("posts/mine" + cursor(before)).page { it.post() }
     }
 
-    override suspend fun savedPosts(before: String?) = read {
-        call("posts/saved" + cursor(before)).page { it.post() }
+    override suspend fun savedPosts(before: String?): CommunityPage<CommunityFeedItem> = read {
+        val nextPage = before?.let { "&before=" + Uri.encode(it) }.orEmpty()
+        call("posts/saved?includeUnavailable=true" + nextPage).page { item ->
+            if (item.optBoolean("unavailable")) UnavailableSavedPost(item.getString("id")) else item.post()
+        }
     }
 
     override suspend fun comments(postId: String, before: String?) = read {

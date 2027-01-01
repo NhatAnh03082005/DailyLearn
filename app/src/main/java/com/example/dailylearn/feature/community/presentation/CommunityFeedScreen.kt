@@ -1,5 +1,6 @@
 package com.example.dailylearn.feature.community.presentation
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,6 +38,7 @@ import com.example.dailylearn.core.ui.StudyError
 import com.example.dailylearn.core.ui.StudyPanel
 import com.example.dailylearn.feature.community.domain.CommunityPost
 import com.example.dailylearn.feature.community.domain.CommunityPostContent
+import com.example.dailylearn.feature.community.domain.UnavailableSavedPost
 
 @Composable
 internal fun CommunityFeedScreen(
@@ -44,6 +46,8 @@ internal fun CommunityFeedScreen(
     onNewPost: () -> Unit,
     onBack: () -> Unit,
     postActions: @Composable (CommunityPost) -> Unit = {},
+    @StringRes titleRes: Int = R.string.community_feed_title,
+    unavailableActions: @Composable (UnavailableSavedPost) -> Unit = {},
     extraActions: @Composable () -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
@@ -52,7 +56,7 @@ internal fun CommunityFeedScreen(
         model.refresh()
         onStopOrDispose {}
     }
-    Scaffold(topBar = { FeatureTopBar(stringResource(R.string.community_feed_title), onBack) }) { insets ->
+    Scaffold(topBar = { FeatureTopBar(stringResource(titleRes), onBack) }) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
             LazyColumn(
                 modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth(),
@@ -82,8 +86,9 @@ internal fun CommunityFeedScreen(
                     }
                     is CommunityFeedState.Ready -> {
                         val query = subject.trim()
-                        val visible = current.posts.filter {
-                            query.isEmpty() || it.content.subject.orEmpty().contains(query, ignoreCase = true)
+                        val visible = current.items.filter { entry ->
+                            query.isEmpty() || (entry is CommunityPost &&
+                                entry.content.subject.orEmpty().contains(query, ignoreCase = true))
                         }
                         if (visible.isEmpty()) {
                             item {
@@ -92,8 +97,21 @@ internal fun CommunityFeedScreen(
                                 ))
                             }
                         }
-                        items(visible, key = { "${it.authorId}:${it.id}" }) { post ->
-                            CommunityPostCard(post.content, resolved = post.resolved) { postActions(post) }
+                        items(visible, key = { entry ->
+                            when (entry) {
+                                is CommunityPost -> "${entry.authorId}:${entry.id}"
+                                is UnavailableSavedPost -> entry.id
+                            }
+                        }) { entry ->
+                            when (entry) {
+                                is CommunityPost -> CommunityPostCard(entry.content, resolved = entry.resolved) {
+                                    postActions(entry)
+                                }
+                                is UnavailableSavedPost -> StudyPanel {
+                                    Text(stringResource(R.string.community_post_unavailable))
+                                    unavailableActions(entry)
+                                }
+                            }
                         }
                         if (current.next != null) item {
                             current.pageError?.let { StudyError(it) }
