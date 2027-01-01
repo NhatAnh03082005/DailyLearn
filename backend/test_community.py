@@ -117,19 +117,35 @@ class CommunityTest(unittest.TestCase):
         self.accept("owner")
         card = {"question": "Đạo hàm của x²?", "answer": "2x"}
         deck = {"requestId": "deck-share", "title": "Giải tích", "topic": "Toán", "cards": [card]}
-        for bad in ({**deck, "cards": []}, {**deck, "cards": [{**card, "citations": []}]},
-                    {**deck, "cards": [{**card, "answer": " "}]}, {**deck, "sourceDeckId": "hidden"}):
+        for bad in ({**deck, "cards": []}, {**deck, "cards": [{**card, "answer": " "}]}):
             self.request("POST", "decks", "owner", bad, status=400)
+        for field, value in {"sourceDeckId": "local-id", "email": "private@example.invalid",
+                             "authorDisplayName": "Private name"}.items():
+            with self.subTest(private_field=field):
+                self.request("POST", "decks", "owner", {**deck, field: value}, status=400)
+        for field, value in {"citations": [], "notes": "Private note", "dueAtMillis": 10,
+                             "cardId": "local-card-id"}.items():
+            with self.subTest(private_field=field):
+                self.request("POST", "decks", "owner", {**deck, "cards": [{**card, field: value}]}, status=400)
+        self.assertEqual(self.request("GET", "decks", "reader")["items"], [])
         public = self.request("POST", "decks", "owner", deck)
         schema = Path(__file__).parents[1] / "contracts/schemas/shared-deck-snapshot.schema.json"
         validate(public, json.loads(schema.read_text(encoding="utf-8")))
         self.assertEqual(public, self.request("POST", "decks", "owner", deck))
         self.assertEqual(public, self.request("GET", f"decks/{public['sharedDeckId']}", "reader"))
         preview = self.request("GET", "decks", "reader")["items"][0]
-        self.assertEqual(preview["cardCount"], 1)
-        self.assertNotIn("cards", preview)
-        self.assertNotIn("authorId", preview)
+        self.assertEqual(preview, {
+            "schemaVersion": 1, "sharedDeckId": public["sharedDeckId"], "snapshotVersion": 1,
+            "title": deck["title"], "topic": deck["topic"], "cardCount": 1,
+        })
+        self.assertEqual(set(public), {"schemaVersion", "sharedDeckId", "snapshotVersion", "title", "topic", "cards"})
+        self.assertEqual(public["cards"], [card])
         self.request("POST", "decks", "owner", {**deck, "title": "Changed"}, status=409)
+        with self.make_client(CommunityStore(self.path, 3)) as restarted:
+            received = restarted.get(f"/v1/community/decks/{public['sharedDeckId']}",
+                                     headers={"Authorization": "Bearer reader"})
+            self.assertEqual(received.status_code, 200)
+            self.assertEqual(received.json(), public)
 
     def test_like_is_idempotent_and_visible_to_each_reader(self):
         self.accept("owner")
