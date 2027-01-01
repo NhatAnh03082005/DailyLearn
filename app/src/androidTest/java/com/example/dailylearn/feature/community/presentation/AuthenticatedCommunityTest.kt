@@ -10,6 +10,8 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
 import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
@@ -17,7 +19,9 @@ import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.debug.documentBackendUrl
+import com.example.dailylearn.di.COMMUNITY_BOARD_ROUTE
 import com.example.dailylearn.di.CommunityDecks
+import com.example.dailylearn.di.authenticatedCommunityRoutes
 import com.example.dailylearn.di.provideCommunityDraftInbox
 import com.example.dailylearn.feature.account.AccountServices
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
@@ -43,6 +47,100 @@ import org.junit.Test
 class AuthenticatedCommunityTest {
     @get:Rule
     val compose = createComposeRule()
+
+    @Test
+    fun savedPostOpensOriginalAndCanBeUnsavedAfterRemoval() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        assumeTrue(InstrumentationRegistry.getArguments().getString("communityBoardAcceptance") == "true")
+        assumeTrue(FirebaseEnvironment.usesEmulator)
+        val context = instrumentation.targetContext
+        val services = AccountServices.get(context)
+        val auth = services.firebaseAuth
+        val password = UUID.randomUUID().toString()
+        val emails = mutableListOf<String>()
+        val showCommunity = mutableStateOf(true)
+
+        fun createAccount(role: String) = runBlocking {
+            val email = "$role-$password@example.invalid"
+            val user = requireNotNull(auth.createUserWithEmailAndPassword(email, password).await().user)
+            emails += email
+            StudySession(user.uid, role, "community-$password", "Calculus")
+        }
+        fun board(session: StudySession) = HttpCommunityBoard(documentBackendUrl(), true, session) {
+            if (auth.currentUser?.uid != session.userId) throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+            requireNotNull(services.auth.idToken())
+        }
+        fun waitFor(label: String) = compose.waitUntil(15_000) {
+            compose.onAllNodes(hasText(label)).fetchSemanticsNodes().isNotEmpty()
+        }
+        fun text(id: Int) = context.getString(id)
+
+        try {
+            val author = createAccount("author")
+            val publisher = board(author)
+            val body = "Quy tắc lũy thừa $password"
+            val post = runBlocking {
+                publisher.acceptTerms(publisher.terms().version)
+                publisher.publish(author, "bookmark", CommunityPostContent(CommunityDraft.PostType.SOLUTION, body))
+            }
+            val reader = createAccount("reader")
+            val receiver = board(reader)
+            runBlocking { assertTrue(receiver.toggleSave(post.id, true)) }
+            val inbox = provideCommunityDraftInbox(context) { auth.currentUser?.uid }
+            val decks = CommunityDecks(deckStore(context), reader)
+
+            compose.setContent {
+                DailyLearnTheme {
+                    if (showCommunity.value) {
+                        val nav = rememberNavController()
+                        NavHost(nav, startDestination = COMMUNITY_BOARD_ROUTE) {
+                            authenticatedCommunityRoutes(reader, inbox, receiver, decks,
+                                { nav.navigate(it) }, { nav.popBackStack() }, {})
+                        }
+                    }
+                }
+            }
+            val saved = text(R.string.community_saved_posts)
+            val open = text(R.string.community_open_original_post)
+            val unavailable = text(R.string.community_post_unavailable)
+            waitFor(saved)
+            compose.onNodeWithText(saved).performClick()
+            waitFor(open)
+            compose.onNodeWithText(open).performClick()
+            waitFor(text(R.string.community_comments))
+            compose.onNodeWithText(body).assertExists()
+
+            compose.onNodeWithText(text(R.string.back)).performClick()
+            waitFor(open)
+            runBlocking {
+                auth.signInWithEmailAndPassword(emails.first(), password).await()
+                assertTrue(publisher.savedPosts().items.isEmpty())
+                publisher.deletePost(post.id)
+                auth.signInWithEmailAndPassword(emails.last(), password).await()
+            }
+            compose.onNodeWithText(open).performClick()
+            waitFor(unavailable)
+            compose.onNodeWithText(body).assertDoesNotExist()
+            compose.onNodeWithText(text(R.string.community_comments)).assertDoesNotExist()
+
+            compose.onNodeWithText(text(R.string.back)).performClick()
+            waitFor(text(R.string.community_unsave))
+            compose.onNodeWithText(unavailable).assertExists()
+            compose.onNodeWithText(open).assertDoesNotExist()
+            compose.onNodeWithText(body).assertDoesNotExist()
+            compose.onNodeWithText(text(R.string.community_unsave)).performClick()
+            waitFor(text(R.string.community_feed_empty))
+            assertTrue(runBlocking { receiver.savedPosts().items.isEmpty() })
+        } finally {
+            compose.runOnIdle { showCommunity.value = false }
+            runBlocking {
+                emails.reversed().forEach { email ->
+                    auth.signInWithEmailAndPassword(email, password).await().user?.delete()?.await()
+                }
+            }
+            auth.signOut()
+        }
+    }
 
     @Test
     fun readerCanCommentAndOnlyQuestionAuthorCanResolveFromThread() {
