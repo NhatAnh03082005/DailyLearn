@@ -200,22 +200,21 @@ internal fun CommunitySaveDeckScreen(
     var deck by remember(board, id) { mutableStateOf<CommunityDeck?>(null) }
     var imported by rememberSaveable(id) { mutableStateOf(false) }
     fun load() = action.run { deck = board.deck(id) }
+    fun add() = action.run {
+        // Recheck that the selected snapshot is still visible before copying.
+        importDeck(board.deck(id))
+        imported = true
+    }
     LaunchedEffect(board, id) { load() }
 
     CommunityDeckPreview(deck?.content, R.string.community_deck_preview, onBack, snapshotVersion = deck?.version) {
-        ActionFeedback(action, if (deck == null) ::load else null)
-        deck?.let { current ->
+        ActionFeedback(action, if (deck == null) ::load else ::add)
+        if (deck != null) {
             if (imported) {
                 Text(stringResource(R.string.community_deck_added))
                 TextButton(onClick = onPractice) { Text(stringResource(R.string.community_deck_practice)) }
             } else {
-                Button(enabled = !action.busy, onClick = {
-                    action.run {
-                        // Recheck that the selected snapshot is still visible before copying.
-                        importDeck(board.deck(current.id))
-                        imported = true
-                    }
-                }) { Text(stringResource(R.string.community_deck_add)) }
+                Button(enabled = !action.busy, onClick = ::add) { Text(stringResource(R.string.community_deck_add)) }
             }
         }
     }
