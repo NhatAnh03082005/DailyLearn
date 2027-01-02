@@ -78,27 +78,31 @@ object AppRoutes {
     const val SOURCE = "source/{documentId}/{version}/{page}"  // existing
 }
 
-// core/domain: what screens may show
-enum class SyncStatus { PENDING, SYNCED, FAILED, CONFLICT }
+// core/domain/repository/StudySync.kt: what screens may show and do
+interface StudySync {
+    fun observe(session: StudySession): Flow<SyncSummary>   // pending count, last sync, last error, conflicts
+    fun request(session: StudySession)
+    suspend fun resolve(session: StudySession, conflictId: String, keepItemId: String?)  // null keeps both
+}
 
-// core/data/sync: a data-layer port, so serialized payloads never reach domain or presentation (phase 2)
-data class SyncRecord(
-    val entityType: String, val entityId: String, val userId: String, val workspaceId: String,
-    val revision: Long, val updatedAtMillis: Long, val deletedAtMillis: Long?, val syncStatus: SyncStatus,
-)
-enum class SyncApplyResult { APPLIED, IGNORED_DUPLICATE, CONFLICT_KEPT_BOTH }
+// core/data/sync/SyncParticipant.kt: one kind of local data, exposed as opaque payloads
 interface SyncParticipant {
     val entityType: String
-    suspend fun pendingChanges(session: StudySession): List<SyncRecord>
-    suspend fun markSynced(session: StudySession, entityId: String, revision: Long)
-    suspend fun apply(session: StudySession, record: SyncRecord, payloadJson: String?): SyncApplyResult
+    val perWorkspace: Boolean
+    val appendOnly: Boolean
+    val changes: Flow<*>
+    suspend fun snapshot(session: StudySession): Map<String, String>
+    suspend fun apply(session: StudySession, entityId: String, expected: String?, payload: String?): Boolean
+    fun merge(base: String?, local: String, remote: String): SyncMerge
+    suspend fun removeItem(session: StudySession, entityId: String, itemId: String)
 }
 ```
 
 - Kiểm: `userId`, `workspaceId` không rỗng; `GUEST` không gửi request online.
 - Lỗi: `UNAUTHENTICATED` (hết phiên, khách dùng Cộng đồng), `FORBIDDEN` (workspace khác).
 - Sở hữu: chỉ Huy tạo/đổi phiên. Đổi `userId` hoặc `workspaceId` hủy ViewModel cũ (`SessionScope` hiện có).
-- Trùng: `apply` idempotent theo `(entityType, entityId, revision)`.
+- Đồng bộ: `SyncEngine` so dữ liệu hiện tại với bản đã đồng bộ gần nhất để tìm thay đổi, nên chủ dữ liệu không cần thêm cột. Bản đề xuất cũ của `SyncParticipant` không trả nội dung cần gửi nên đã được thay, chưa có consumer nào dùng. Cách thêm loại dữ liệu: [bàn giao Release](handoff-release-app.md).
+- Trùng: revision tăng dần theo `(entityType, entityId)`; gửi hoặc áp dụng lại không tạo bản ghi mới.
 - Tương thích: `AccountSessionState.Ready` hiện có ánh xạ sang `Active`; `Workspace` giữ nguyên.
 - Fake: [session.example.json](../contracts/examples/session.example.json), [sync-record.example.json](../contracts/examples/sync-record.example.json).
 - Nghiệm thu: mỗi tính năng chạy với hồ sơ khách và tài khoản mẫu; đổi hồ sơ không thấy dữ liệu cũ.
