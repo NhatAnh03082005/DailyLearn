@@ -1,10 +1,14 @@
 package com.example.dailylearn.core.model
 
+/** Guests stay on the device. Read the kind from here; never infer it from the ID (C1). */
+enum class ProfileKind { ACCOUNT, GUEST }
+
 data class StudySession(
     val userId: String,
     val displayName: String,
     val workspaceId: String,
     val workspaceName: String,
+    val profileKind: ProfileKind = ProfileKind.ACCOUNT,
 )
 
 enum class UploadStatus { QUEUED, UPLOADING, UPLOADED, FAILED }

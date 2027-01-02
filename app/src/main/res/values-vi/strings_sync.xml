@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_title">Đồng bộ</string>
+    <string name="sync_description">Bộ thẻ, kết quả và ngày học được đồng bộ theo tài khoản sang thiết bị khác.</string>
+    <string name="sync_up_to_date">Đã đồng bộ tất cả.</string>
+    <string name="sync_last">Đồng bộ lần cuối: %1$s</string>
+    <string name="sync_now">Đồng bộ ngay</string>
+    <string name="sync_too_large">Có bộ thẻ quá lớn để đồng bộ. Hãy tách thành các bộ nhỏ hơn.</string>
+    <string name="sync_conflict_title">Một thẻ đã được sửa trên hai thiết bị</string>
+    <string name="sync_conflict_description">Cả hai phiên bản đã được lưu trong bộ thẻ. Chọn phiên bản muốn giữ.</string>
+    <string name="sync_this_device">Thiết bị này</string>
+    <string name="sync_other_device">Thiết bị khác</string>
+    <string name="sync_keep_this">Giữ bản trên máy này</string>
+    <string name="sync_keep_other">Giữ bản máy khác</string>
+    <string name="sync_keep_both">Giữ cả hai</string>
+    <plurals name="sync_pending">
+        <item quantity="other">%1$d thay đổi đang chờ đồng bộ.</item>
+    </plurals>
+</resources>

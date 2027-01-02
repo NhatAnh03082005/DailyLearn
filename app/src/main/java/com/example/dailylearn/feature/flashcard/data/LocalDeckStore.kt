@@ -35,12 +35,21 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
+/** Fixed IDs let two devices recognize the same sample when they sync (F-TK04). */
+internal fun sampleDeck() = Deck("sample-times-7", "7 × 1 … 10", "×",
+    (1..10).map { StudyCard("sample-times-7-$it", "7 × $it", (7 * it).toString()) })
+
+private var sharedDatabase: DeckDatabase? = null
 private var sharedStore: DeckStore? = null
 
 @Synchronized
+internal fun deckDatabase(context: Context): DeckDatabase = sharedDatabase ?: Room.databaseBuilder(
+    context.applicationContext, DeckDatabase::class.java, File(context.noBackupFilesDir, "study-decks.db").absolutePath,
+).build().also { sharedDatabase = it }
+
+@Synchronized
 internal fun deckStore(context: Context): DeckStore = sharedStore ?: LocalDeckStore(
-    Room.databaseBuilder(context.applicationContext, DeckDatabase::class.java,
-        File(context.noBackupFilesDir, "study-decks.db").absolutePath).build(),
+    deckDatabase(context),
     FlashcardPdfExporter(context.applicationContext.contentResolver),
 ).also { sharedStore = it }
 
@@ -87,8 +96,7 @@ internal class LocalDeckStore(
     override suspend fun decks(session: StudySession) = session.transaction {
         val decks = dao.decks(userId, workspaceId)
         if (decks.isNotEmpty()) return@transaction decks.map { it.decode() }
-        val cards = (1..10).map { StudyCard(newId(), "7 × $it", (7 * it).toString()) }
-        val sample = Deck(newId(), "7 × 1 … 10", "×", cards)
+        val sample = sampleDeck()
         dao.save(DeckRow(userId, workspaceId, sample.id, sample.title, sample.topic, sample.encode()))
         listOf(sample)
     }

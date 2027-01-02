@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sync_title">Sync</string>
+    <string name="sync_description">Flashcards, results and study days follow your account to other devices.</string>
+    <string name="sync_up_to_date">Everything is synced.</string>
+    <string name="sync_last">Last synced: %1$s</string>
+    <string name="sync_now">Sync now</string>
+    <string name="sync_too_large">A deck is too large to sync. Split it into smaller decks.</string>
+    <string name="sync_conflict_title">A card was edited on two devices</string>
+    <string name="sync_conflict_description">Both versions are saved in the deck. Choose which one to keep.</string>
+    <string name="sync_this_device">This device</string>
+    <string name="sync_other_device">Other device</string>
+    <string name="sync_keep_this">Keep this device</string>
+    <string name="sync_keep_other">Keep other device</string>
+    <string name="sync_keep_both">Keep both</string>
+    <plurals name="sync_pending">
+        <item quantity="one">%1$d change is waiting to sync.</item>
+        <item quantity="other">%1$d changes are waiting to sync.</item>
+    </plurals>
+</resources>
