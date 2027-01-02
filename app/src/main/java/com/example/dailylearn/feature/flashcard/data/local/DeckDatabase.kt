@@ -62,6 +62,9 @@ internal interface DeckDao {
     @Query("DELETE FROM study_decks WHERE userId=:uid AND workspaceId=:wid AND deckId=:id")
     suspend fun delete(uid: String, wid: String, id: String)
 
+    @Query("SELECT COUNT(*) FROM study_decks")
+    fun changes(): Flow<Int>
+
     @Upsert suspend fun save(row: DeckRow)
     @Insert suspend fun insertDraft(row: DraftRow)
     @Upsert suspend fun saveDraft(row: DraftRow)

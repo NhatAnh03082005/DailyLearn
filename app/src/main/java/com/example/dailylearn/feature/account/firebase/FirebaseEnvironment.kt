@@ -25,6 +25,10 @@ internal object FirebaseEnvironment {
     val usesEmulator: Boolean
         get() = BuildConfig.FIREBASE_PROJECT_ID.startsWith("demo-") && BuildConfig.FIREBASE_EMULATOR_HOST.isNotBlank()
 
+    /** False for a build without a real Firebase project; such a build only offers guest mode. */
+    val isConfigured: Boolean
+        get() = usesEmulator || !BuildConfig.FIREBASE_PROJECT_ID.startsWith("demo-")
+
     fun app(context: Context): FirebaseApp = initialized ?: synchronized(this) {
         initialized ?: create(context.applicationContext).also { initialized = it }
     }

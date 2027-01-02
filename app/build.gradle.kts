@@ -4,6 +4,10 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// One HTTPS host serves the document, solver and community APIs in Release (C1).
+val backendUrl = providers.gradleProperty("f20BaseUrl").orElse("").get()
+require(backendUrl.none { it == '"' || it == '\\' || it.isWhitespace() }) { "Invalid f20BaseUrl" }
+
 android {
     namespace = "com.example.dailylearn"
     compileSdk {
@@ -31,6 +35,18 @@ android {
             "String", "FIREBASE_STORAGE_BUCKET", firebaseSetting("firebaseStorageBucket", "demo-dailylearn.appspot.com")
         )
         buildConfigField("String", "FIREBASE_EMULATOR_HOST", firebaseSetting("firebaseEmulatorHost", "127.0.0.1"))
+        buildConfigField("String", "F20_BASE_URL", "\"$backendUrl\"")
+    }
+
+    // Keep the keystore and passwords outside the repository, for example in ~/.gradle/gradle.properties.
+    val releaseKeystore = providers.gradleProperty("releaseStoreFile").orNull
+    if (releaseKeystore != null) {
+        signingConfigs.create("release") {
+            storeFile = file(releaseKeystore)
+            storePassword = providers.gradleProperty("releaseStorePassword").get()
+            keyAlias = providers.gradleProperty("releaseKeyAlias").get()
+            keyPassword = providers.gradleProperty("releaseKeyPassword").get()
+        }
     }
 
     buildTypes {
@@ -39,12 +55,28 @@ android {
             buildConfigField("boolean", "SEMINAR_SEARCH", seminarSearch.toString())
             val firebaseAuth = providers.gradleProperty("firebaseAuth").orNull == "true"
             buildConfigField("boolean", "FIREBASE_AUTH", firebaseAuth.toString())
-            val solveUrl = providers.gradleProperty("f20BaseUrl").orElse("").get()
-            require(solveUrl.none { it == '"' || it == '\\' || it.isWhitespace() }) { "Invalid f20BaseUrl" }
-            buildConfigField("String", "F20_BASE_URL", "\"$solveUrl\"")
+            // Opens the Release navigation in a Debug build, so it can run against the Emulator Suite.
+            val appHost = providers.gradleProperty("appHost").orNull == "true"
+            buildConfigField("boolean", "APP_HOST", appHost.toString())
         }
         release {
             buildConfigField("boolean", "FIREBASE_AUTH", "true")
+            // Release never talks to an emulator or a plain HTTP backend.
+            buildConfigField("String", "FIREBASE_EMULATOR_HOST", "\"\"")
+            // Release has its own names, so real values never point Debug builds or tests at the live project.
+            mapOf(
+                "FIREBASE_PROJECT_ID" to "releaseFirebaseProjectId",
+                "FIREBASE_API_KEY" to "releaseFirebaseApiKey",
+                "FIREBASE_APP_ID" to "releaseFirebaseAppId",
+                "FIREBASE_STORAGE_BUCKET" to "releaseFirebaseStorageBucket",
+            ).forEach { (field, property) ->
+                providers.gradleProperty(property).orNull?.let { buildConfigField("String", field, "\"$it\"") }
+            }
+            val configuredUrl = providers.gradleProperty("releaseBackendUrl").orNull ?: backendUrl
+            if (configuredUrl.startsWith("http://")) logger.warn("Release ignores a plain HTTP backend URL.")
+            val releaseUrl = configuredUrl.takeIf { it.startsWith("https://") }.orEmpty()
+            buildConfigField("String", "F20_BASE_URL", "\"$releaseUrl\"")
+            signingConfig = signingConfigs.findByName("release")
             optimization {
                 enable = true
                 packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")

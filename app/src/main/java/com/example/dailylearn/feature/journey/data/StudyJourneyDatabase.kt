@@ -39,6 +39,12 @@ internal abstract class StudyJourneyDao {
         return inserted
     }
 
+    @Query("SELECT * FROM RecordedActivity WHERE userId = :userId")
+    abstract suspend fun activities(userId: String): List<RecordedActivity>
+
+    @Query("SELECT COUNT(*) FROM RecordedActivity")
+    abstract fun changes(): Flow<Int>
+
     @Query("SELECT localDate FROM StudyDay WHERE userId = :userId ORDER BY localDate DESC")
     abstract fun observeDates(userId: String): Flow<List<String>>
 

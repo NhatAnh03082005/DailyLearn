@@ -63,12 +63,24 @@ Chốt port Kotlin `FlashcardDraftInbox` theo chữ ký hợp đồng C2b. Dùng
 
 Theo ủy quyền D09 cho phân hệ Trợ lý và yêu cầu nối phần còn lại sau #28, F20 dùng nguyên cổng và DTO đã merge trong #28. Debug đăng ký route soạn nháp riêng dưới assessment, dùng lại Room và phiên tài khoản/workspace hiện hành. Chế độ lưu nháp dùng khi chưa có publisher thật; composer hiện có vẫn đăng qua callback của bên gọi sau xác nhận. Giữ nguyên mã lỗi, schema, Firebase Rules và quyết định P08 về route chung. Huy và Nhật Anh nhận hướng dẫn tại [bàn giao C3](handoff-nhat-anh-study.md).
 
+### Đề xuất của Huy cho P02, P08, P11, P12 · CHƯA CHỐT
+
+Các mục dưới đây chờ consumer đồng ý hoặc project leader quyết định theo D09. Cột "Mã hiện tại" ghi điều bản ghép Release đang làm để thử, không phải quyết định.
+
+| Mã | Đề xuất | Mã hiện tại | Cần ai trả lời |
+| --- | --- | --- | --- |
+| P02 | `userId=guest-local`, `workspaceId=offline`, `profileKind=GUEST`. Nhận biết khách bằng `profileKind`, không bằng ID. Giữ ID này để không mất bài luyện đã lưu từ bản Release trước. Dữ liệu khách không tự chuyển vào tài khoản | như đề xuất | cả nhóm |
+| P08 | Bốn tab: Hôm nay `home`, Trợ lý `assistant`, Luyện tập `practice`, Cộng đồng `community`. Chat nhóm nằm trong Cộng đồng. Khách thấy lời mời đăng nhập ở Cộng đồng | ba tab `home`, `account`, `practice`; chat mở từ Hôm nay; chưa có tab Cộng đồng vì #38 chưa merge | Công, Nhật Anh |
+| P11 | Giữ giới hạn Thịnh đang cài đặt và ghi thành hằng số dùng chung cho client, Rules và C7. Không tăng trước khi đo dung lượng thực tế | không đổi | Thịnh, Công |
+| P12 | Dữ liệu riêng nằm dưới `users/{uid}/**`. Bản ghi đồng bộ ở `users/{uid}/workspaces/{ws}/sync/{entityType}/records/{id}`; ngày học ở `users/{uid}/sync/study-activity/records/{id}`. Dữ liệu nhiều người ghi nằm ngoài `users/`. Quyền kiểm duyệt chỉ do server cấp | như đề xuất, không sửa Rules | Nhật Anh, Thịnh, Việt |
+| Tìm bạn chat | Thay ô nhập UID bằng mã mời ngẫu nhiên, hết hạn sau 24 giờ, do server tạo và đổi. Chỉ lộ tên hiển thị sau khi người nhận đồng ý. Không cho tra cứu theo email | vẫn nhập UID | Thịnh, Nhật Anh |
+
 ## C. Phát hiện kỹ thuật (D10)
 
 | Phát hiện | Người phụ trách theo proposal | Mức xác minh |
 | --- | --- | --- |
-| Release chỉ có placeholder; điều hướng ở `src/debug` | Huy | đọc code; **chưa build** |
-| Chưa có hồ sơ khách và ranh giới phiên chung | Huy | đọc code |
+| Release dùng `di/AppHost.kt`; bản có tài khoản cần dự án Firebase thật và backend HTTPS | Huy | xem [bàn giao Release](handoff-release-app.md) |
+| Hồ sơ khách và ranh giới phiên chung nằm ở `GuestMode`, `AccountGate` | Huy | chờ chốt P02 |
 | Rules chỉ cho `users/{uid}/**` | Huy, Nhật Anh, Thịnh | đọc file; chưa xem Firebase đã triển khai |
 | Chuỗi ngày theo UTC, tính cả hoạt động không hợp lệ | Thịnh | đọc code |
 | Sự kiện học phát theo từng thẻ | Việt, Thịnh | đọc code |

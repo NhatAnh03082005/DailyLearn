@@ -6,6 +6,9 @@ from urllib.parse import urlsplit
 from .solve_service import ProviderNotConfigured, SolveError
 
 
+SOLVE_PATHS = ("/v1/solve", "/v1/solve/hint")
+MAX_BODY_BYTES = 32_768
+
 _ERRORS = {
     "INVALID_INPUT": (400, "Invalid solve request."),
     "UNAUTHENTICATED": (401, "A valid session is required."),
@@ -16,39 +19,51 @@ _ERRORS = {
 }
 
 
+def solve_response(service, path, authorizations, content_type, raw):
+    """Return (status, body, retry_after) for one request, independent of the HTTP server."""
+    try:
+        if not 1 <= len(raw) <= MAX_BODY_BYTES or content_type != "application/json":
+            raise ValueError
+        body = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_fields)
+    except (ValueError, RecursionError):
+        return *_error("INVALID_INPUT"), None
+    try:
+        action = service.hint if path.endswith("/hint") else service.solve
+        return 200, action(authorizations[0] if len(authorizations) == 1 else None, body), None
+    except ProviderNotConfigured:
+        return *_error("UNAVAILABLE", "Gemini is not configured. Check GEMINI_API_KEYS and project authorization."), None
+    except SolveError as failure:
+        status, result = _error(failure.code)
+        retry_after = None
+        if status == 429 and isinstance(failure.retry_after, (int, float)) and math.isfinite(failure.retry_after):
+            retry_after = max(0, math.ceil(failure.retry_after))
+        return status, result, retry_after
+    except Exception:
+        return *_error("UNAVAILABLE"), None
+
+
 def handle_solve_post(handler, service):
     """Return False for other routes. The shared host owns connection lifecycle."""
     path = urlsplit(handler.path).path
-    if path not in ("/v1/solve", "/v1/solve/hint"):
+    if path not in SOLVE_PATHS:
         return False
-    retry_after = None
     try:
         lengths = handler.headers.get_all("Content-Length", [])
         if handler.headers.get("Transfer-Encoding") or len(lengths) != 1:
             raise ValueError
         length = int(lengths[0])
-        if not 1 <= length <= 32_768 or handler.headers.get_content_type() != "application/json":
+        if not 1 <= length <= MAX_BODY_BYTES or handler.headers.get_content_type() != "application/json":
             raise ValueError
         raw = handler.rfile.read(length)
         if len(raw) != length:
             raise ValueError
-        body = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_fields)
-    except (ValueError, OSError, RecursionError):
+    except (ValueError, OSError):
         handler.close_connection = True
-        status, result = _error("INVALID_INPUT")
-    else:
-        try:
-            headers = handler.headers.get_all("Authorization", [])
-            action = service.hint if path.endswith("/hint") else service.solve
-            status, result = 200, action(headers[0] if len(headers) == 1 else None, body)
-        except ProviderNotConfigured:
-            status, result = _error("UNAVAILABLE", "Gemini is not configured. Check GEMINI_API_KEYS and project authorization.")
-        except SolveError as failure:
-            status, result = _error(failure.code)
-            if status == 429 and isinstance(failure.retry_after, (int, float)) and math.isfinite(failure.retry_after):
-                retry_after = max(0, math.ceil(failure.retry_after))
-        except Exception:
-            status, result = _error("UNAVAILABLE")
+        raw = b""
+    status, result, retry_after = solve_response(
+        service, path, handler.headers.get_all("Authorization", []), handler.headers.get_content_type(), raw)
+    if status == 400:
+        handler.close_connection = True
     payload = json.dumps(result, ensure_ascii=False).encode("utf-8")
     handler.send_response(status)
     handler.send_header("Content-Type", "application/json; charset=utf-8")

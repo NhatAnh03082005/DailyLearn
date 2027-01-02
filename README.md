@@ -8,7 +8,7 @@ Một buổi học điển hình có thể bắt đầu bằng việc mở một
 
 - **Trên máy demo đã cấu hình** mở thư mục `DailyLearn`, chọn cấu hình **app** và thiết bị **Medium Phone API 37.0**, rồi bấm **Run**. Cấu hình cục bộ khởi động Firebase Emulator, backend tìm kiếm/tóm tắt/chat và backend giải bài, đồng thời nối các cổng vào máy ảo. Nếu phiên hết hạn, đăng nhập lại bằng tài khoản demo.
 - **Clone trên máy mới** dùng Android Studio, Android SDK 37 và Gradle JDK 25. Bản Debug mặc định dùng dữ liệu mẫu. Để chạy đăng nhập Firebase và Gemini thật, thiết lập thêm dịch vụ và `backend/.env` theo [hướng dẫn chạy Android Studio](docs/Huong-dan-chay-DailyLearn-Android-Studio.md).
-- **Phạm vi hiện tại** là bản Android Debug tích hợp phục vụ demo. Entry của bản Release hiện hiển thị màn hình chuẩn bị.
+- **Phạm vi hiện tại** là bản Android Debug tích hợp phục vụ demo. Bản Release có Học thử, đăng nhập và điều hướng chung; cách cấu hình nằm trong [bàn giao Release](docs/handoff-release-app.md).
 
 ## Tính năng và tiến độ
 

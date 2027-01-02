@@ -63,6 +63,9 @@ internal abstract class AttemptDao {
     @Query("UPDATE attempts SET pending=0 WHERE userId=:user AND workspaceId=:workspace AND id=:id")
     abstract suspend fun acknowledge(user: String, workspace: String, id: String)
 
+    @Query("SELECT COUNT(*) FROM attempts")
+    abstract fun changes(): Flow<Int>
+
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     abstract suspend fun insert(row: AttemptRow): Long
 
@@ -124,11 +127,16 @@ internal class RoomAttemptStore(private val dao: AttemptDao) : AttemptStore {
         dao.acknowledge(session.userId, session.workspaceId, id)
 }
 
+private var database: AttemptDatabase? = null
 private var instance: AttemptStore? = null
 
 @Synchronized
+internal fun attemptDatabase(context: Context): AttemptDatabase = database ?: Room.databaseBuilder(
+    context.applicationContext, AttemptDatabase::class.java,
+    File(context.noBackupFilesDir, "practice-attempts.db").absolutePath,
+).build().also { database = it }
+
+@Synchronized
 internal fun attemptStore(context: Context): AttemptStore = instance ?: RoomAttemptStore(
-    Room.databaseBuilder(context.applicationContext, AttemptDatabase::class.java,
-        File(context.noBackupFilesDir, "practice-attempts.db").absolutePath)
-        .build().attempts(),
+    attemptDatabase(context).attempts(),
 ).also { instance = it }

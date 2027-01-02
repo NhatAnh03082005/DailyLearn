@@ -1,0 +1,10 @@
+# Upload only what the image needs. Keep secrets, builds and local data out.
+*
+!Dockerfile
+!backend/
+!backend/**
+!contracts/
+!contracts/**
+backend/.env
+backend/.seminar-data/
+**/__pycache__/
