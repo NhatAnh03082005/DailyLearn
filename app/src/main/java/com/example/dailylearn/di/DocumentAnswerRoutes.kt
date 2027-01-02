@@ -1,4 +1,4 @@
-package com.example.dailylearn.debug
+package com.example.dailylearn.di
 
 import android.net.Uri
 import androidx.compose.material3.Text
@@ -16,7 +16,6 @@ import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.domain.repository.FlashcardDraftInbox
 import com.example.dailylearn.core.ui.FeatureScreen
-import com.example.dailylearn.di.provideDocumentAnswer
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
 import com.example.dailylearn.feature.account.reader.presentation.DocumentAnswerScreen
 import com.example.dailylearn.feature.account.reader.presentation.DocumentAnswerViewModel

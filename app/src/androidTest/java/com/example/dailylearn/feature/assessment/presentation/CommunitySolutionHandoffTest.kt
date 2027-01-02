@@ -25,8 +25,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.example.dailylearn.R
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.model.StudySession
-import com.example.dailylearn.debug.solverCommunityDraftRoute
-import com.example.dailylearn.debug.solverCommunityDraftRoutes
+import com.example.dailylearn.di.solverCommunityDraftRoute
+import com.example.dailylearn.di.solverCommunityDraftRoutes
 import com.example.dailylearn.di.provideCommunityDraftInbox
 import com.example.dailylearn.feature.account.AccountServices
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment

@@ -1,4 +1,4 @@
-package com.example.dailylearn.debug
+package com.example.dailylearn.di
 
 import android.net.Uri
 import androidx.compose.material3.CircularProgressIndicator
@@ -21,13 +21,10 @@ import com.example.dailylearn.R
 import com.example.dailylearn.BuildConfig
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.core.model.DocumentMetadata
+import com.example.dailylearn.core.model.StudySession
 import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
-import com.example.dailylearn.di.provideReaderNotes
-import com.example.dailylearn.di.providePdfPageOcr
-import com.example.dailylearn.di.providePrivateLibrarySearch
-import com.example.dailylearn.di.providePrivateLibraryIndex
-import com.example.dailylearn.di.provideAdvancedPageOcr
 import com.example.dailylearn.feature.account.AccountServices
 import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
 import com.example.dailylearn.feature.account.firebase.toErrorCode
@@ -49,6 +46,7 @@ import com.example.dailylearn.feature.account.reader.ReaderDocument
 import com.example.dailylearn.feature.account.reader.ReaderFile
 import com.example.dailylearn.feature.account.reader.ReaderScreen
 import com.example.dailylearn.feature.account.reader.ReaderViewModel
+import com.example.dailylearn.feature.account.reader.ReadingStateStore
 import com.example.dailylearn.feature.account.reader.resolveReaderDocument
 import com.example.dailylearn.feature.account.scan.ImageCopier
 import com.example.dailylearn.feature.account.scan.MlKitPageTextRecognizer
@@ -73,18 +71,37 @@ internal class AccountIntegration(
     /** Latest account state; reading it inside a composable recomposes when the profile or workspaces change. */
     val ready: AccountSessionState.Ready get() = readyState.value
 
+    /** Rejects work started by [owner] after the account or workspace changed (C1). */
+    fun checkSession(owner: StudySession) {
+        val active = ready.session
+        if (active.userId != owner.userId || services.firebaseAuth.currentUser?.uid != owner.userId) {
+            throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+        }
+        if (active.workspaceId != owner.workspaceId) throw StudyDataException(ErrorCode.FORBIDDEN)
+    }
+
+    suspend fun idToken(owner: StudySession): String {
+        checkSession(owner)
+        val token = services.auth.idToken() ?: throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+        checkSession(owner)
+        return token
+    }
 }
+
+/** Reading material bundled with the app: available to guests and before the first upload. */
+internal data class SampleDocument(val document: DocumentMetadata, val asset: String)
 
 private const val MAX_SCAN_IMAGE_BYTES = 25L * 1024 * 1024
 
 internal fun NavGraphBuilder.accountRoutes(
     route: String,
     account: AccountIntegration,
-    fixture: SeminarFixture,
+    sample: SampleDocument,
     nav: NavHostController,
     onBack: () -> Unit,
-    onSaveSamplePage: (Int) -> Unit,
-    seminarAccount: (@Composable () -> Unit)?,
+    onSaveSamplePage: ((Int) -> Unit)? = null,
+    profileExtras: @Composable () -> Unit = {},
+    seminarAccount: (@Composable () -> Unit)? = null,
 ) {
     val services = account.services
     val session = account.ready.session
@@ -122,7 +139,7 @@ internal fun NavGraphBuilder.accountRoutes(
             workspaceName = account.ready.session.workspaceName,
             displayName = account.ready.session.displayName,
             isEmailVerified = account.ready.user.isEmailVerified,
-            sampleDocuments = listOf(fixture.document),
+            sampleDocuments = listOf(sample.document),
             links = LibraryLinks(
                 onOpenProfile = { nav.navigate("account/profile") },
                 onOpenScan = { nav.navigate("account/scan") },
@@ -153,6 +170,7 @@ internal fun NavGraphBuilder.accountRoutes(
             activeWorkspaceId = ready.session.workspaceId,
             onSignOut = account.onSignOut,
             onBack = onBack,
+            extras = profileExtras,
         )
     }
     composable("account/offline") {
@@ -205,30 +223,45 @@ internal fun NavGraphBuilder.accountRoutes(
         }
     }
     composable("account/sample") {
-        val context = LocalContext.current
-        val sample = fixture.document
-        val model = viewModel {
-            ReaderViewModel(
-                session,
-                ReaderDocument(sample.documentId, sample.documentVersion, sample.fileName, sample.mimeType),
-                { _ ->
-                    val file = File(context.cacheDir, "sample-${sample.documentId}-v${sample.documentVersion}.pdf")
-                    withContext(Dispatchers.IO) {
-                        if (!file.exists()) {
-                            context.assets.open(fixture.pdfAsset).use { input -> file.outputStream().use { input.copyTo(it) } }
-                        }
-                    }
-                    ReaderFile(file, isOfflineCopy = true)
-                },
-                services.reader,
-            )
-        }
-        ReaderScreen(sample.fileName, model, onBack, onSavePage = onSaveSamplePage,
-            notes = remember(context) { provideReaderNotes(context) })
+        SampleReader(session, sample, services.reader, onBack, onSaveSamplePage)
     }
     if (seminarAccount != null) {
         composable("account/seminar") { seminarAccount() }
     }
+}
+
+@Composable
+internal fun SampleReader(
+    session: StudySession,
+    sample: SampleDocument,
+    store: ReadingStateStore,
+    onBack: () -> Unit,
+    onSavePage: ((Int) -> Unit)? = null,
+) {
+    val context = LocalContext.current
+    val document = sample.document
+    val model = viewModel {
+        ReaderViewModel(
+            session,
+            ReaderDocument(document.documentId, document.documentVersion, document.fileName, document.mimeType),
+            { _ ->
+                val file = File(context.cacheDir, "sample-${document.documentId}-v${document.documentVersion}.pdf")
+                withContext(Dispatchers.IO) {
+                    if (!file.exists()) {
+                        // Copy to a temporary name first so an interrupted copy is never opened as the document.
+                        val partial = File(context.cacheDir, file.name + ".part")
+                        context.assets.open(sample.asset).use { input -> partial.outputStream().use { input.copyTo(it) } }
+                        if (!partial.renameTo(file)) throw StudyDataException(ErrorCode.UNAVAILABLE)
+                    }
+                }
+                ReaderFile(file, isOfflineCopy = true)
+            },
+            store,
+            pdfOcr = providePdfPageOcr(),
+        )
+    }
+    ReaderScreen(document.fileName, model, onBack, onSavePage = onSavePage,
+        notes = remember(context) { provideReaderNotes(context) })
 }
 
 @Composable

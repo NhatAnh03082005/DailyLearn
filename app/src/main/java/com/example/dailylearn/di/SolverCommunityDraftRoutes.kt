@@ -1,4 +1,4 @@
-package com.example.dailylearn.debug
+package com.example.dailylearn.di
 
 import android.net.Uri
 import androidx.lifecycle.viewmodel.compose.viewModel

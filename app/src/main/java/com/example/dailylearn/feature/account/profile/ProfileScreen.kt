@@ -41,6 +41,7 @@ internal fun ProfileScreen(
     activeWorkspaceId: String,
     onSignOut: () -> Unit,
     onBack: () -> Unit,
+    extras: @Composable () -> Unit = {},
 ) {
     val state by model.state.collectAsStateWithLifecycle()
     FeatureScreen(stringResource(R.string.profile_title), onBack) {
@@ -133,6 +134,8 @@ internal fun ProfileScreen(
         OutlinedButton(onClick = model::onStartCreateWorkspace, enabled = !state.isWorking) {
             Text(stringResource(R.string.profile_workspace_create))
         }
+
+        extras()
 
         HorizontalDivider()
         Button(onClick = onSignOut) { Text(stringResource(R.string.account_sign_out)) }

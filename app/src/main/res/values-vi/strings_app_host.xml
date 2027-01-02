@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guest_name">Học thử</string>
+    <string name="guest_start">Học thử không cần tài khoản</string>
+    <string name="guest_start_hint">Tiến độ chỉ được lưu trên thiết bị này.</string>
+    <string name="guest_notice">Bạn đang học thử. Đăng nhập để thêm tài liệu, hỏi đáp và học cùng nhóm.</string>
+    <string name="guest_only_build">Chế độ học thử. Bản cài này chưa kết nối dịch vụ tài khoản.</string>
+    <string name="guest_library_title">Tài liệu mẫu</string>
+    <string name="guest_library_description">Đọc tài liệu mẫu khi không có mạng.</string>
+    <string name="guest_sample_title">Đạo hàm</string>
+    <string name="guest_sample_description">PDF hai trang, có thể tìm chữ, đánh dấu trang và ghi chú.</string>
+    <string name="default_workspace">Không gian học của tôi</string>
+    <string name="nav_study_assistant">Trợ lý</string>
+    <string name="home_solve_image_description">Chụp hoặc chọn ảnh bài tập.</string>
+</resources>

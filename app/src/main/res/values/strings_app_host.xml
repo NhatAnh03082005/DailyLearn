@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="guest_name">Guest</string>
+    <string name="guest_start">Try without an account</string>
+    <string name="guest_start_hint">Your progress is saved on this device only.</string>
+    <string name="guest_notice">You are in guest mode. Sign in to add your own documents, ask questions and join your study group.</string>
+    <string name="guest_only_build">Guest mode. This build is not connected to an account service.</string>
+    <string name="guest_library_title">Sample material</string>
+    <string name="guest_library_description">Read a sample document offline.</string>
+    <string name="guest_sample_title">Derivatives</string>
+    <string name="guest_sample_description">A two-page PDF you can search, bookmark and annotate.</string>
+    <string name="default_workspace">My studies</string>
+    <string name="nav_study_assistant">Assistant</string>
+    <string name="home_solve_image_description">Take or choose a photo of an exercise.</string>
+</resources>

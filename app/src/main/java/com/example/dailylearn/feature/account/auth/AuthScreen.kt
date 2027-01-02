@@ -10,6 +10,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -28,7 +29,7 @@ import com.example.dailylearn.core.ui.StudyIcon
 import com.example.dailylearn.core.ui.StudyPanel
 
 @Composable
-internal fun AuthScreen(model: AuthViewModel) {
+internal fun AuthScreen(model: AuthViewModel, onGuest: (() -> Unit)? = null) {
     val state by model.state.collectAsStateWithLifecycle()
     val title = when (state.mode) {
         AuthMode.SIGN_IN -> R.string.account_sign_in_title
@@ -123,6 +124,16 @@ internal fun AuthScreen(model: AuthViewModel) {
                     onClick = { model.onModeSelected(AuthMode.RESET_PASSWORD) },
                     enabled = !state.isSubmitting,
                 ) { Text(stringResource(R.string.account_go_reset)) }
+                if (onGuest != null) {
+                    OutlinedButton(onClick = onGuest, enabled = !state.isSubmitting, modifier = Modifier.fillMaxWidth()) {
+                        Text(stringResource(R.string.guest_start))
+                    }
+                    Text(
+                        stringResource(R.string.guest_start_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
             AuthMode.REGISTER, AuthMode.RESET_PASSWORD -> TextButton(
                 onClick = { model.onModeSelected(AuthMode.SIGN_IN) },

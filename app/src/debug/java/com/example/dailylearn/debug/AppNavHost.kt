@@ -40,7 +40,15 @@ import com.example.dailylearn.core.data.local.DailyLearnDatabase
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
+import com.example.dailylearn.di.AccountIntegration
 import com.example.dailylearn.di.PracticeHost
+import com.example.dailylearn.di.SampleDocument
+import com.example.dailylearn.di.accountRoutes
+import com.example.dailylearn.di.assessmentSourceRoute
+import com.example.dailylearn.di.documentAnswerRoutes
+import com.example.dailylearn.di.documentBackendUrl
+import com.example.dailylearn.di.solverCommunityDraftRoute
+import com.example.dailylearn.di.solverCommunityDraftRoutes
 import com.example.dailylearn.di.recordPractice
 import com.example.dailylearn.feature.flashcard.data.deckStore
 import com.example.dailylearn.di.StudyJourneyModule
@@ -341,7 +349,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             accountRoutes(
                 route = Feature.ACCOUNT.route,
                 account = account,
-                fixture = fixture,
+                sample = SampleDocument(fixture.document, fixture.pdfAsset),
                 nav = nav,
                 onBack = back,
                 onSaveSamplePage = { page ->
