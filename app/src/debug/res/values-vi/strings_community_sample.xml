@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="community_sample_title">Thử bản nháp cộng đồng</string>
-    <string name="community_sample_notice">Chế độ thử. Bài đăng chỉ hiện trong phiên này và không gửi lên bảng tin cộng đồng.</string>
+    <string name="community_sample_title">Cộng đồng (xem trước)</string>
+    <string name="community_sample_description">Thử xem bảng tin và soạn bài.</string>
+    <string name="community_sample_notice">Bảng tin thử trên thiết bị này, dùng chung giữa hai hồ sơ thử.</string>
     <string name="community_open_sample">Mở bản nháp mẫu</string>
-    <string name="community_sample_count">Số bài đăng thử: %1$d</string>
+    <string name="community_preview_profile">Hồ sơ thử %1$s</string>
+    <string name="community_switch_profile">Đổi hồ sơ thử</string>
 </resources>

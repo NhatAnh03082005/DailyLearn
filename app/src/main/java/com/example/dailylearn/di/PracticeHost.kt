@@ -65,6 +65,7 @@ internal fun PracticeHost(
     openComposer: (String) -> Unit = {},
     onCitation: (Citation) -> Unit = {},
     onExit: () -> Unit = {},
+    onShareDeck: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val library = remember(session, baseUrl) { examLibrary(context, baseUrl, token) }
@@ -94,7 +95,7 @@ internal fun PracticeHost(
                 DeckScreen(session, decks, entry.arguments?.getString("batch") ?: batchId, { deck, cards ->
                     val exam = cardQuiz(deck, quizTitle, cards.map { QuizCard(it.id, it.question, it.answer) })
                     if (exam == null) error = ErrorCode.INVALID_INPUT else launchExam(exam)
-                }, back, onCitation)
+                }, back, onCitation, onShareDeck)
             }
         }
         composable(EXAMS) {

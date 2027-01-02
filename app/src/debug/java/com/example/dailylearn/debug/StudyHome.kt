@@ -66,6 +66,13 @@ private val assistant = StudyDestination("assistant", R.string.feature_assistant
 private val plan = StudyDestination("study-planner", R.string.planner_title, R.string.home_plan_description, StudyGlyph.PLAN)
 private val tree = StudyDestination("knowledge-tree", R.string.tree_title, R.string.home_tree_description, StudyGlyph.TREE)
 private val saved = StudyDestination("knowledge-collection", R.string.collection_title, R.string.home_saved_description, StudyGlyph.SAVED)
+private val community = StudyDestination(
+    COMMUNITY_SAMPLE_ROUTE, R.string.community_sample_title, R.string.community_sample_description, StudyGlyph.SEARCH,
+)
+private val communityBoard = StudyDestination(
+    com.example.dailylearn.di.COMMUNITY_BOARD_ROUTE,
+    R.string.community_entry, R.string.community_entry_description, StudyGlyph.SEARCH,
+)
 private val progress = StudyDestination("assistant/progress", R.string.assistant_progress_title, R.string.home_progress_description, StudyGlyph.PLAN)
 private val studyCalendar = StudyDestination("journey/calendar", R.string.journey_calendar_title, R.string.journey_home_description, StudyGlyph.PLAN)
 private val starJourney = StudyDestination("journey/stars", R.string.star_title, R.string.star_home_description, StudyGlyph.SPARK)
@@ -134,6 +141,7 @@ internal fun StudyHome(account: AccountIntegration?, journey: CalendarUiState, o
         StartStudying { open(StudyTab.FILES.route) }
         StudySection(stringResource(R.string.home_study_section))
         DestinationGrid(listOf(search, flashcards, solve, assistant), open)
+        DestinationRow(if (account == null) community else communityBoard, open)
         StudySection(stringResource(R.string.home_organize_section))
         if (account != null) DestinationRow(groupChat, open)
         listOf(flameReminder, studyCalendar, plan, tree, saved).forEach { DestinationRow(it, open) }

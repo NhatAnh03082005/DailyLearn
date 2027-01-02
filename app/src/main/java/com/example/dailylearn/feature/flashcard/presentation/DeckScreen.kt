@@ -63,6 +63,7 @@ internal fun DeckScreen(
     onQuiz: (String, List<StudyCard>) -> Unit,
     onBack: () -> Unit,
     onOpenCitation: (Citation) -> Unit = {},
+    onShareDeck: ((String) -> Unit)? = null,
 ) {
     val scope = rememberCoroutineScope()
     var decks by remember(session) { mutableStateOf(emptyList<Deck>()) }
@@ -171,6 +172,11 @@ internal fun DeckScreen(
                 Text(deck.title, style = MaterialTheme.typography.titleLarge)
                 Text(stringResource(R.string.decks_details, deck.topic, deck.cards.size))
                 FlowRow {
+                    if (onShareDeck != null) {
+                        TextButton(enabled = deck.cards.isNotEmpty(), onClick = { onShareDeck(deck.id) }) {
+                            Text(stringResource(R.string.community_deck_publish))
+                        }
+                    }
                     TextButton(onClick = { edit = Edit.RENAME }) { Text(stringResource(R.string.decks_edit)) }
                     TextButton(onClick = { edit = Edit.DELETE }) { Text(stringResource(R.string.decks_delete)) }
                     TextButton(enabled = deck.cards.isNotEmpty(), onClick = {

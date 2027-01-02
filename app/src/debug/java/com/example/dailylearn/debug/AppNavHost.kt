@@ -12,7 +12,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -20,6 +19,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.ViewModel
@@ -34,6 +34,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.example.dailylearn.BuildConfig
+import com.example.dailylearn.R
 import com.example.dailylearn.core.data.SearchRequest
 import com.example.dailylearn.core.data.SolveRequest
 import com.example.dailylearn.core.data.local.DailyLearnDatabase
@@ -41,6 +42,14 @@ import com.example.dailylearn.core.domain.model.community.CommunityDraft
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.di.PracticeHost
+import com.example.dailylearn.di.COMMUNITY_TERMS_ROUTE
+import com.example.dailylearn.di.CommunityDecks
+import com.example.dailylearn.di.authenticatedCommunityRoutes
+import com.example.dailylearn.di.communityShareRoute
+import com.example.dailylearn.feature.account.auth.AuthError
+import com.example.dailylearn.feature.account.auth.AuthException
+import com.example.dailylearn.feature.account.firebase.FirebaseEnvironment
+import com.example.dailylearn.feature.community.data.HttpCommunityBoard
 import com.example.dailylearn.di.recordPractice
 import com.example.dailylearn.feature.flashcard.data.deckStore
 import com.example.dailylearn.di.StudyJourneyModule
@@ -57,10 +66,11 @@ import com.example.dailylearn.feature.journey.presentation.StudyCalendarScreen
 import com.example.dailylearn.feature.journey.presentation.StudyDayDetailScreen
 import com.example.dailylearn.feature.journey.presentation.StarJourneyScreen
 import com.example.dailylearn.feature.journey.presentation.StarJourneyViewModel
-import com.example.dailylearn.di.provideCommunityDraftInbox
 import com.example.dailylearn.core.model.Citation
 import com.example.dailylearn.core.model.DocumentMetadata
 import com.example.dailylearn.core.model.canResolve
+import com.example.dailylearn.di.provideCommunityDraftInbox
+import com.example.dailylearn.di.provideCommunityPreviewPosts
 import com.example.dailylearn.feature.account.AccountScreen
 import com.example.dailylearn.feature.assessment.LearningEventSink
 import com.example.dailylearn.feature.assistant.AssistantDatabase
@@ -132,6 +142,13 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
             ?: flowOf(emptyList())
     }.collectAsStateWithLifecycle(initialValue = emptyList())
     val context = LocalContext.current
+    val communityPreviewProfiles = remember { CommunityPreviewProfiles() }
+    val communityInbox = remember(context, communityPreviewProfiles) {
+        provideCommunityDraftInbox(context) { communityPreviewProfiles.active.userId }
+    }
+    val communityPreviewPosts = remember(context, communityPreviewProfiles) {
+        provideCommunityPreviewPosts(context) { communityPreviewProfiles.active }
+    }
     val decks = remember(context) { deckStore(context) }
     val openReview: (String) -> Unit = { id -> nav.navigate("training/decks?batch=${Uri.encode(id)}") }
     val profileHolder = viewModel<JourneyProfileHolder>(key = "journey-profile-${fixture.session.userId}") {
@@ -167,11 +184,39 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
     val reminderModel = viewModel<FlameReminderViewModel>(key = "reminder-${fixture.session.userId}") {
         FlameReminderViewModel(FlameReminderModule.settings(context, fixture.session.userId, activeProfile))
     }
-    val communitySamplePosts = remember { mutableStateMapOf<String, CommunityDraft>() }
     val communityDraftInbox = remember(context, account) {
         account?.let { signedIn ->
             provideCommunityDraftInbox(context) {
                 signedIn.services.firebaseAuth.currentUser?.takeUnless { it.isAnonymous }?.uid
+            }
+        }
+    }
+    val communityBoard = remember(account, fixture.session) {
+        account?.let { signedIn ->
+            val session = fixture.session
+            HttpCommunityBoard(documentBackendUrl(), FirebaseEnvironment.usesEmulator, session) {
+                fun checkSession() {
+                    val user = signedIn.services.firebaseAuth.currentUser
+                    if (user == null || user.isAnonymous || user.uid != session.userId) {
+                        throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+                    }
+                    if (signedIn.ready.session.workspaceId != session.workspaceId) {
+                        throw StudyDataException(ErrorCode.FORBIDDEN)
+                    }
+                }
+                checkSession()
+                val token = try {
+                    signedIn.services.auth.idToken() ?: throw StudyDataException(ErrorCode.UNAUTHENTICATED)
+                } catch (failure: AuthException) {
+                    throw StudyDataException(when (failure.error) {
+                        AuthError.SESSION_EXPIRED, AuthError.USER_DISABLED -> ErrorCode.UNAUTHENTICATED
+                        AuthError.OFFLINE -> ErrorCode.OFFLINE
+                        AuthError.TOO_MANY_REQUESTS -> ErrorCode.QUOTA_EXCEEDED
+                        else -> ErrorCode.UNAVAILABLE
+                    })
+                }
+                checkSession()
+                token
             }
         }
     }
@@ -271,6 +316,7 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
                     token
                 },
                 community = communityDraftInbox,
+                onShareDeck = communityBoard?.let { { id -> nav.navigate(communityShareRoute(id)) } },
                 openComposer = { nav.navigate(solverCommunityDraftRoute(it)) },
                 onCitation = openCitation, onExit = back,
             )
@@ -454,9 +500,21 @@ internal fun AppNavHost(fixture: SeminarFixture, account: AccountIntegration? = 
         ) {
             nav.navigate(it)
         }
-        communitySampleRoutes(nav, communitySamplePosts, back)
+        communitySampleRoutes(nav, communityPreviewProfiles, communityInbox, communityPreviewPosts, back)
+        communityComposerRoutes(communityInbox, communityPreviewPosts, { communityPreviewProfiles.active }, back) {
+            stringResource(R.string.community_sample_notice)
+        }
         if (account != null && communityDraftInbox != null) {
-            solverCommunityDraftRoutes(account.ready.session, communityDraftInbox, back)
+            solverCommunityDraftRoutes(account.ready.session, communityDraftInbox, posts = communityBoard,
+                onTerms = { nav.navigate(COMMUNITY_TERMS_ROUTE) }, onBack = back)
+            if (communityBoard != null) {
+                authenticatedCommunityRoutes(
+                    account.ready.session, communityDraftInbox, communityBoard,
+                    CommunityDecks(decks, account.ready.session),
+                    navigate = { nav.navigate(it) }, onBack = back,
+                    onPractice = { nav.navigate("training/decks") },
+                )
+            }
         }
         assistantRoutes(
             route = Feature.ASSISTANT.route,

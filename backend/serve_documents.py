@@ -86,6 +86,16 @@ def create_app():
         quiz = QuizService(access, repository, router.gemini,
                            QuizLedger(directory / "quiz-requests.sqlite3", lease_seconds=300), reserve)
         register_quiz(app, service.authenticate, quiz)
+    if os.environ.get("DAILYLEARN_ENABLE_COMMUNITY") == "1":
+        from .community_http import CommunityAccess, register_community
+        from .community_store import CommunityStore
+
+        directory = Path(os.environ.get("DAILYLEARN_DOCUMENT_DATA_DIR", Path(__file__).parent / ".seminar-data"))
+        threshold = os.environ.get("DAILYLEARN_COMMUNITY_REPORT_THRESHOLD", "3" if emulated else "")
+        if not threshold:
+            raise RuntimeError("Set the agreed DAILYLEARN_COMMUNITY_REPORT_THRESHOLD before enabling Community.")
+        register_community(app, CommunityAccess(access.verified_claims),
+                           CommunityStore(directory / "community.sqlite3", int(threshold)))
     return app
 
 

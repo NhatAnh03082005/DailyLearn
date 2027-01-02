@@ -8,6 +8,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.dailylearn.core.domain.repository.CommunityDraftInbox
 import com.example.dailylearn.core.model.StudySession
+import com.example.dailylearn.feature.community.domain.CommunityPostRepository
 import com.example.dailylearn.feature.community.presentation.CommunityComposerScreen
 import com.example.dailylearn.feature.community.presentation.CommunityComposerViewModel
 
@@ -18,6 +19,8 @@ internal fun solverCommunityDraftRoute(draftId: String): String = "$SOLVER_DRAFT
 internal fun NavGraphBuilder.solverCommunityDraftRoutes(
     session: StudySession,
     inbox: CommunityDraftInbox,
+    posts: CommunityPostRepository? = null,
+    onTerms: (() -> Unit)? = null,
     onBack: () -> Unit,
 ) {
     composable(
@@ -26,8 +29,8 @@ internal fun NavGraphBuilder.solverCommunityDraftRoutes(
     ) { entry ->
         val draftId = requireNotNull(entry.arguments?.getString("draftId"))
         val model = viewModel<CommunityComposerViewModel> {
-            CommunityComposerViewModel(session, draftId, inbox)
+            CommunityComposerViewModel(session, inbox, posts, draftId)
         }
-        CommunityComposerScreen(model, onBack)
+        CommunityComposerScreen(model, onBack, onTerms = onTerms)
     }
 }

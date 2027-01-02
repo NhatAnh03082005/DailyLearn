@@ -17,7 +17,14 @@
     <string name="community_published">Post published.</string>
     <string name="community_discard_title">Leave without saving edits?</string>
     <string name="community_discard_message">The original draft will still be available.</string>
+    <string name="community_discard_new_post_message">Your changes will be discarded.</string>
     <string name="community_discard">Discard and leave</string>
     <string name="community_keep_editing">Keep editing</string>
     <string name="community_done">Done</string>
+    <string name="community_feed_title">Community feed</string>
+    <string name="community_new_post">Compose new post</string>
+    <string name="community_filter_subject">Filter by subject</string>
+    <string name="community_feed_empty">No posts yet. Compose a question or share a solution.</string>
+    <string name="community_no_matches">No posts match this subject. Try another subject.</string>
+    <string name="community_post_type_and_subject">%1$s · %2$s</string>
 </resources>

@@ -1,9 +1,9 @@
 package com.example.dailylearn.debug
 
 import android.content.Context
-import android.net.Uri
-import androidx.compose.material3.Button
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,19 +14,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavType
 import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
 import com.example.dailylearn.R
 import com.example.dailylearn.core.data.ErrorCode
 import com.example.dailylearn.core.data.StudyDataException
 import com.example.dailylearn.core.domain.model.community.CommunityDraft
+import com.example.dailylearn.core.domain.repository.CommunityDraftInbox
 import com.example.dailylearn.core.model.StudySession
-import com.example.dailylearn.core.ui.FeatureScreen
 import com.example.dailylearn.core.ui.StudyError
-import com.example.dailylearn.di.provideCommunityDraftInbox
-import com.example.dailylearn.feature.community.presentation.CommunityComposerScreen
-import com.example.dailylearn.feature.community.presentation.CommunityComposerViewModel
+import com.example.dailylearn.feature.community.domain.CommunityPostRepository
+import com.example.dailylearn.feature.community.domain.submitReviewedCommunityDraft
+import com.example.dailylearn.feature.community.presentation.CommunityFeedScreen
+import com.example.dailylearn.feature.community.presentation.CommunityFeedViewModel
 import java.io.IOException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -35,34 +34,47 @@ import org.json.JSONException
 import org.json.JSONObject
 
 internal const val COMMUNITY_SAMPLE_ROUTE = "community/sample"
-private const val COMPOSER_PATH = "community/compose"
-private const val COMPOSER_ROUTE = "$COMPOSER_PATH/{draftId}"
-private val sampleSession = StudySession("community-c3-fixture", "C3 sample", "community-c3-fixture", "C3 sample")
+private val previewProfileA = StudySession("community-c3-fixture", "A", "community-c3-fixture", "C3 sample")
+private val previewProfileB = StudySession("community-preview-b", "B", "community-c3-fixture", "C3 sample")
+
+internal class CommunityPreviewProfiles {
+    var active by mutableStateOf(previewProfileA)
+        private set
+
+    fun switchProfile() {
+        active = if (active == previewProfileA) previewProfileB else previewProfileA
+    }
+}
 
 internal fun NavGraphBuilder.communitySampleRoutes(
     nav: NavController,
-    samplePosts: MutableMap<String, CommunityDraft>,
+    profiles: CommunityPreviewProfiles,
+    inbox: CommunityDraftInbox,
+    posts: CommunityPostRepository,
     onBack: () -> Unit,
 ) {
     composable(COMMUNITY_SAMPLE_ROUTE) {
         val context = LocalContext.current
-        val inbox = remember(context) { provideCommunityDraftInbox(context) { sampleSession.userId } }
+        val session = profiles.active
+        val model = viewModel(key = "community-feed:${session.userId}") { CommunityFeedViewModel(session, posts) }
         val scope = rememberCoroutineScope()
-        var isLoading by remember { mutableStateOf(false) }
-        var error by remember { mutableStateOf<ErrorCode?>(null) }
-        FeatureScreen(stringResource(R.string.community_sample_title), onBack) {
+        var isLoading by remember(session) { mutableStateOf(false) }
+        var error by remember(session) { mutableStateOf<ErrorCode?>(null) }
+        CommunityFeedScreen(model, onNewPost = { nav.navigate(CommunityComposerRoute.NEW) }, onBack = onBack) {
             Text(stringResource(R.string.community_sample_notice))
-            Text(stringResource(R.string.community_sample_count, samplePosts.size))
-            samplePosts.values.forEach { Text(it.body) }
+            Text(stringResource(R.string.community_preview_profile, session.displayName))
+            OutlinedButton(enabled = !isLoading, onClick = profiles::switchProfile) {
+                Text(stringResource(R.string.community_switch_profile))
+            }
             error?.let { StudyError(it) }
-            Button(enabled = !isLoading, onClick = {
+            TextButton(enabled = !isLoading, onClick = {
                 isLoading = true
                 error = null
                 scope.launch {
                     try {
                         val sample = loadCommunitySample(context)
-                        val id = inbox.get(sampleSession, sample.draftId)?.draftId ?: inbox.submit(sampleSession, sample)
-                        nav.navigate("$COMPOSER_PATH/${Uri.encode(id)}") { launchSingleTop = true }
+                        val id = submitReviewedCommunityDraft(session, sample, inbox) { profiles.active }
+                        nav.navigate(CommunityComposerRoute.forDraft(id)) { launchSingleTop = true }
                     } catch (failure: StudyDataException) {
                         error = failure.code
                     } finally {
@@ -71,16 +83,6 @@ internal fun NavGraphBuilder.communitySampleRoutes(
                 }
             }) { Text(stringResource(R.string.community_open_sample)) }
         }
-    }
-    composable(COMPOSER_ROUTE, arguments = listOf(navArgument("draftId") { type = NavType.StringType })) { entry ->
-        val draftId = entry.arguments?.getString("draftId").orEmpty()
-        val context = LocalContext.current
-        val model = viewModel {
-            CommunityComposerViewModel(sampleSession, draftId, provideCommunityDraftInbox(context) { sampleSession.userId }) {
-                _, draft -> samplePosts[draft.draftId] = draft
-            }
-        }
-        CommunityComposerScreen(model, onBack, notice = stringResource(R.string.community_sample_notice))
     }
 }
 
